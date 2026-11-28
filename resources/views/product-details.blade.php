@@ -83,9 +83,9 @@
     .product-currency-switch { background: #fff0f1; border: 1px solid #f4c7cb; border-radius: 999px; display: inline-flex; gap: 0; padding: 3px; position: relative; }
     .product-currency-indicator { background: #ee626b; border-radius: 999px; bottom: 3px; left: 0; pointer-events: none; position: absolute; top: 3px; transform: translateX(0); width: 0; z-index: 0; }
     .product-currency-switch.is-animated .product-currency-indicator { transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
-    .single-product .product-purchase-form .product-currency-switch button { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 999px; color: #a61b29; cursor: pointer; display: inline-flex; flex: 0 0 auto; font-size: 13px; font-weight: 700; height: 36px; justify-content: center; line-height: 1.2; min-width: 56px; padding: 0 12px; position: relative; text-transform: none; white-space: nowrap; z-index: 1; }
-    .single-product .product-purchase-form .product-currency-switch button[aria-pressed="true"] { color: #fff; }
-    .single-product .product-purchase-form .product-currency-switch button:focus-visible { outline: 2px solid #a61b29; outline-offset: 2px; }
+    .single-product .product-detail-currency .product-currency-switch button { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 999px; color: #a61b29; cursor: pointer; display: inline-flex; flex: 0 0 auto; font-size: 13px; font-weight: 700; height: 36px; justify-content: center; line-height: 1.2; min-width: 56px; padding: 0 12px; position: relative; text-transform: none; white-space: nowrap; z-index: 1; }
+    .single-product .product-detail-currency .product-currency-switch button[aria-pressed="true"] { color: #fff; }
+    .single-product .product-detail-currency .product-currency-switch button:focus-visible { outline: 2px solid #a61b29; outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) {
       .product-currency-switch.is-animated .product-currency-indicator { transition: none; }
     }
@@ -115,6 +115,7 @@
     .purchase-sheet { border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 40px rgba(15, 23, 42, .2); color: #182230; inset: auto 0 0; margin: 0; max-height: min(90dvh, 760px); max-width: none; overflow-y: auto; padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); position: fixed; transition: transform .18s ease-out; transform: translateY(var(--purchase-sheet-drag-offset, 0px)); width: 100%; }
     .purchase-sheet.is-dragging { transition: none; }
     .purchase-sheet::backdrop { background: rgba(15, 23, 42, .52); }
+    .purchase-sheet-desktop-title { display: none; }
     .purchase-sheet-handle { background: #d0d5dd; border-radius: 99px; height: 6px; margin: 0 auto 20px; touch-action: none; width: 72px; }
     .purchase-sheet-close { align-items: center; background: #f2f4f7; border: 0; border-radius: 50%; color: #344054; display: inline-flex; height: 36px; justify-content: center; position: absolute; right: 16px; top: 16px; width: 36px; z-index: 1; }
     .purchase-sheet-product { align-items: center; background: #f7f8fb; border-radius: 12px; display: flex; gap: 14px; margin-bottom: 20px; padding: 14px; }
@@ -286,7 +287,7 @@
       .purchase-sheet-handle,
       .purchase-sheet-close,
       .purchase-sheet-product { display: none; }
-      .purchase-sheet-desktop-title { color: #182230; font-size: clamp(24px, 2.2vw, 30px); font-weight: 700; letter-spacing: -.6px; margin: 0; }
+      .purchase-sheet-desktop-title { color: #182230; display: block; font-size: clamp(24px, 2.2vw, 30px); font-weight: 700; letter-spacing: -.6px; margin: 0; }
       .purchase-sheet .product-detail-controls { margin-bottom: 26px; }
       .purchase-sheet .purchase-seller-note { margin-bottom: 18px; }
       .purchase-sheet-quantity { align-items: center; }
@@ -320,6 +321,7 @@
     $productImage = $productImages[0] ?? asset('images/trending-01.jpg');
     $variantCount = $product->variants->count();
     $showVariantSelector = $variantCount > 1;
+    $hasAvailableVariant = $product->variants->where('stock', '>', 0)->isNotEmpty();
     $selectedIdrPrice = 'Rp '.rtrim(rtrim(number_format($product->priceInIdr((float) $selectedVariant->price, $currencyRates), 2, '.', ','), '0'), '.');
     $robuxTransactionsDisabled = $product->usesRobuxPricing()
         && ! $currencyRates->bobuxTransactionsEnabled($product->bobuxType());
@@ -556,10 +558,10 @@
 
               <div class="product-detail-buy">
                 <div class="product-detail-buy-actions" data-mobile-purchase-bar>
-                  <button class="product-detail-add-cart" type="button" aria-label="{{ __('store.add_product_to_cart', ['product' => $product->localizedName()]) }}" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-purchase-action="cart" data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>
+                  <button class="product-detail-add-cart" type="button" aria-label="{{ __('store.add_product_to_cart', ['product' => $product->localizedName()]) }}" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-purchase-action="cart" data-order-submit @disabled(! $hasAvailableVariant || $robuxTransactionsDisabled)>
                     <i class="fa fa-shopping-cart" aria-hidden="true"></i>
                   </button>
-                  <button class="product-detail-buy-now" type="button" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-purchase-action="buy" data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>{{ __('store.buy_now') }}</button>
+                  <button class="product-detail-buy-now" type="button" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-purchase-action="buy" data-order-submit @disabled(! $hasAvailableVariant || $robuxTransactionsDisabled)>{{ __('store.buy_now') }}</button>
                 </div>
               </div>
         </form>

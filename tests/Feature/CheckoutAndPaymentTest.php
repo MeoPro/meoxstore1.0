@@ -280,14 +280,18 @@ it('opens purchase details before collecting quantity and seller notes on produc
         ->assertSee('>IDR</button>', false)
         ->assertSee('>RM</button>', false)
         ->assertSee('>USD</button>', false)
-        ->assertSee('<form class="product-purchase-form col-12"', false)
-        ->assertDontSee('purchase-details-panel', false)
-        ->assertDontSee(__('store.purchase_details_title'))
-        ->assertSee('<dialog class="purchase-sheet" id="purchase-sheet" data-purchase-sheet', false)
+        ->assertSee('<form class="product-purchase-form col-12 col-md-5"', false)
+        ->assertSee('class="purchase-sheet purchase-details-panel product-purchase-card"', false)
+        ->assertSee(__('store.purchase_details_title'))
+        ->assertSee('<dialog class="purchase-sheet purchase-details-panel product-purchase-card" id="purchase-sheet" data-purchase-sheet', false)
         ->assertSee('data-purchase-sheet-handle', false)
         ->assertSee('data-close-purchase-sheet', false)
         ->assertSee('right: 16px; top: 16px;', false)
         ->assertSee('data-open-purchase-sheet', false)
+        ->assertSee('data-purchase-sheet-action="cart"', false)
+        ->assertSee('data-purchase-sheet-action="buy"', false)
+        ->assertSee('data-purchase-action="cart"', false)
+        ->assertSee('data-purchase-action="buy"', false)
         ->assertSeeInOrder([
             '<div class="product-detail-buy-actions" data-mobile-purchase-bar>',
             '<button class="product-detail-add-cart"',
@@ -296,9 +300,9 @@ it('opens purchase details before collecting quantity and seller notes on produc
         ->assertSee('name="quantity"', false)
         ->assertSee('name="seller_note"', false);
     $html = $response->getContent();
-    $purchaseFormPosition = strpos($html, '<form class="product-purchase-form col-12"');
+    $purchaseFormPosition = strpos($html, '<form class="product-purchase-form col-12');
     $descriptionPosition = strpos($html, '<section class="product-detail-description-card"');
-    $purchaseSheetPosition = strpos($html, '<dialog class="purchase-sheet" id="purchase-sheet"');
+    $purchaseSheetPosition = strpos($html, '<dialog class="purchase-sheet purchase-details-panel product-purchase-card" id="purchase-sheet"');
     $purchaseBarPosition = strpos($html, '<div class="product-detail-buy-actions" data-mobile-purchase-bar>');
     $purchaseSheetEnd = strpos($html, '</dialog>', $purchaseSheetPosition);
     $quantityPosition = strpos($html, 'name="quantity"');
