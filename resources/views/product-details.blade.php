@@ -39,7 +39,7 @@
     .product-detail-account-features li:nth-child(2) i { color: #ee626b; }
     .product-detail-price { color: #0071f8; font-size: 30px; font-weight: 700; }
     .product-detail-controls { display: grid; gap: 16px; }
-    .product-purchase-form .product-detail-controls { margin-top: 20px; }
+    .purchase-sheet .product-detail-controls { margin: 20px 0; }
     .product-purchase-form .purchase-account-fields { display: grid; gap: 18px; }
     .product-purchase-form .purchase-account-field label { color: #303b4a; font-size: 14px; margin: 0 0 8px; }
     .product-purchase-form .purchase-account-field input { background: #fff; border: 1px solid #dce3ee; border-radius: 14px; color: #182230; font-size: 15px; min-height: 54px; padding: 12px 16px; text-align: left; transition: border-color .18s ease, box-shadow .18s ease; width: 100%; }
@@ -93,6 +93,7 @@
     .product-detail-description-card h5 { margin-bottom: 6px; }
     .product-detail-description-card .product-detail-description { margin-top: 0; }
     .product-detail-buy { margin-top: 26px; }
+    .product-detail-buy-actions[data-mobile-purchase-bar] { display: none; }
     .product-detail-buy-actions { display: grid; gap: 12px; grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr); }
     .product-detail-buy > div { min-width: 0; }
     .product-detail-buy-actions > * { min-width: 0; }
@@ -133,9 +134,10 @@
     .purchase-sheet-subtotal { display: grid; gap: 2px; justify-items: end; }
     .purchase-sheet-subtotal span { color: #667085; font-size: 12px; }
     .purchase-sheet-subtotal strong { color: #00845a; font-size: 20px; }
-    .purchase-sheet-actions { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 20px; }
+    .purchase-sheet-actions { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
     .purchase-sheet-actions button { align-items: center; background: #009b69; border: 0; border-radius: 9px; color: #fff; display: inline-flex; font-size: 14px; font-weight: 700; justify-content: center; min-height: 48px; padding: 10px; }
     .purchase-sheet-actions .purchase-sheet-add-cart { background: #fff; border: 1px solid #009b69; color: #00845a; }
+    .purchase-sheet-actions button[hidden] { display: none; }
     .purchase-sheet-actions button:disabled { cursor: not-allowed; opacity: .55; }
     .product-recommendations, .product-reviews { margin-top: 56px; }
     .product-recommendation-header { align-items: flex-end; display: flex; gap: 16px; justify-content: space-between; }
@@ -264,7 +266,33 @@
       .product-detail-page .storefront-whatsapp-float { bottom: calc(112px + env(safe-area-inset-bottom)); }
     }
     @media (min-width: 768px) {
-      .purchase-sheet { border-radius: 20px; inset: 50% auto auto 50%; max-height: 90vh; padding: 24px; transform: translate(-50%, calc(-50% + var(--purchase-sheet-drag-offset, 0px))); width: min(600px, calc(100vw - 32px)); }
+      .single-product .product-purchase-form.col-md-5 { width: 41.66666667%; }
+      .purchase-sheet {
+        background: #fff;
+        border: 1px solid #e6eaf2;
+        border-radius: 24px;
+        box-shadow: 0 16px 40px rgba(30, 56, 90, .08);
+        color: #182230;
+        inset: auto;
+        margin: 0;
+        max-height: none;
+        max-width: none;
+        overflow: visible;
+        padding: clamp(26px, 3vw, 38px);
+        position: static;
+        transform: none;
+        width: 100%;
+      }
+      .purchase-sheet-handle,
+      .purchase-sheet-close,
+      .purchase-sheet-product { display: none; }
+      .purchase-sheet-desktop-title { color: #182230; font-size: clamp(24px, 2.2vw, 30px); font-weight: 700; letter-spacing: -.6px; margin: 0; }
+      .purchase-sheet .product-detail-controls { margin-bottom: 26px; }
+      .purchase-sheet .purchase-seller-note { margin-bottom: 18px; }
+      .purchase-sheet-quantity { align-items: center; }
+      .purchase-sheet-actions { grid-template-columns: 56px minmax(0, 1fr); }
+      .purchase-sheet-actions .purchase-sheet-add-cart { font-size: 20px; padding: 0; }
+      .product-detail-page .product-detail-buy-actions[data-mobile-purchase-bar] { display: none; }
     }
   </style>
 </head>
@@ -331,10 +359,7 @@
         </div>
       @endif
       <div class="row align-items-start g-4">
-        <form class="product-purchase-form col-12" method="POST" action="{{ route('cart.items.store') }}" data-cart-add data-added-label="{{ __('store.added_to_cart') }}" data-adding-label="{{ __('store.adding_to_cart') }}" data-request-error-label="{{ __('store.cart_add_failed') }}">
-          @csrf
-          <input type="hidden" name="variant_id" value="{{ $selectedVariant->id }}" data-order-variant-id>
-          <input type="hidden" name="currency" value="{{ $selectedCurrency }}" data-order-currency>
+        <div class="col-12 col-md-7">
           <div class="product-detail-panel">
             <div class="row align-items-center g-4">
                 <div class="col-md-5">

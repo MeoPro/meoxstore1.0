@@ -49,8 +49,10 @@
         .store-closed-warning { background: #fff7e8; border: 1px solid #f6d79c; border-radius: 10px; color: #7a4b00; font-size: 14px; line-height: 1.55; margin: 16px auto 0; max-width: 1080px; padding: 12px 16px; }
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
-        @media (max-width: 767.98px) { .checkout-layout { grid-template-columns: 1fr; margin-top: 20px; } .checkout-item { gap: 10px; } .checkout-item-main { gap: 10px; } .checkout-item-price { font-size: 14px; } }
-        @media (max-width: 767.98px) { .page-heading.header-text { padding: 120px 0 18px; } .page-heading.header-text h3 { font-size: 22px; } }
+        @media (max-width: 767.98px) { .checkout-item { gap: 10px; } .checkout-item-main { gap: 10px; } .checkout-item-price { font-size: 14px; } }
+        @media (min-width: 576px) and (max-width: 767.98px) { .checkout-layout { gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .checkout-section { padding: 16px; } }
+        @media (max-width: 575.98px) { .checkout-layout { grid-template-columns: 1fr; margin-top: 20px; } }
+        @media (max-width: 575.98px) { .page-heading.header-text { padding: 120px 0 18px; } .page-heading.header-text h3 { font-size: 22px; } }
     </style>
 </head>
 <body class="storefront-page">
