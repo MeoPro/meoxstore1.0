@@ -312,7 +312,7 @@ const submitCartAdd = async function(form, submitButton) {
 			buttonLabel.textContent = form.dataset.addedLabel;
 		}
 		const purchaseSheet = form.querySelector('[data-purchase-sheet]');
-		if (purchaseSheet?.open) {
+		if (purchaseSheet?.open && purchaseSheetIsModal) {
 			purchaseSheet.close();
 		}
 		showCartNotice(result.message, false);
@@ -370,30 +370,69 @@ const purchaseSheetPrice = document.querySelector('[data-purchase-sheet-price]')
 const purchaseSheetStock = document.querySelector('[data-purchase-sheet-stock]');
 const purchaseSheetSubtotal = document.querySelector('[data-purchase-sheet-subtotal]');
 const purchaseSheetHandle = purchaseSheet?.querySelector('[data-purchase-sheet-handle]');
+const purchaseSheetDesktop = window.matchMedia('(min-width: 768px)');
+let purchaseSheetIsModal = false;
 let purchaseSheetDragStartY = null;
+
+const updatePurchaseSheetPresentation = function() {
+	if (!purchaseSheet) {
+		return;
+	}
+
+	if (purchaseSheetDesktop.matches) {
+		if (purchaseSheetIsModal && purchaseSheet.open) {
+			purchaseSheet.close();
+		}
+		purchaseSheetIsModal = false;
+		purchaseSheet.querySelectorAll('[data-purchase-sheet-action]').forEach(function(button) {
+			button.hidden = false;
+		});
+		if (!purchaseSheet.open) {
+			purchaseSheet.show();
+		}
+		return;
+	}
+
+	if (purchaseSheet.open && !purchaseSheetIsModal) {
+		purchaseSheet.close();
+	}
+};
+
+updatePurchaseSheetPresentation();
+purchaseSheetDesktop.addEventListener('change', updatePurchaseSheetPresentation);
 
 document.querySelectorAll('[data-open-purchase-sheet]').forEach(function(button) {
 	button.addEventListener('click', function() {
-		if (purchaseSheet && !purchaseSheet.open) {
+		if (!purchaseSheet || purchaseSheetDesktop.matches) {
+			return;
+		}
+
+		purchaseSheet.querySelectorAll('[data-purchase-sheet-action]').forEach(function(actionButton) {
+			actionButton.hidden = actionButton.dataset.purchaseSheetAction !== button.dataset.purchaseAction;
+		});
+		if (!purchaseSheet.open) {
 			purchaseSheet.showModal();
+			purchaseSheetIsModal = true;
 		}
 	});
 });
 
 document.querySelectorAll('[data-close-purchase-sheet]').forEach(function(button) {
 	button.addEventListener('click', function() {
-		purchaseSheet?.close();
+		if (purchaseSheetIsModal) {
+			purchaseSheet?.close();
+		}
 	});
 });
 
 purchaseSheet?.addEventListener('click', function(event) {
-	if (event.target === purchaseSheet) {
+	if (purchaseSheetIsModal && event.target === purchaseSheet) {
 		purchaseSheet.close();
 	}
 });
 
 purchaseSheetHandle?.addEventListener('pointerdown', function(event) {
-	if (event.pointerType !== 'touch' || !purchaseSheet?.open) {
+	if (event.pointerType !== 'touch' || !purchaseSheet?.open || !purchaseSheetIsModal) {
 		return;
 	}
 
@@ -435,7 +474,10 @@ purchaseSheetHandle?.addEventListener('pointerup', function(event) {
 });
 
 purchaseSheetHandle?.addEventListener('pointercancel', resetPurchaseSheetDrag);
-purchaseSheet?.addEventListener('close', resetPurchaseSheetDrag);
+purchaseSheet?.addEventListener('close', function() {
+	purchaseSheetIsModal = false;
+	resetPurchaseSheetDrag();
+});
 
 const productGalleryMain = document.querySelector('[data-product-gallery-main]');
 if (productGalleryMain) {
