@@ -15,11 +15,9 @@
       'resources/js/app.js',
   ])
   <style>
-    .product-detail-panel,
-    .single-product .product-purchase-card { background: #fff; border: 1px solid #e6eaf2; border-radius: 24px; box-shadow: 0 16px 40px rgba(30, 56, 90, .08); }
+    .product-detail-panel { background: #fff; border: 1px solid #e6eaf2; border-radius: 24px; box-shadow: 0 16px 40px rgba(30, 56, 90, .08); }
     .product-detail-panel { padding: 28px; }
-    .single-product .product-purchase-card { display: block; padding: clamp(26px, 3vw, 38px); width: 100%; }
-    .product-purchase-card h2 { color: #182230; font-size: clamp(24px, 2.2vw, 30px); font-weight: 700; letter-spacing: -.6px; margin-bottom: 8px; }
+    .product-purchase-form { min-width: 0; width: 100%; }
     .product-detail-image { aspect-ratio: 1 / 1; align-items: center; background: #f7f8fb; border-radius: 20px; display: flex; justify-content: center; overflow: hidden; width: 100%; }
     .product-detail-image img { height: 100%; object-fit: contain; width: 100%; }
     .product-detail-gallery { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); margin-top: 12px; }
@@ -41,13 +39,11 @@
     .product-detail-account-features li:nth-child(2) i { color: #ee626b; }
     .product-detail-price { color: #0071f8; font-size: 30px; font-weight: 700; }
     .product-detail-controls { display: grid; gap: 16px; }
-    .product-purchase-card .product-detail-controls { margin-bottom: 26px; }
-    .product-purchase-card .purchase-account-fields { display: grid; gap: 18px; }
-    .product-purchase-card .purchase-account-field label { color: #303b4a; font-size: 14px; margin: 0 0 8px; }
-    .product-purchase-card .purchase-account-field input,
-    .product-purchase-card .product-detail-buy input { background: #fff; border: 1px solid #dce3ee; border-radius: 14px; color: #182230; font-size: 15px; min-height: 54px; padding: 12px 16px; text-align: left; transition: border-color .18s ease, box-shadow .18s ease; width: 100%; }
-    .product-purchase-card .purchase-account-field input:focus,
-    .product-purchase-card .product-detail-buy input:focus { border-color: #779df7; box-shadow: 0 0 0 4px rgba(89, 132, 245, .14); outline: 0; }
+    .product-purchase-form .product-detail-controls { margin-top: 20px; }
+    .product-purchase-form .purchase-account-fields { display: grid; gap: 18px; }
+    .product-purchase-form .purchase-account-field label { color: #303b4a; font-size: 14px; margin: 0 0 8px; }
+    .product-purchase-form .purchase-account-field input { background: #fff; border: 1px solid #dce3ee; border-radius: 14px; color: #182230; font-size: 15px; min-height: 54px; padding: 12px 16px; text-align: left; transition: border-color .18s ease, box-shadow .18s ease; width: 100%; }
+    .product-purchase-form .purchase-account-field input:focus { border-color: #779df7; box-shadow: 0 0 0 4px rgba(89, 132, 245, .14); outline: 0; }
     .product-detail-controls label { color: #1e1e1e; font-size: 14px; font-weight: 600; }
     .product-detail-variants { display: grid; gap: 10px; }
     .product-detail-variant { align-items: center; background: #fff; border: 1px solid #e3e8f1; border-radius: 16px; color: #1e1e1e; cursor: pointer; display: flex; justify-content: space-between; min-height: 62px; padding: 16px 18px; text-align: left; transition: border-color .2s, background-color .2s, box-shadow .2s, transform .2s; width: 100%; }
@@ -96,8 +92,6 @@
     .product-detail-buy label { color: #1e1e1e; display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
     .product-detail-quantity-control { align-items: center; background: #fff; border: 1px solid #dce3ee; border-radius: 14px; display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px; max-width: 180px; min-height: 54px; overflow: hidden; width: 100%; }
     .product-detail-quantity-control:focus-within { border-color: #779df7; box-shadow: 0 0 0 4px rgba(89, 132, 245, .14); }
-    .single-product .product-purchase-card .product-detail-buy .product-detail-quantity-control input { background: transparent; border: 0; border-radius: 0; font-size: 16px; font-weight: 700; min-height: 52px; padding: 8px 0; text-align: center; width: 100%; }
-    .single-product .product-purchase-card .product-detail-buy .product-detail-quantity-control input:focus { border: 0; box-shadow: none; outline: 0; }
     .product-detail-quantity-control input::-webkit-inner-spin-button,
     .product-detail-quantity-control input::-webkit-outer-spin-button { appearance: none; margin: 0; }
     .product-detail-quantity-control input[type="number"] { -moz-appearance: textfield; }
@@ -106,7 +100,7 @@
     .single-product .product-detail-buy .product-detail-quantity-button:hover:not(:disabled) { background: #e7edf5; color: #1e5c9b; }
     .single-product .product-detail-buy .product-detail-quantity-button:disabled { background: #f8f9fb; color: #aab4c2; cursor: not-allowed; opacity: 1; }
     .single-product .product-detail-buy .product-detail-add-cart { font-size: 14px; padding: 8px 10px; width: 100%; }
-    .single-product .product-detail-buy .product-detail-add-cart i { display: inline-block; line-height: 1; margin: 0 5px 0 0; }
+    .single-product .product-detail-buy .product-detail-add-cart i { display: inline-block; line-height: 1; margin: 0; }
     .single-product .product-detail-buy .product-detail-buy-now { box-shadow: 0 8px 18px rgba(238, 98, 107, .2); font-size: 16px; min-width: 0; padding: 10px 16px; width: 100%; }
     .product-detail-buy button:hover { background: #0071f8; }
     .product-detail-buy button:disabled { cursor: not-allowed; opacity: .55; }
@@ -215,8 +209,9 @@
     .product-detail-page .header-area .main-nav .logo { margin-top: 18px; }
     .product-detail-page .header-area .main-nav .logo img { max-width: 110px; }
     .product-detail-breadcrumb { color: #667085; font-size: 16px; margin-bottom: 26px; }
-    .product-detail-breadcrumb ol { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
-    .product-detail-breadcrumb li { color: #182230; font-size: inherit; margin: 0; }
+    .product-detail-breadcrumb ol { align-items: center; display: flex; flex-wrap: nowrap; gap: 8px; list-style: none; margin: 0; overflow: hidden; padding: 0; }
+    .product-detail-breadcrumb li { color: #182230; flex: 0 0 auto; font-size: inherit; margin: 0; }
+    .product-detail-breadcrumb li:last-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .product-detail-breadcrumb li + li::before { color: #667085; content: "›"; margin-right: 8px; }
     .product-detail-breadcrumb a { color: #667085; text-decoration: none; }
     .product-detail-breadcrumb a:hover { color: #0071f8; }
@@ -328,7 +323,10 @@
         </div>
       @endif
       <div class="row align-items-start g-4">
-        <div class="col-lg-7">
+        <form class="product-purchase-form col-12" method="POST" action="{{ route('cart.items.store') }}" data-cart-add data-added-label="{{ __('store.added_to_cart') }}" data-adding-label="{{ __('store.adding_to_cart') }}" data-request-error-label="{{ __('store.cart_add_failed') }}">
+          @csrf
+          <input type="hidden" name="variant_id" value="{{ $selectedVariant->id }}" data-order-variant-id>
+          <input type="hidden" name="currency" value="{{ $selectedCurrency }}" data-order-currency>
           <div class="product-detail-panel">
             <div class="row align-items-center g-4">
                 <div class="col-md-5">
@@ -350,6 +348,15 @@
                 </div>
                 <div class="col-md-7">
                   <h1 class="product-detail-title">{{ $product->localizedName() }}</h1>
+                  <div
+                    class="product-detail-stock {{ $selectedVariant->stock < 1 ? 'is-unavailable' : '' }}"
+                    data-product-stock
+                    data-available-label="{{ __('store.stock_count', ['count' => '']) }}"
+                    data-unavailable-label="{{ __('store.stock_empty') }}"
+                    aria-live="polite"
+                  >
+                    {{ $selectedVariant->stock > 0 ? __('store.stock_count', ['count' => number_format($selectedVariant->stock)]) : __('store.stock_empty') }}
+                  </div>
 
                   <div class="product-detail-currency" data-product-currency-toggle role="group" aria-label="Pilih mata uang">
                     <span class="text-muted">Mata uang:</span>
@@ -370,73 +377,48 @@
                     </div>
                     <span class="product-detail-sold">{{ __('store.sold_count', ['count' => number_format($soldCount)]) }}</span>
                   </div>
-
+                  <div class="product-detail-controls">
+                    <div @class(['product-detail-variants', 'd-none' => ! $showVariantSelector]) role="group" aria-label="{{ __('store.choose_variant') }}">
+                      <label class="form-label mb-0">{{ __('store.choose_variant') }}</label>
+                      @foreach ($product->variants as $variant)
+                        @php
+                          $idrPriceInIdr = $product->priceInIdr((float) $variant->price, $currencyRates);
+                          $idrPrice = 'Rp '.rtrim(rtrim(number_format($idrPriceInIdr, 2, '.', ','), '0'), '.');
+                          $myrPriceValue = $product->priceInMyr((float) $variant->price, $currencyRates);
+                          $usdPriceValue = $product->priceInUsd((float) $variant->price, $currencyRates);
+                          $myrPrice = 'RM '.number_format($myrPriceValue, 2);
+                          $usdPrice = '$'.number_format($usdPriceValue, 2);
+                        @endphp
+                        <button
+                          class="product-detail-variant"
+                          type="button"
+                          data-product-variant
+                          value="{{ $variant->id }}"
+                          data-idr="{{ $idrPrice }}"
+                          data-myr="{{ $myrPrice }}"
+                          data-usd="{{ $usdPrice }}"
+                          data-idr-value="{{ $idrPriceInIdr }}"
+                          data-myr-value="{{ $myrPriceValue }}"
+                          data-usd-value="{{ $usdPriceValue }}"
+                          data-stock="{{ $variant->stock }}"
+                          data-minimum="{{ $variant->minimum_quantity }}"
+                          data-maximum="{{ min($variant->maximum_quantity, $variant->stock) }}"
+                          aria-pressed="{{ $variant->id === $selectedVariant->id ? 'true' : 'false' }}"
+                          aria-disabled="{{ $variant->stock < 1 ? 'true' : 'false' }}"
+                          @disabled($variant->stock < 1)
+                        >
+                          <span class="product-detail-variant-name">{{ $variant->name }}</span>
+                          <span class="product-detail-variant-stock">{{ $variant->stock > 0 ? __('store.stock_count', ['count' => number_format($variant->stock)]) : __('store.stock_empty') }}</span>
+                          @if ($product->bobuxType() === 'login')
+                            <span class="product-detail-variant-bobux">{{ __('store.bobux_amount', ['count' => number_format((float) $variant->bobux_amount)]) }}</span>
+                          @endif
+                        </button>
+                      @endforeach
+                    </div>
+                  </div>
                 </div>
             </div>
           </div>
-        </div>
-        <div class="col-lg-5">
-            <form class="purchase-details-panel product-purchase-card"
-                  method="POST"
-                  action="{{ route('cart.items.store') }}"
-                  data-cart-add
-                  data-added-label="{{ __('store.added_to_cart') }}"
-                  data-adding-label="{{ __('store.adding_to_cart') }}"
-                  data-request-error-label="{{ __('store.cart_add_failed') }}">
-              @csrf
-              <h2>{{ __('store.purchase_details_title') }}</h2>
-
-              <input type="hidden" name="variant_id" value="{{ $selectedVariant->id }}" data-order-variant-id>
-              <input type="hidden" name="currency" value="{{ $selectedCurrency }}" data-order-currency>
-              <div class="product-detail-controls">
-                <div @class(['product-detail-variants', 'd-none' => ! $showVariantSelector]) role="group" aria-label="{{ __('store.choose_variant') }}">
-                  <label class="form-label mb-0">{{ __('store.choose_variant') }}</label>
-                  @foreach ($product->variants as $variant)
-                    @php
-                      $idrPriceInIdr = $product->priceInIdr((float) $variant->price, $currencyRates);
-                      $idrPrice = 'Rp '.rtrim(rtrim(number_format($idrPriceInIdr, 2, '.', ','), '0'), '.');
-                      $myrPriceValue = $product->priceInMyr((float) $variant->price, $currencyRates);
-                      $usdPriceValue = $product->priceInUsd((float) $variant->price, $currencyRates);
-                      $myrPrice = 'RM '.number_format($myrPriceValue, 2);
-                      $usdPrice = '$'.number_format($usdPriceValue, 2);
-                    @endphp
-                    <button
-                      class="product-detail-variant"
-                      type="button"
-                      data-product-variant
-                      value="{{ $variant->id }}"
-                      data-idr="{{ $idrPrice }}"
-                      data-myr="{{ $myrPrice }}"
-                      data-usd="{{ $usdPrice }}"
-                      data-idr-value="{{ $idrPriceInIdr }}"
-                      data-myr-value="{{ $myrPriceValue }}"
-                      data-usd-value="{{ $usdPriceValue }}"
-                      data-stock="{{ $variant->stock }}"
-                      data-minimum="{{ $variant->minimum_quantity }}"
-                      data-maximum="{{ min($variant->maximum_quantity, $variant->stock) }}"
-                      aria-pressed="{{ $variant->id === $selectedVariant->id ? 'true' : 'false' }}"
-                      aria-disabled="{{ $variant->stock < 1 ? 'true' : 'false' }}"
-                      @disabled($variant->stock < 1)
-                    >
-                      <span class="product-detail-variant-name">{{ $variant->name }}</span>
-                      <span class="product-detail-variant-stock">{{ $variant->stock > 0 ? __('store.stock_count', ['count' => number_format($variant->stock)]) : __('store.stock_empty') }}</span>
-                      @if ($product->bobuxType() === 'login')
-                        <span class="product-detail-variant-bobux">{{ __('store.bobux_amount', ['count' => number_format((float) $variant->bobux_amount)]) }}</span>
-                      @endif
-                    </button>
-                  @endforeach
-                </div>
-                <div
-                  class="product-detail-stock {{ $selectedVariant->stock < 1 ? 'is-unavailable' : '' }}"
-                  data-product-stock
-                  data-available-label="{{ __('store.stock_count', ['count' => '']) }}"
-                  data-unavailable-label="{{ __('store.stock_empty') }}"
-                  aria-live="polite"
-                >
-                  {{ $selectedVariant->stock > 0 ? __('store.stock_count', ['count' => number_format($selectedVariant->stock)]) : __('store.stock_empty') }}
-                </div>
-              </div>
-
               @php
                 $selectedUnitPrice = $currencyRates->convertIdrTo(
                     $product->priceInIdr((float) $selectedVariant->price, $currencyRates),
@@ -532,13 +514,11 @@
                 <div class="product-detail-buy-actions" data-mobile-purchase-bar>
                   <button class="product-detail-add-cart" type="button" aria-label="{{ __('store.add_product_to_cart', ['product' => $product->localizedName()]) }}" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>
                     <i class="fa fa-shopping-cart" aria-hidden="true"></i>
-                    {{ __('store.add_to_cart') }}
                   </button>
                   <button class="product-detail-buy-now" type="button" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>{{ __('store.buy_now') }}</button>
                 </div>
               </div>
-            </form>
-        </div>
+        </form>
         <div class="col-lg-7">
           <section class="product-detail-description-card" aria-labelledby="product-description-heading">
             <h5 id="product-description-heading">{{ __('store.description') }}</h5>

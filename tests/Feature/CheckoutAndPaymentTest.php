@@ -270,6 +270,11 @@ it('opens purchase details before collecting quantity and seller notes on produc
         ->assertSee('data-mobile-purchase-bar', false)
         ->assertSee('.product-detail-buy-actions[data-mobile-purchase-bar] {', false)
         ->assertSee('position: fixed;', false)
+        ->assertSee('flex-wrap: nowrap;', false)
+        ->assertSee('text-overflow: ellipsis;', false)
+        ->assertSee('<form class="product-purchase-form col-12"', false)
+        ->assertDontSee('purchase-details-panel', false)
+        ->assertDontSee(__('store.purchase_details_title'))
         ->assertSee('<dialog class="purchase-sheet" id="purchase-sheet" data-purchase-sheet', false)
         ->assertSee('data-open-purchase-sheet', false)
         ->assertSeeInOrder([
@@ -280,13 +285,15 @@ it('opens purchase details before collecting quantity and seller notes on produc
         ->assertSee('name="quantity"', false)
         ->assertSee('name="seller_note"', false);
     $html = $response->getContent();
-    $purchaseFormPosition = strpos($html, '<form class="purchase-details-panel product-purchase-card"');
+    $purchaseFormPosition = strpos($html, '<form class="product-purchase-form col-12"');
     $descriptionPosition = strpos($html, '<section class="product-detail-description-card"');
     $purchaseSheetPosition = strpos($html, '<dialog class="purchase-sheet" id="purchase-sheet"');
     $purchaseBarPosition = strpos($html, '<div class="product-detail-buy-actions" data-mobile-purchase-bar>');
     $purchaseSheetEnd = strpos($html, '</dialog>', $purchaseSheetPosition);
     $quantityPosition = strpos($html, 'name="quantity"');
     $sellerNotePosition = strpos($html, 'name="seller_note"');
+    $stockPosition = strpos($html, 'data-product-stock');
+    $currencyPosition = strpos($html, 'data-product-currency-toggle');
 
     expect($purchaseFormPosition)->toBeInt();
     expect($descriptionPosition)->toBeInt();
@@ -299,6 +306,8 @@ it('opens purchase details before collecting quantity and seller notes on produc
     expect($sellerNotePosition)->toBeGreaterThan($purchaseSheetPosition);
     expect($sellerNotePosition)->toBeLessThan($purchaseSheetEnd);
     expect($purchaseBarPosition)->toBeGreaterThan($purchaseSheetEnd);
+    expect($stockPosition)->toBeLessThan($currencyPosition);
+    expect($html)->toMatch('/<button class="product-detail-add-cart"[^>]*>\s*<i class="fa fa-shopping-cart"[^>]*><\/i>\s*<\/button>/s');
 });
 
 it('records Bobux value multiplied by quantity as soon as checkout creates an order', function () {
