@@ -12,6 +12,7 @@
         @if ($order->contact_phone)
             <p><strong>Phone:</strong> {{ $order->contact_phone }}</p>
         @endif
+        <p><strong>Transaction time:</strong> <time datetime="{{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->toIso8601String() }}" title="{{ $order->buyerTimezone()->getName() }}">{{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->format('M j, Y H:i P') }}</time></p>
         <p><strong>Status:</strong> {{ __('store.status_'.$order->status) }}</p>
         @if ($order->payment_proof_path)
             <p><strong>Payment proof:</strong> <a href="{{ route('admin.orders.payment-proof', $order) }}">View uploaded proof</a></p>

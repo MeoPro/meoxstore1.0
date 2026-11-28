@@ -3,6 +3,7 @@
 use App\Enums\BuyerOrderUpdateType;
 use App\Mail\BuyerOrderUpdate;
 use App\Mail\PaymentProofReceived;
+use App\Models\Coupon;
 use App\Models\GameCategory;
 use App\Models\ItemCategory;
 use App\Models\Order;
@@ -12,6 +13,7 @@ use App\Models\ProductCurrencyRate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
@@ -644,6 +646,85 @@ it('shows checkout prices in the currency selected on the product page', functio
     'Malaysian ringgit' => ['myr', 'RM 15,00'],
     'US dollars' => ['usd', '$ 7,50'],
 ]);
+
+it('charges TNG in MYR from an IDR checkout and displays the buyer timezone', function () {
+    ProductCurrencyRate::current()->update([
+        'idr_per_myr' => '1000.0000',
+        'idr_per_usd' => '2000.0000',
+    ]);
+    $product = Product::factory()->create(['status' => 'active']);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['price' => '15000.00', 'stock' => 2, 'maximum_quantity' => 2]);
+    $paymentSetting = PaymentSetting::query()->create([
+        'type' => 'e_wallet',
+        'name' => 'TNG',
+        'currency' => 'idr',
+        'is_active' => true,
+    ]);
+    $paymentSetting->currencies()->create(['currency' => 'myr']);
+    $coupon = Coupon::factory()->create([
+        'code' => 'RINGGIT20',
+        'discount_value' => '20.00',
+    ]);
+    Mail::fake();
+
+    $this->post(route('checkout.direct'), [
+        'variant_id' => $variant->id,
+        'quantity' => 1,
+        'currency' => 'idr',
+    ])->assertRedirect(route('checkout.show'));
+    $this->post(route('checkout.coupon.store'), ['coupon_code' => $coupon->code])
+        ->assertRedirect(route('checkout.show'));
+    $this->get(route('checkout.show'))
+        ->assertSee('TNG')
+        ->assertSee('data-payment-display-amount="RM 12,00"', false)
+        ->assertSee('Rp 15.000');
+
+    $this->post(route('checkout.store'), [
+        'payment_method_id' => $paymentSetting->id,
+        'customer_email' => 'buyer@example.com',
+        'customer_phone' => '08123456789',
+        'buyer_timezone' => 'Asia/Kuala_Lumpur',
+    ])->assertRedirect();
+
+    $order = Order::query()->with('items')->sole();
+    expect($order->payment_details['currency'])->toBe('myr')
+        ->and((float) $order->payment_details['idr_per_unit'])->toBe(1000.0)
+        ->and((float) $order->payment_details['payment_amount'])->toBe(12.0)
+        ->and($order->payment_details['buyer_timezone'])->toBe('Asia/Kuala_Lumpur')
+        ->and($order->coupon_usage_status)->toBe('reserved')
+        ->and($coupon->fresh()->reserved_uses)->toBe(1);
+
+    $this->get(route('orders.show', $order))
+        ->assertSee('RM 12,00')
+        ->assertSee('data-timezone="Asia/Kuala_Lumpur"', false);
+});
+
+it('shows order timestamps in the buyer timezone to both buyer and admin', function () {
+    config(['app.timezone' => 'UTC']);
+    $buyer = User::factory()->create();
+    $admin = User::factory()->create(['is_admin' => true]);
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'payment_confirmed',
+        'total' => '12000.00',
+        'payment_details' => ['buyer_timezone' => 'Asia/Kuala_Lumpur'],
+    ]);
+    $order->forceFill(['created_at' => Carbon::parse('2026-01-15 01:30:00', 'UTC')])->save();
+
+    $this->actingAs($buyer)
+        ->get(route('orders.show', $order))
+        ->assertSee('data-timezone="Asia/Kuala_Lumpur"', false)
+        ->assertSee('15 Jan 2026, 09:30 +08:00');
+
+    $this->actingAs($admin)
+        ->get(route('admin.orders.index'))
+        ->assertSee('Jan 15, 2026 09:30 +08:00')
+        ->assertSee('Asia/Kuala_Lumpur');
+
+    $this->get(route('admin.orders.show', $order))
+        ->assertSee('Jan 15, 2026 09:30 +08:00');
+});
 
 it('rounds cart, checkout, order, and payment email amounts to five-cent increments', function (
     string $currency,

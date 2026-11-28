@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use DateTimeZone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -97,6 +98,16 @@ class Order extends Model
     public function publicNumber(): string
     {
         return (string) $this->public_number;
+    }
+
+    public function buyerTimezone(): DateTimeZone
+    {
+        $timezone = $this->payment_details['buyer_timezone'] ?? config('app.timezone');
+        if (! is_string($timezone) || ! in_array($timezone, timezone_identifiers_list(), true)) {
+            $timezone = config('app.timezone');
+        }
+
+        return new DateTimeZone($timezone);
     }
 
     /**

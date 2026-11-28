@@ -41,7 +41,9 @@
         .payment-method-choice { align-items: center; display: flex; gap: 14px; width: 100%; }
         .payment-method-choice input { flex: 0 0 auto; margin: 0; }
         .payment-method-logo { flex: 0 0 44px; height: 30px; object-fit: contain; width: 44px; }
+        .payment-method-copy { display: grid; gap: 3px; }
         .payment-method-name { color: #182230; font-size: 15px; }
+        .payment-method-amount { color: #1976bd; font-size: 13px; }
         .checkout-submit { background: #009b69; border: 0; border-radius: 8px; color: #fff; font-weight: 650; min-height: 48px; }
         .checkout-submit:hover { background: #00845a; color: #fff; }
         .store-closed-warning { background: #fff7e8; border: 1px solid #f6d79c; border-radius: 10px; color: #7a4b00; font-size: 14px; line-height: 1.55; margin: 16px auto 0; max-width: 1080px; padding: 12px 16px; }
@@ -92,7 +94,7 @@
                                     @endif
                                 </div>
                             </div>
-                            <strong class="checkout-item-price">{{ $item['currencySymbol'] }} {{ number_format($item['displaySubtotal'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</strong>
+                            <strong class="checkout-item-price" data-checkout-amount data-default-display="{{ $item['currencySymbol'] }} {{ number_format($item['displaySubtotal'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}" data-tng-display="RM {{ number_format($item['tngSubtotal'], 2, ',', '.') }}">{{ $item['currencySymbol'] }} {{ number_format($item['displaySubtotal'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</strong>
                         </article>
                     @endforeach
                 </div>
@@ -124,17 +126,17 @@
                 </div>
                 <div class="checkout-total">
                     <span>{{ __('store.subtotal') }}</span>
-                    <strong>{{ $totalCurrencySymbol }} {{ number_format((float) $subtotal, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}</strong>
+                    <strong data-checkout-amount data-default-display="{{ $totalCurrencySymbol }} {{ number_format((float) $subtotal, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}" data-tng-display="RM {{ number_format((float) $tngSubtotal, 2, ',', '.') }}">{{ $totalCurrencySymbol }} {{ number_format((float) $subtotal, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}</strong>
                 </div>
                 @if ($coupon && $couponDiscountInIdr > 0)
                     <div class="checkout-total pt-2">
                         <span>{{ __('store.coupon_discount') }}</span>
-                        <strong>− {{ $totalCurrencySymbol }} {{ number_format((float) $couponDiscount, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}</strong>
+                        <strong>− <span data-checkout-amount data-default-display="{{ $totalCurrencySymbol }} {{ number_format((float) $couponDiscount, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}" data-tng-display="RM {{ number_format((float) $tngCouponDiscount, 2, ',', '.') }}">{{ $totalCurrencySymbol }} {{ number_format((float) $couponDiscount, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}</span></strong>
                     </div>
                 @endif
                 <div class="checkout-total">
                     <span>{{ __('store.total') }}</span>
-                    <strong>{{ $totalCurrencySymbol }} {{ number_format((float) $total, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}</strong>
+                    <strong data-checkout-amount data-default-display="{{ $totalCurrencySymbol }} {{ number_format((float) $total, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}" data-tng-display="RM {{ number_format((float) $tngPaymentAmount, 2, ',', '.') }}">{{ $totalCurrencySymbol }} {{ number_format((float) $total, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}</strong>
                 </div>
                 <a class="btn btn-link px-0 mt-2 text-decoration-none" href="{{ route('cart.index') }}">← {{ __('store.back_to_cart') }}</a>
             </section>
@@ -142,11 +144,11 @@
             @if ($qrisUnavailableForCurrency)
                 <div class="alert alert-info" role="status">{{ __('store.checkout_idr_qris_warning') }}</div>
             @endif
-            @if ($total > 0 && $paymentSettings->isEmpty())
+            @if ($total > 0 && $paymentMethods->isEmpty())
                 <h2 class="h5 mb-3">{{ __('store.choose_payment_method') }}</h2>
                 <div class="alert alert-warning mb-0">{{ __('store.payment_methods_unavailable') }}</div>
             @else
-                <form method="POST" action="{{ route('checkout.store') }}">
+                <form method="POST" action="{{ route('checkout.store') }}" data-checkout-form>
                     @csrf
                     <input type="hidden" name="buyer_timezone" value="" data-buyer-timezone>
                     <div class="checkout-heading">
@@ -168,18 +170,24 @@
                     </div>
                     @if ($total > 0)
                         <h2 class="h5 mb-3">{{ __('store.choose_payment_method') }}</h2>
-                        @if ($totalCurrency === 'idr' && $paymentSettings->contains(fn ($paymentSetting) => $paymentSetting->type === 'qris'))
+                        @if ($totalCurrency === 'idr' && $paymentMethods->contains(fn (array $paymentMethod) => $paymentMethod['setting']->type === 'qris'))
                             <div class="alert alert-danger" role="status">{{ __('store.checkout_malaysia_qris_warning') }}</div>
                         @endif
                         <div>
-                            @foreach ($paymentSettings as $paymentSetting)
+                            @foreach ($paymentMethods as $paymentMethod)
+                                @php($paymentSetting = $paymentMethod['setting'])
                                 <label class="payment-method">
                                     <span class="payment-method-choice">
-                                        <input class="form-check-input" type="radio" name="payment_method_id" value="{{ $paymentSetting->id }}" @checked(old('payment_method_id') == $paymentSetting->id) required>
+                                        <input class="form-check-input" type="radio" name="payment_method_id" value="{{ $paymentSetting->id }}" data-payment-is-tng="{{ $paymentSetting->isTng() ? 'true' : 'false' }}" data-payment-display-amount="{{ $paymentMethod['currencySymbol'] }} {{ number_format($paymentMethod['amount'], $paymentMethod['currency'] === 'idr' ? 0 : 2, ',', '.') }}" @checked(old('payment_method_id') == $paymentSetting->id) required>
                                         @if ($paymentSetting->logo_path)
                                             <img class="payment-method-logo" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($paymentSetting->logo_path) }}" alt="">
                                         @endif
-                                        <strong class="payment-method-name">{{ $paymentSetting->name ?: $paymentSetting->bank_name }}</strong>
+                                        <span class="payment-method-copy">
+                                            <strong class="payment-method-name">{{ $paymentSetting->name ?: $paymentSetting->bank_name }}</strong>
+                                            @if ($paymentSetting->isTng())
+                                                <span class="payment-method-amount">{{ $paymentMethod['currencySymbol'] }} {{ number_format($paymentMethod['amount'], 2, ',', '.') }}</span>
+                                            @endif
+                                        </span>
                                     </span>
                                 </label>
                             @endforeach
@@ -187,7 +195,7 @@
                     @else
                         <div class="alert alert-success" role="status">{{ __('store.no_payment_required') }}</div>
                     @endif
-                    <button class="btn checkout-submit w-100 mt-4" type="submit">{{ __('store.place_order') }} · {{ $totalCurrencySymbol }} {{ number_format((float) $total, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}</button>
+                    <button class="btn checkout-submit w-100 mt-4" type="submit">{{ __('store.place_order') }} · <span data-checkout-submit-amount>{{ $totalCurrencySymbol }} {{ number_format((float) $total, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}</span></button>
                 </form>
             @endif
             </section>

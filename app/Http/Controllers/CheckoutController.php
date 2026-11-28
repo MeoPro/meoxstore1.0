@@ -179,12 +179,15 @@ class CheckoutController extends Controller
             $idrSubtotal = $unitPriceInIdr * $quantity;
             $displayUnitPrice = $currencyRates->convertIdrTo($unitPriceInIdr, $currency);
             $displaySubtotal = $displayUnitPrice * $quantity;
+            $tngSubtotal = $currencyRates->convertIdrTo($unitPriceInIdr, 'myr') * $quantity;
 
             return [
                 'variant' => $variant,
                 'quantity' => $quantity,
                 'subtotal' => $idrSubtotal,
+                'unitPriceInIdr' => $unitPriceInIdr,
                 'displaySubtotal' => $displaySubtotal,
+                'tngSubtotal' => $tngSubtotal,
                 'currency' => $currency,
                 'currencySymbol' => $this->currencySymbol($currency),
             ];
@@ -204,11 +207,25 @@ class CheckoutController extends Controller
         $couponDiscount = $currencyRates->convertIdrTo($couponDiscountInIdr, $totalCurrency);
         $displayTotal = max(0, $displayTotal - $couponDiscount);
         $totalCurrencySymbol = $this->currencySymbol($totalCurrency);
+        $tngSubtotal = $items->sum('tngSubtotal');
+        $tngCouponDiscount = $currencyRates->convertIdrTo($couponDiscountInIdr, 'myr');
+        $tngPaymentAmount = max(0, $tngSubtotal - $tngCouponDiscount);
 
         $buyer = $request->user();
         $paymentSettings = PaymentSetting::query()
             ->where('is_active', true)
-            ->supportingCurrency($totalCurrency)
+            ->where(function ($query) use ($totalCurrency): void {
+                $query->where(function ($query) use ($totalCurrency): void {
+                    $query->supportingCurrency($totalCurrency)
+                        ->where(function ($query): void {
+                            $query->whereNull('name')
+                                ->orWhereRaw('UPPER(TRIM(name)) != ?', ['TNG']);
+                        });
+                })->orWhere(function ($query): void {
+                    $query->whereRaw('UPPER(TRIM(name)) = ?', ['TNG'])
+                        ->supportingCurrency('myr');
+                });
+            })
             ->where(function ($query): void {
                 $query->whereNotNull('name')->orWhereNotNull('bank_name');
             })
@@ -216,6 +233,16 @@ class CheckoutController extends Controller
             ->orderBy('name')
             ->orderBy('id')
             ->get();
+        $paymentMethods = $paymentSettings->map(function (PaymentSetting $paymentSetting) use ($totalCurrency, $displayTotal, $tngPaymentAmount): array {
+            $paymentCurrency = $paymentSetting->isTng() ? 'myr' : $totalCurrency;
+
+            return [
+                'setting' => $paymentSetting,
+                'currency' => $paymentCurrency,
+                'amount' => $paymentSetting->isTng() ? $tngPaymentAmount : $displayTotal,
+                'currencySymbol' => $this->currencySymbol($paymentCurrency),
+            ];
+        });
 
         return view('checkout.show', [
             'items' => $items,
@@ -226,13 +253,15 @@ class CheckoutController extends Controller
             'couponUnavailable' => $couponUnavailable,
             'couponDiscountInIdr' => $couponDiscountInIdr,
             'couponDiscount' => $couponDiscount,
+            'tngSubtotal' => $tngSubtotal,
+            'tngCouponDiscount' => $tngCouponDiscount,
             'totalCurrencySymbol' => $totalCurrencySymbol,
             'totalCurrency' => $totalCurrency,
             'checkoutCurrency' => $totalCurrency,
             'customerEmail' => $buyer?->email ?? '',
             'customerPhone' => $buyer?->phone ?? '',
             'storeSetting' => StoreSetting::current(),
-            'paymentSettings' => $paymentSettings,
+            'paymentMethods' => $paymentMethods,
             'qrisUnavailableForCurrency' => $totalCurrency !== 'idr'
                 && PaymentSetting::query()
                     ->where('is_active', true)
@@ -311,7 +340,13 @@ class CheckoutController extends Controller
                 ->whereKey($currencyRates->id)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $idrPerCurrencyUnit = match ($checkoutCurrency) {
+            $selectedPaymentSetting = PaymentSetting::query()
+                ->whereKey($validated['payment_method_id'] ?? null)
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+            $paymentCurrency = $selectedPaymentSetting?->isTng() ? 'myr' : $checkoutCurrency;
+            $idrPerCurrencyUnit = match ($paymentCurrency) {
                 'myr' => (float) $currencyRates->idr_per_myr,
                 'usd' => (float) $currencyRates->idr_per_usd,
                 default => 1.0,
@@ -351,7 +386,7 @@ class CheckoutController extends Controller
 
                 $unitPriceInIdr = $variant->product->priceInIdr((float) $variant->price, $currencyRates);
                 $total += $unitPriceInIdr * $quantity;
-                $paymentAmount += $currencyRates->convertIdrTo($unitPriceInIdr, $checkoutCurrency) * $quantity;
+                $paymentAmount += $currencyRates->convertIdrTo($unitPriceInIdr, $paymentCurrency) * $quantity;
             }
 
             $coupon = null;
@@ -376,35 +411,35 @@ class CheckoutController extends Controller
                 }
 
                 $couponDiscountInIdr = $coupon->discountAmountFor($total);
-                $couponDiscount = $currencyRates->convertIdrTo($couponDiscountInIdr, $checkoutCurrency);
+                $couponDiscount = $currencyRates->convertIdrTo($couponDiscountInIdr, $paymentCurrency);
                 $total -= $couponDiscountInIdr;
                 $paymentAmount = max(0, $paymentAmount - $couponDiscount);
             }
 
             $paymentSetting = null;
             if ($paymentAmount > 0) {
-                $paymentSetting = PaymentSetting::query()
-                    ->whereKey($validated['payment_method_id'] ?? null)
-                    ->where('is_active', true)
-                    ->supportingCurrency($checkoutCurrency)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($paymentSetting === null) {
+                $paymentSetting = $selectedPaymentSetting;
+                if ($paymentSetting === null || ! $paymentSetting->supportsCurrency($paymentCurrency)) {
                     throw ValidationException::withMessages([
                         'payment_method_id' => __('store.payment_method_unavailable'),
                     ]);
                 }
 
-                if ($paymentSetting->type === 'qris') {
-                    if ($checkoutCurrency !== 'idr') {
-                        throw ValidationException::withMessages([
-                            'payment_method_id' => __('store.checkout_idr_qris_warning'),
-                        ]);
-                    }
+                if ($paymentSetting->type === 'qris' && $paymentCurrency !== 'idr') {
+                    throw ValidationException::withMessages([
+                        'payment_method_id' => __('store.checkout_idr_qris_warning'),
+                    ]);
                 }
             }
 
+            $orderCurrency = $paymentSetting === null ? $checkoutCurrency : $paymentCurrency;
+            if ($paymentSetting === null) {
+                $idrPerCurrencyUnit = match ($orderCurrency) {
+                    'myr' => (float) $currencyRates->idr_per_myr,
+                    'usd' => (float) $currencyRates->idr_per_usd,
+                    default => 1.0,
+                };
+            }
             $orderStatus = $paymentAmount > 0 ? 'pending' : 'payment_confirmed';
             $order = Order::query()->create([
                 'user_id' => $request->user()?->id,
@@ -421,7 +456,7 @@ class CheckoutController extends Controller
                 'payment_confirmed_at' => $orderStatus === 'payment_confirmed' ? now() : null,
                 'payment_details' => [
                     'type' => $paymentSetting?->type ?? 'free',
-                    'currency' => $checkoutCurrency,
+                    'currency' => $orderCurrency,
                     'idr_per_unit' => $idrPerCurrencyUnit,
                     'payment_amount' => round($paymentAmount, 2),
                     'name' => $paymentSetting?->name ?? $paymentSetting?->bank_name ?? __('store.no_payment_required'),

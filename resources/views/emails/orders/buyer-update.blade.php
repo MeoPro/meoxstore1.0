@@ -16,7 +16,7 @@
     };
 
     $customerName = $order->user?->name ?? 'Pelanggan Meoxstore';
-    $buyerTimezone = $order->payment_details['buyer_timezone'] ?? config('app.timezone');
+    $buyerTimezone = $order->buyerTimezone();
     $formattedOrderDate = $order->created_at?->copy()
         ->setTimezone($buyerTimezone)
         ->format('d M Y, H:i T (P)');

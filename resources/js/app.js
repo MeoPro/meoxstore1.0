@@ -15,10 +15,41 @@ const localDateTimeFormatter = new Intl.DateTimeFormat(undefined, {
     timeZoneName: 'short',
 });
 
+const checkoutForm = document.querySelector('[data-checkout-form]');
+const checkoutSubmitAmount = checkoutForm?.querySelector('[data-checkout-submit-amount]');
+checkoutForm?.querySelectorAll('input[name="payment_method_id"]').forEach((input) => {
+    const updateCheckoutAmounts = () => {
+        document.querySelectorAll('[data-checkout-amount]').forEach((element) => {
+            element.textContent = input.dataset.paymentIsTng === 'true'
+                ? element.dataset.tngDisplay
+                : element.dataset.defaultDisplay;
+        });
+
+        if (input.checked && checkoutSubmitAmount) {
+            checkoutSubmitAmount.textContent = input.dataset.paymentDisplayAmount;
+        }
+    };
+
+    input.addEventListener('change', updateCheckoutAmounts);
+    updateCheckoutAmounts();
+});
+
 document.querySelectorAll('time[data-local-time]').forEach((element) => {
     const date = new Date(element.dateTime);
 
     if (!Number.isNaN(date.getTime())) {
-        element.textContent = localDateTimeFormatter.format(date);
+        const timeZone = element.dataset.timezone;
+        const formatter = timeZone
+            ? new Intl.DateTimeFormat(undefined, {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                timeZoneName: 'short',
+                timeZone,
+            })
+            : localDateTimeFormatter;
+        element.textContent = formatter.format(date);
     }
 });

@@ -34,6 +34,17 @@ class PaymentSetting extends Model
         return $this->hasMany(PaymentSettingCurrency::class);
     }
 
+    public function isTng(): bool
+    {
+        return strcasecmp(trim((string) $this->name), 'TNG') === 0;
+    }
+
+    public function supportsCurrency(string $currency): bool
+    {
+        return $this->currency === $currency
+            || $this->currencies()->where('currency', $currency)->exists();
+    }
+
     #[Scope]
     protected function supportingCurrency(Builder $query, string $currency): void
     {

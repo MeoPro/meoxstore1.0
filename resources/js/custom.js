@@ -20,8 +20,17 @@ if (productDescriptionToggle) {
 
 const storefrontCurrencies = ['idr', 'myr', 'usd'];
 const storefrontCurrencyKey = 'meoxstore_currency';
+const storefrontCurrencyManualKey = 'meoxstore_currency_manual';
 const currentUrl = new URL(window.location.href);
 const requestedCurrency = currentUrl.searchParams.get('currency');
+const storedCurrency = localStorage.getItem(storefrontCurrencyKey);
+const storedCurrencyManual = localStorage.getItem(storefrontCurrencyManualKey);
+const hasManualCurrency = storedCurrencyManual === 'true'
+	|| (storedCurrencyManual === null && ['myr', 'usd'].includes(storedCurrency));
+const buyerTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const timezoneDefaultCurrency = buyerTimezone === 'Asia/Kuala_Lumpur'
+	? 'myr'
+	: ['Asia/Jakarta', 'Asia/Pontianak', 'Asia/Makassar', 'Asia/Jayapura'].includes(buyerTimezone) ? 'idr' : null;
 const isShopPage = /\/shop(?:\/|$)/.test(currentUrl.pathname);
 const hasShopPriceFilter = isShopPage && ['min_price', 'max_price'].some(function(parameter) {
 	const value = currentUrl.searchParams.get(parameter);
@@ -30,12 +39,17 @@ const hasShopPriceFilter = isShopPage && ['min_price', 'max_price'].some(functio
 const hasShopPriceSort = isShopPage && ['price_asc', 'price_desc'].includes(currentUrl.searchParams.get('sort'));
 let selectedStorefrontCurrency = storefrontCurrencies.includes(requestedCurrency)
 	? requestedCurrency
-	: (hasShopPriceFilter || hasShopPriceSort) ? 'idr' : localStorage.getItem(storefrontCurrencyKey);
+	: (hasShopPriceFilter || hasShopPriceSort)
+		? 'idr'
+		: hasManualCurrency && storefrontCurrencies.includes(storedCurrency)
+			? storedCurrency
+			: timezoneDefaultCurrency ?? storedCurrency;
 if (!storefrontCurrencies.includes(selectedStorefrontCurrency)) {
 	selectedStorefrontCurrency = 'idr';
 }
 if (storefrontCurrencies.includes(requestedCurrency)) {
 	localStorage.setItem(storefrontCurrencyKey, requestedCurrency);
+	localStorage.setItem(storefrontCurrencyManualKey, 'true');
 }
 
 const updateStorefrontCurrencyLinks = function(currency) {
@@ -54,14 +68,17 @@ const updateStorefrontCurrencyLinks = function(currency) {
 	});
 };
 
-const persistStorefrontCurrency = function(currency) {
+const persistStorefrontCurrency = function(currency, manualSelection) {
 	if (!storefrontCurrencies.includes(currency)) {
 		return;
 	}
 
 	selectedStorefrontCurrency = currency;
 	localStorage.setItem(storefrontCurrencyKey, currency);
-	updateStorefrontCurrencyLinks(currency);
+	if (manualSelection) {
+		localStorage.setItem(storefrontCurrencyManualKey, 'true');
+		updateStorefrontCurrencyLinks(currency);
+	}
 };
 
 if (document.readyState === 'loading') {
@@ -417,6 +434,7 @@ if (productVariants.length && productPrice && productStock && productCurrencyTog
 	if (orderCurrency) {
 		orderCurrency.value = selectedProductCurrency;
 	}
+	persistStorefrontCurrency(selectedProductCurrency, false);
 
 	const updateProductVariant = function(selectedVariant) {
 		if (!selectedVariant) {
@@ -466,7 +484,7 @@ if (productVariants.length && productPrice && productStock && productCurrencyTog
 		}
 
 		selectedProductCurrency = button.dataset.productCurrency;
-		persistStorefrontCurrency(selectedProductCurrency);
+		persistStorefrontCurrency(selectedProductCurrency, true);
 		if (orderCurrency) {
 			orderCurrency.value = selectedProductCurrency;
 		}
@@ -580,7 +598,7 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 					shopUrl.searchParams.delete('max_price');
 				}
 				if ((hasPriceFilter || hasPriceSort) && currencyChanged) {
-					persistStorefrontCurrency(currency);
+					persistStorefrontCurrency(currency, updateUrl);
 					window.location.assign(shopUrl.toString());
 					return;
 				}
@@ -607,7 +625,7 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 			priceCurrencyInputs.forEach(function(input) {
 				input.value = currency;
 			});
-			persistStorefrontCurrency(currency);
+			persistStorefrontCurrency(currency, updateUrl);
 
 			if (shopUrl) {
 				window.history.replaceState(null, '', shopUrl.toString());
