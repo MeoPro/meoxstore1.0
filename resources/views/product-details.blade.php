@@ -497,7 +497,6 @@
                   ></textarea>
                 </div>
 
-                @php($selectedQuantity = $selectedVariant->minimum_quantity)
                 <div class="purchase-sheet-quantity">
                   <div class="product-detail-quantity" data-quantity-stepper>
                     <label class="visually-hidden" for="order-quantity">{{ __('store.quantity') }}</label>
@@ -505,7 +504,7 @@
                       <button class="product-detail-quantity-button" type="button" aria-label="{{ __('store.decrease_quantity') }}" data-quantity-step="decrease" data-quantity-decrement disabled>
                         <i class="fa fa-minus" aria-hidden="true"></i>
                       </button>
-                      <input id="order-quantity" name="quantity" type="number" inputmode="numeric" min="{{ $selectedVariant->minimum_quantity }}" max="{{ min($selectedVariant->maximum_quantity, $selectedVariant->stock) }}" step="1" value="{{ $selectedQuantity }}" required data-order-quantity data-stock="{{ $selectedVariant->stock }}" data-stock-error-label="{{ __('store.stock_not_enough') }}">
+                      <input id="order-quantity" name="quantity" type="number" inputmode="numeric" min="{{ $selectedVariant->minimum_quantity }}" max="{{ min($selectedVariant->maximum_quantity, $selectedVariant->stock) }}" step="1" value="{{ $selectedVariant->minimum_quantity }}" required data-order-quantity data-stock="{{ $selectedVariant->stock }}" data-stock-error-label="{{ __('store.stock_not_enough') }}">
                       <button class="product-detail-quantity-button" type="button" aria-label="{{ __('store.increase_quantity') }}" data-quantity-step="increase" data-quantity-increment @disabled($selectedVariant->minimum_quantity >= min($selectedVariant->maximum_quantity, $selectedVariant->stock))>
                         <i class="fa fa-plus" aria-hidden="true"></i>
                       </button>
@@ -513,7 +512,7 @@
                   </div>
                   <div class="purchase-sheet-subtotal">
                     <span>{{ __('store.subtotal') }}</span>
-                    <strong data-purchase-sheet-subtotal>{{ $selectedCurrencySymbol }} {{ number_format($selectedUnitPrice * $selectedQuantity, $selectedCurrency === 'idr' ? 0 : 2, ',', '.') }}</strong>
+                    <strong data-purchase-sheet-subtotal>{{ $selectedCurrencySymbol }} {{ number_format($selectedUnitPrice * $selectedVariant->minimum_quantity, $selectedCurrency === 'idr' ? 0 : 2, ',', '.') }}</strong>
                   </div>
                 </div>
 
