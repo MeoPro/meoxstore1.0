@@ -1716,3 +1716,71 @@ body.blog-storefront-page {
         transition: none;
     }
 }
+
+.product-currency-switch {
+    background: #fff0f1;
+    border: 1px solid #f4c7cb;
+    border-radius: 999px;
+    display: inline-flex;
+    gap: 0;
+    padding: 3px;
+    position: relative;
+}
+
+.product-currency-indicator {
+    background: #ee626b;
+    border-radius: 999px;
+    bottom: 3px;
+    left: 0;
+    pointer-events: none;
+    position: absolute;
+    top: 3px;
+    transform: translateX(0);
+    width: 0;
+    z-index: 0;
+}
+
+.product-currency-switch.is-animated .product-currency-indicator {
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+}
+
+.single-product .product-detail-currency .product-currency-switch button,
+.shop-currency-toggle .product-currency-switch button {
+    align-items: center;
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-radius: 999px;
+    color: #a61b29;
+    cursor: pointer;
+    display: inline-flex;
+    flex: 0 0 auto;
+    font-size: 13px;
+    font-weight: 700;
+    height: 36px;
+    justify-content: center;
+    line-height: 1.2;
+    min-width: 56px;
+    padding: 0 12px;
+    position: relative;
+    text-transform: none;
+    white-space: nowrap;
+    z-index: 1;
+}
+
+.single-product .product-detail-currency .product-currency-switch button[aria-pressed="true"],
+.shop-currency-toggle .product-currency-switch button[aria-pressed="true"] {
+    color: #fff;
+}
+
+.single-product .product-detail-currency .product-currency-switch button:focus-visible,
+.shop-currency-toggle .product-currency-switch button:focus-visible {
+    outline: 2px solid #a61b29;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .product-currency-switch.is-animated .product-currency-indicator {
+        transition: none;
+    }
+}

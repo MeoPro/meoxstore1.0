@@ -80,16 +80,7 @@
     .product-detail-description-copy.is-expanded { max-height: none; }
     .product-detail-description-toggle { background: none; border: 0; color: #0071f8; cursor: pointer; font-weight: 600; margin-top: 8px; padding: 0; }
     .product-detail-currency { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
-    .product-currency-switch { background: #fff0f1; border: 1px solid #f4c7cb; border-radius: 999px; display: inline-flex; gap: 0; padding: 3px; position: relative; }
-    .product-currency-indicator { background: #ee626b; border-radius: 999px; bottom: 3px; left: 0; pointer-events: none; position: absolute; top: 3px; transform: translateX(0); width: 0; z-index: 0; }
-    .product-currency-switch.is-animated .product-currency-indicator { transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
-    .single-product .product-detail-currency .product-currency-switch button { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 999px; color: #a61b29; cursor: pointer; display: inline-flex; flex: 0 0 auto; font-size: 13px; font-weight: 700; height: 36px; justify-content: center; line-height: 1.2; min-width: 56px; padding: 0 12px; position: relative; text-transform: none; white-space: nowrap; z-index: 1; }
-    .single-product .product-detail-currency .product-currency-switch button[aria-pressed="true"] { color: #fff; }
-    .single-product .product-detail-currency .product-currency-switch button:focus-visible { outline: 2px solid #a61b29; outline-offset: 2px; }
-    @media (prefers-reduced-motion: reduce) {
-      .product-currency-switch.is-animated .product-currency-indicator { transition: none; }
-    }
-    .product-detail-description-card { background: #f7f8fb; border-radius: 20px; margin-top: 28px; padding: 28px; }
+    .product-detail-description-card { background: #f7f8fb; border-radius: 20px; margin-top: 20px; padding: 28px; }
     .product-detail-description-card h5 { margin-bottom: 6px; }
     .product-detail-description-card .product-detail-description { margin-top: 0; }
     .product-detail-buy { margin-top: 26px; }
@@ -418,6 +409,27 @@
                 </div>
             </div>
           </div>
+          <section class="product-detail-description-card" aria-labelledby="product-description-heading">
+            <h5 id="product-description-heading">{{ __('store.description') }}</h5>
+            <div
+              id="product-description-copy"
+              class="product-detail-description-copy {{ \Illuminate\Support\Str::length($productDescription) > 320 ? '' : 'is-expanded' }}"
+              data-product-description
+            >
+              <p class="product-detail-description mb-0">{{ $productDescription }}</p>
+            </div>
+            @if (\Illuminate\Support\Str::length($productDescription) > 320)
+              <button
+                class="product-detail-description-toggle"
+                type="button"
+                aria-expanded="false"
+                aria-controls="product-description-copy"
+                data-product-description-toggle
+                data-show-more-label="{{ __('store.show_more') }}"
+                data-show-less-label="{{ __('store.show_less') }}"
+              >{{ __('store.show_more') }}</button>
+            @endif
+          </section>
         </div>
         <form class="product-purchase-form col-12 col-md-5" method="POST" action="{{ route('cart.items.store') }}" data-cart-add data-added-label="{{ __('store.added_to_cart') }}" data-adding-label="{{ __('store.adding_to_cart') }}" data-request-error-label="{{ __('store.cart_add_failed') }}">
           @csrf
@@ -565,29 +577,6 @@
                 </div>
               </div>
         </form>
-        <div class="col-12 col-md-7">
-          <section class="product-detail-description-card" aria-labelledby="product-description-heading">
-            <h5 id="product-description-heading">{{ __('store.description') }}</h5>
-            <div
-              id="product-description-copy"
-              class="product-detail-description-copy {{ \Illuminate\Support\Str::length($productDescription) > 320 ? '' : 'is-expanded' }}"
-              data-product-description
-            >
-              <p class="product-detail-description mb-0">{{ $productDescription }}</p>
-            </div>
-            @if (\Illuminate\Support\Str::length($productDescription) > 320)
-              <button
-                class="product-detail-description-toggle"
-                type="button"
-                aria-expanded="false"
-                aria-controls="product-description-copy"
-                data-product-description-toggle
-                data-show-more-label="{{ __('store.show_more') }}"
-                data-show-less-label="{{ __('store.show_less') }}"
-              >{{ __('store.show_more') }}</button>
-            @endif
-          </section>
-        </div>
       </div>
 
       @include('components.product-reviews', [

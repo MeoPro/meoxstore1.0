@@ -748,6 +748,9 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 	const filtersElems = document.querySelectorAll('[data-shop-filter-group]');
 	const currencyToggle = document.querySelector('[data-shop-currency-toggle]');
 	if (currencyToggle) {
+		const currencyButtons = Array.from(currencyToggle.querySelectorAll('[data-shop-currency]'));
+		const currencySwitch = currencyToggle.querySelector('[data-shop-currency-switch]');
+		const currencyIndicator = currencyToggle.querySelector('[data-shop-currency-indicator]');
 		const priceElements = document.querySelectorAll('[data-shop-price]');
 		const priceCurrencyLabels = document.querySelectorAll('[data-shop-filter-price-currency]');
 		const priceCurrencyInputs = document.querySelectorAll('[data-shop-filter-currency]');
@@ -785,9 +788,21 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 			priceElements.forEach(function(price) {
 				price.textContent = price.dataset[currency];
 			});
-			currencyToggle.querySelectorAll('[data-shop-currency]').forEach(function(currencyButton) {
-				currencyButton.setAttribute('aria-pressed', String(currencyButton.dataset.shopCurrency === currency));
+			let selectedCurrencyButton = null;
+			currencyButtons.forEach(function(currencyButton) {
+				const isSelected = currencyButton.dataset.shopCurrency === currency;
+				currencyButton.setAttribute('aria-pressed', String(isSelected));
+				if (isSelected) {
+					selectedCurrencyButton = currencyButton;
+				}
 			});
+			if (selectedCurrencyButton && currencyIndicator) {
+				if (currencyChanged) {
+					currencySwitch?.classList.add('is-animated');
+				}
+				currencyIndicator.style.width = `${selectedCurrencyButton.offsetWidth}px`;
+				currencyIndicator.style.transform = `translateX(${selectedCurrencyButton.offsetLeft}px)`;
+			}
 			priceCurrencyLabels.forEach(function(label) {
 				label.textContent = currency.toUpperCase();
 			});

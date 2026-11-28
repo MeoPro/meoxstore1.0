@@ -38,9 +38,7 @@
       .shop-page-heading h3 { font-size: 26px; margin: 8px 0 12px; }
       .shop-page-section { margin-top: 30px; }
       .shop-toolbar { align-items: center; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; margin-bottom: 24px; }
-      .shop-currency-toggle { align-items: center; display: flex; flex: 0 0 auto; flex-direction: column; gap: 4px; justify-content: center; margin: 0 auto; text-align: center; }
-      .shop-currency-toggle .btn { border-color: #ee626b; color: #ee626b; }
-      .shop-currency-toggle .btn[aria-pressed="true"] { background: #ee626b; color: #fff; }
+      .shop-currency-toggle { align-items: center; display: flex; flex: 0 0 auto; gap: 10px; justify-content: center; }
       .shop-category-filters { margin: 0; }
       .shop-category-filter-row { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: flex-end; }
       .shop-category-filter-label { color: #7a7a7a; font-size: 12px; font-weight: 600; text-transform: uppercase; }
@@ -203,8 +201,9 @@ https://templatemo.com/tm-589-lugx-gaming
     <div class="container">
       <div class="shop-toolbar">
         <div class="shop-currency-toggle" data-shop-currency-toggle role="group" aria-label="{{ __('store.price_currency') }}">
-          <span>{{ __('store.currency') }}</span>
-          <div class="btn-group btn-group-sm" role="group">
+          <span class="text-muted">{{ __('store.currency') }}:</span>
+          <div class="product-currency-switch" data-shop-currency-switch>
+            <span class="product-currency-indicator" data-shop-currency-indicator aria-hidden="true"></span>
             <button class="btn" type="button" data-shop-currency="idr" aria-pressed="{{ $selectedCurrency === 'idr' ? 'true' : 'false' }}">IDR</button>
             <button class="btn" type="button" data-shop-currency="myr" aria-pressed="{{ $selectedCurrency === 'myr' ? 'true' : 'false' }}">RM</button>
             <button class="btn" type="button" data-shop-currency="usd" aria-pressed="{{ $selectedCurrency === 'usd' ? 'true' : 'false' }}">USD</button>

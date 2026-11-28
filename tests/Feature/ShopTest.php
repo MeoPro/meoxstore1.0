@@ -43,6 +43,8 @@ it('shows active products with game category, image, and starting price', functi
         ->assertSee(route('shop.category', ['game' => $gameCategory->slug]), false)
         ->assertSee(route('shop', ['item_category' => $itemCategory->slug]), false)
         ->assertDontSee('data-shop-filter-group="item"', false)
+        ->assertSee('class="product-currency-switch" data-shop-currency-switch', false)
+        ->assertSee('data-shop-currency-indicator', false)
         ->assertSee('data-shop-currency="idr"', false)
         ->assertSee('data-myr="RM 11.10"', false)
         ->assertSee('data-usd="$2.65"', false)

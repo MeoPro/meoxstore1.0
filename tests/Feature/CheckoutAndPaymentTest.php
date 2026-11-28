@@ -312,7 +312,7 @@ it('opens purchase details before collecting quantity and seller notes on produc
 
     expect($purchaseFormPosition)->toBeInt();
     expect($descriptionPosition)->toBeInt();
-    expect($purchaseFormPosition)->toBeLessThan($descriptionPosition);
+    expect($descriptionPosition)->toBeLessThan($purchaseFormPosition);
     expect($purchaseSheetPosition)->toBeInt();
     expect($purchaseBarPosition)->toBeInt();
     expect($purchaseSheetEnd)->toBeInt();
