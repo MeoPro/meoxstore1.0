@@ -233,6 +233,32 @@ it('keeps sold account listings visible and opens their unavailable product deta
         ->assertSee('data-purchase-action="buy" data-order-submit disabled', false);
 });
 
+it('places sold account listings after available products when sorting by newest', function () {
+    $availableProduct = Product::factory()->create([
+        'name' => 'Available account listing',
+        'is_account_listing' => true,
+        'created_at' => '2026-01-01 10:00:00',
+    ]);
+    $availableProduct->variants()->update([
+        'stock' => 5,
+        'maximum_quantity' => 5,
+    ]);
+
+    $soldProduct = Product::factory()->create([
+        'name' => 'Sold account listing',
+        'is_account_listing' => true,
+        'created_at' => '2026-01-02 10:00:00',
+    ]);
+    $soldProduct->variants()->update(['stock' => 0]);
+    $soldProduct->deactivateIfOutOfStock();
+
+    $this->get(route('shop', ['sort' => 'newest']))
+        ->assertViewHas('products', fn ($products): bool => $products->getCollection()->pluck('id')->all() === [
+            $availableProduct->id,
+            $soldProduct->id,
+        ]);
+});
+
 it('rejects sold account listings from the cart', function () {
     $product = Product::factory()->create(['is_account_listing' => true]);
     $variant = $product->variants()->firstOrFail();

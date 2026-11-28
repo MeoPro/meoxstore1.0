@@ -38,7 +38,7 @@
       .shop-page-heading h3 { font-size: 26px; margin: 8px 0 12px; }
       .shop-page-section { margin-top: 30px; }
       .shop-toolbar { align-items: center; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; margin-bottom: 24px; }
-      .shop-currency-toggle { align-items: center; display: flex; flex: 0 0 auto; gap: 10px; justify-content: center; }
+      .shop-currency-toggle { align-items: center; display: flex; flex: 0 0 auto; gap: 10px; justify-content: center; margin: 0 auto; }
       .shop-category-filters { margin: 0; }
       .shop-category-filter-row { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: flex-end; }
       .shop-category-filter-label { color: #7a7a7a; font-size: 12px; font-weight: 600; text-transform: uppercase; }

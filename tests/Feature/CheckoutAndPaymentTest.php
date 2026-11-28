@@ -719,6 +719,8 @@ it('charges TNG in MYR from an IDR checkout and displays the buyer timezone', fu
     $this->get(route('checkout.show'))
         ->assertSee('TNG')
         ->assertSee('data-payment-display-amount="RM 12,00"', false)
+        ->assertSee('data-tng-display="RM 12,00"', false)
+        ->assertDontSee('class="payment-method-amount"', false)
         ->assertSee('Rp 15.000');
 
     $this->post(route('checkout.store'), [

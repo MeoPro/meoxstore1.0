@@ -8,7 +8,6 @@ const hidePreloader = function() {
 const homeCounters = Array.from(document.querySelectorAll('[data-home-count-up]'));
 if (
 	homeCounters.length > 0
-	&& window.matchMedia('(max-width: 767.98px)').matches
 	&& !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 	&& 'IntersectionObserver' in window
 ) {

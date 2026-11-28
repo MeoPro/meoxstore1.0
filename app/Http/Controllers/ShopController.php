@@ -193,6 +193,17 @@ class ShopController extends Controller
                     ->whereHas('order', fn (Builder $orders) => $orders->where('status', 'completed')),
             ], DB::raw('COALESCE(order_items.robux_amount, order_items.quantity)'));
 
+        $productQuery->orderByRaw(
+            'CASE WHEN products.is_account_listing = ? AND NOT EXISTS (
+            SELECT 1
+            FROM product_variants
+            WHERE product_variants.product_id = products.id
+                AND product_variants.status = ?
+                AND product_variants.stock > 0
+            ) THEN 1 ELSE 0 END ASC',
+            [true, 'active'],
+        );
+
         if ($selectedSort === 'price_asc') {
             $productQuery->orderBy($this->minimumDisplayedPriceQuery($selectedCurrency, $currencyRates));
         } elseif ($selectedSort === 'price_desc') {

@@ -43,7 +43,6 @@
         .payment-method-logo { flex: 0 0 44px; height: 30px; object-fit: contain; width: 44px; }
         .payment-method-copy { display: grid; gap: 3px; }
         .payment-method-name { color: #182230; font-size: 15px; }
-        .payment-method-amount { color: #1976bd; font-size: 13px; }
         .checkout-submit { background: #009b69; border: 0; border-radius: 8px; color: #fff; font-weight: 650; min-height: 48px; }
         .checkout-submit:hover { background: #00845a; color: #fff; }
         .store-closed-warning { background: #fff7e8; border: 1px solid #f6d79c; border-radius: 10px; color: #7a4b00; font-size: 14px; line-height: 1.55; margin: 16px auto 0; max-width: 1080px; padding: 12px 16px; }
@@ -186,9 +185,6 @@
                                         @endif
                                         <span class="payment-method-copy">
                                             <strong class="payment-method-name">{{ $paymentSetting->name ?: $paymentSetting->bank_name }}</strong>
-                                            @if ($paymentSetting->isTng())
-                                                <span class="payment-method-amount">{{ $paymentMethod['currencySymbol'] }} {{ number_format($paymentMethod['amount'], 2, ',', '.') }}</span>
-                                            @endif
                                         </span>
                                     </span>
                                 </label>

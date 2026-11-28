@@ -126,7 +126,7 @@
             @media (max-width: 767.98px) {
                 .home-main-banner .home-mobile-intro { display: none; }
                 .home-main-banner .right-image { display: block; margin-top: 0; }
-                .main-banner.home-main-banner { padding: 112px 0 28px; }
+                .main-banner.home-main-banner { padding: 132px 0 28px; }
                 .home-main-banner + .home-following-sections { display: flex; flex-direction: column; }
                 .home-main-banner + .home-following-sections > .features { margin-top: 0; }
                 .home-main-banner + .home-following-sections > .home-popular-games { margin-top: 0; order: -1; padding: 32px 0; }
