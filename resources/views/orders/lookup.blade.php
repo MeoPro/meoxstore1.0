@@ -44,7 +44,7 @@
                 @csrf
                 <div class="mb-3">
                     <label class="form-label" for="order-number">{{ __('store.order_number') }}</label>
-                    <input class="form-control @error('order_number') is-invalid @enderror" id="order-number" name="order_number" type="text" value="{{ old('order_number') }}" placeholder="MEOX-00000001" maxlength="30" autocomplete="off" required>
+                    <input class="form-control @error('order_number') is-invalid @enderror" id="order-number" name="order_number" type="text" value="{{ old('order_number', $orderNumber ?? '') }}" placeholder="MEOX-00000001" maxlength="30" autocomplete="off" required>
                     @error('order_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="mb-4">

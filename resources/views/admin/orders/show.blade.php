@@ -3,22 +3,111 @@
 @section('title', 'Order #'.$order->id)
 
 @section('content')
-    <div class="page-heading">
-        <div><h1>Order #{{ $order->id }}</h1></div>
-        <a class="btn btn-light border" href="{{ route('admin.orders.index') }}">Back to orders</a>
+    <style>
+        .admin-order-detail { display: grid; gap: 16px; }
+        .order-detail-heading { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-bottom: 4px; }
+        .order-detail-eyebrow { color: #68817f; font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+        .order-detail-heading h1 { margin: 5px 0 0; }
+        .order-detail-reference { color: #788493; font-size: 12px; margin: 6px 0 0; }
+        .order-heading-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+        .order-detail-status { background: #eaf5ff; border: 1px solid #d7eafb; border-radius: 999px; color: #2a6694; font-size: 11px; font-weight: 750; padding: 7px 11px; }
+        .order-overview-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(300px, .8fr); }
+        .order-summary-card, .order-proof-card, .order-items-card { border-color: #e8ecef; border-radius: 16px; }
+        .order-summary-card, .order-proof-card { animation: order-panel-enter .38s cubic-bezier(.2,.7,.2,1) both; padding: 20px; }
+        .order-summary-card h2, .order-proof-card h2 { color: #243a39; font-size: 15px; font-weight: 700; margin: 0; }
+        .order-card-heading { align-items: flex-start; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 16px; }
+        .order-meta-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+        .order-meta-grid div { min-width: 0; }
+        .order-meta-grid dt { color: #87918f; font-size: 10px; font-weight: 700; letter-spacing: .06em; margin-bottom: 4px; text-transform: uppercase; }
+        .order-meta-grid dd { color: #263d3d; font-size: 12px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+        .order-proof-preview { align-items: center; background: #f5f7f8; border: 1px solid #edf0f2; border-radius: 11px; display: flex; justify-content: center; min-height: 210px; overflow: hidden; }
+        .order-proof-image { display: block; height: auto; max-height: 420px; object-fit: contain; width: 100%; }
+        .order-proof-pdf { background: #fff; border: 0; height: 390px; width: 100%; }
+        .order-proof-empty { color: #7d8988; font-size: 12px; padding: 24px; text-align: center; }
+        .order-proof-open { font-size: 11px; font-weight: 650; white-space: nowrap; }
+        .order-items-card { animation: order-panel-enter .42s .06s cubic-bezier(.2,.7,.2,1) both; }
+        .order-item-row { border-color: #edf0f2 !important; }
+        @keyframes order-panel-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 767.98px) {
+            .order-overview-grid { grid-template-columns: minmax(0, 1fr); }
+            .order-detail-heading { align-items: flex-start; }
+            .order-proof-pdf { height: 320px; }
+        }
+        @media (max-width: 480px) {
+            .order-summary-card, .order-proof-card { padding: 16px; }
+            .order-meta-grid { gap: 13px; grid-template-columns: minmax(0, 1fr); }
+            .order-card-heading { align-items: center; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .order-summary-card, .order-proof-card, .order-items-card { animation: none; }
+        }
+    </style>
+    <div class="admin-order-detail">
+        <div class="order-detail-heading">
+            <div>
+                <span class="order-detail-eyebrow">Order details</span>
+                <h1>Order #{{ $order->id }}</h1>
+                <p class="order-detail-reference">{{ $order->publicNumber() }} · {{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->format('M j, Y H:i P') }}</p>
+            </div>
+            <div class="order-heading-actions">
+                <span class="order-detail-status">{{ __('store.status_'.$order->status) }}</span>
+                <a class="btn btn-light border" href="{{ route($ordersBackRoute) }}">Back to orders</a>
+            </div>
+        </div>
+        <div class="order-overview-grid">
+            <section class="panel order-summary-card" aria-labelledby="order-customer-heading">
+                <div class="order-card-heading">
+                    <h2 id="order-customer-heading">Customer</h2>
+                </div>
+                <dl class="order-meta-grid">
+                    <div>
+                        <dt>Name</dt>
+                        <dd>{{ $order->user?->name ?? 'Guest customer' }}</dd>
+                    </div>
+                    <div>
+                        <dt>Email</dt>
+                        <dd>{{ $order->contact_email ?? $order->user?->email ?? '—' }}</dd>
+                    </div>
+                    @if ($order->contact_phone)
+                        <div>
+                            <dt>Phone</dt>
+                            <dd>{{ $order->contact_phone }}</dd>
+                        </div>
+                    @endif
+                    <div>
+                        <dt>Transaction time ({{ $order->buyerTimezone()->getName() }})</dt>
+                        <dd><time datetime="{{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->toIso8601String() }}" title="{{ $order->buyerTimezone()->getName() }}">{{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->format('M j, Y H:i P') }}</time></dd>
+                    </div>
+                </dl>
+            </section>
+            <section class="panel order-proof-card" aria-labelledby="order-proof-heading">
+                <div class="order-card-heading">
+                    <h2 id="order-proof-heading">Payment proof</h2>
+                    @if ($order->payment_proof_path && $proofMimeType)
+                        <a class="order-proof-open" href="{{ route('admin.orders.payment-proof', $order) }}" target="_blank" rel="noopener noreferrer">Open proof</a>
+                    @endif
+                </div>
+                @if ($order->payment_proof_path && $proofMimeType)
+                    <div class="order-proof-preview">
+                        @if (str_starts_with($proofMimeType, 'image/'))
+                            <img class="order-proof-image" src="{{ route('admin.orders.payment-proof', $order) }}" alt="Payment proof for order #{{ $order->id }}" loading="lazy" decoding="async">
+                        @elseif ($proofMimeType === 'application/pdf')
+                            <iframe class="order-proof-pdf" src="{{ route('admin.orders.payment-proof', $order) }}" title="Payment proof PDF for order #{{ $order->id }}" loading="lazy"></iframe>
+                        @else
+                            <p class="order-proof-empty mb-0">Preview is unavailable for this file type. Open the proof to view it.</p>
+                        @endif
+                    </div>
+                @elseif ($order->payment_proof_path)
+                    <div class="order-proof-preview"><p class="order-proof-empty mb-0">The uploaded proof file is unavailable.</p></div>
+                @else
+                    <div class="order-proof-preview"><p class="order-proof-empty mb-0">No payment proof has been submitted.</p></div>
+                @endif
+            </section>
+        </div>
     </div>
-    <div class="panel p-4">
-        <p><strong>Customer:</strong> {{ $order->user?->name ?? 'Guest customer' }} ({{ $order->contact_email ?? $order->user?->email }})</p>
-        @if ($order->contact_phone)
-            <p><strong>Phone:</strong> {{ $order->contact_phone }}</p>
-        @endif
-        <p><strong>Transaction time:</strong> <time datetime="{{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->toIso8601String() }}" title="{{ $order->buyerTimezone()->getName() }}">{{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->format('M j, Y H:i P') }}</time></p>
-        <p><strong>Status:</strong> {{ __('store.status_'.$order->status) }}</p>
-        @if ($order->payment_proof_path)
-            <p><strong>Payment proof:</strong> <a href="{{ route('admin.orders.payment-proof', $order) }}">View uploaded proof</a></p>
-        @endif
+    <div class="panel order-items-card p-4">
         @foreach ($order->items as $item)
-            <div class="border-top py-3 d-flex justify-content-between gap-3">
+            <div class="order-item-row border-top py-3 d-flex justify-content-between gap-3">
                 <span>{{ $item->product_name }} — {{ $item->variant_name }} × {{ $item->quantity }}</span>
                 <strong>Rp {{ number_format((float) $item->unit_price * $item->quantity, 0, ',', '.') }}</strong>
             </div>

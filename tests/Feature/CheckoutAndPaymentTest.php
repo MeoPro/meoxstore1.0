@@ -441,6 +441,10 @@ it('sends a product detail buy-now request to checkout with only that product', 
     Mail::assertQueued(BuyerOrderUpdate::class, fn (BuyerOrderUpdate $mail): bool => $mail->order->is($order)
         && $mail->type === BuyerOrderUpdateType::PaymentRequired
         && $mail->hasTo('guest@example.com'));
+    $this->post(route('orders.lookup.submit'), [
+        'order_number' => $order->publicNumber(),
+        'contact' => 'guest@example.com',
+    ])->assertRedirect(route('orders.show', $order));
     $this->get(route('orders.show', $order))
         ->assertSee('Dana')
         ->assertDontSee('USD')
@@ -507,6 +511,10 @@ it('converts Bobux category prices to IDR across product listing and checkout', 
     ProductCurrencyRate::current()->update(['idr_per_robux' => '150.0000']);
     $this->get(route('product-details.show', $product))
         ->assertSee('Rp 15,000');
+    $this->post(route('orders.lookup.submit'), [
+        'order_number' => $order->publicNumber(),
+        'contact' => 'robux-buyer@example.com',
+    ])->assertRedirect(route('orders.show', $order));
     $this->get(route('orders.show', $order))
         ->assertSee('Rp 12.000');
 });
@@ -724,6 +732,10 @@ it('charges TNG in MYR from an IDR checkout and displays the buyer timezone', fu
         ->and($order->coupon_usage_status)->toBe('reserved')
         ->and($coupon->fresh()->reserved_uses)->toBe(1);
 
+    $this->post(route('orders.lookup.submit'), [
+        'order_number' => $order->publicNumber(),
+        'contact' => 'buyer@example.com',
+    ])->assertRedirect(route('orders.show', $order));
     $this->get(route('orders.show', $order))
         ->assertSee('RM 12,00')
         ->assertSee('data-timezone="Asia/Kuala_Lumpur"', false);
@@ -801,6 +813,10 @@ it('rounds cart, checkout, order, and payment email amounts to five-cent increme
         ->and((float) $order->payment_details['payment_amount'])->toBe($expectedPaymentAmount)
         ->and($order->items->sole()->unit_price)->toBe($idrPrice);
 
+    $this->post(route('orders.lookup.submit'), [
+        'order_number' => $order->publicNumber(),
+        'contact' => 'buyer@example.com',
+    ])->assertRedirect(route('orders.show', $order));
     $this->get(route('orders.show', $order))->assertSee($expectedDisplay);
 
     (new BuyerOrderUpdate($order, BuyerOrderUpdateType::PaymentRequired))
@@ -1015,13 +1031,16 @@ it('requires guest checkout contact details and creates a guest-accessible payme
         'customer_phone' => __('store.checkout_phone_invalid'),
     ]);
 
-    $this->post(route('checkout.store'), [
+    $checkoutResponse = $this->post(route('checkout.store'), [
         'payment_method_id' => $paymentSetting->id,
         'customer_email' => 'guest@example.com',
         'customer_phone' => '08123456789',
-    ])->assertRedirect(route('orders.show', 1));
+    ]);
 
     $order = Order::query()->with('items')->sole();
+    $checkoutResponse->assertRedirect(route('orders.lookup', [
+        'order_number' => $order->publicNumber(),
+    ]));
     expect($order->user_id)->toBeNull()
         ->and($order->contact_email)->toBe('guest@example.com')
         ->and($order->contact_phone)->toBe('08123456789')
@@ -1030,12 +1049,19 @@ it('requires guest checkout contact details and creates a guest-accessible payme
             'contact_phone' => '08123456789',
         ]);
     $this->get(route('orders.show', $order))
+        ->assertRedirect(route('orders.lookup', ['order_number' => $order->publicNumber()]));
+    $this->post(route('orders.lookup.submit'), [
+        'order_number' => $order->publicNumber(),
+        'contact' => 'guest@example.com',
+    ])->assertRedirect(route('orders.show', $order));
+    $this->get(route('orders.show', $order))
         ->assertSee('Guest Bank')
         ->assertSee('987654321')
         ->assertSee('guest@example.com');
 
     $this->app['session']->flush();
-    $this->get(route('orders.show', $order))->assertNotFound();
+    $this->get(route('orders.show', $order))
+        ->assertRedirect(route('orders.lookup', ['order_number' => $order->publicNumber()]));
 });
 
 it('creates an order when guest checkout provides only one contact method', function (array $contactInput, ?string $expectedEmail, ?string $expectedPhone) {
@@ -1063,7 +1089,9 @@ it('creates an order when guest checkout provides only one contact method', func
         ]);
     $order = Order::query()->sole();
 
-    $response->assertRedirect(route('orders.show', $order));
+    $response->assertRedirect(route('orders.lookup', [
+        'order_number' => $order->publicNumber(),
+    ]));
     expect($order->contact_email)->toBe($expectedEmail)
         ->and($order->contact_phone)->toBe($expectedPhone);
 })->with([

@@ -120,7 +120,16 @@ class OrderController extends Controller
     public function show(
         Request $request,
         Order $order,
-    ): View {
+    ): View|RedirectResponse {
+        if (
+            $order->user_id === null
+            && ! isset($request->session()->get('verified_orders', [])[$order->id])
+        ) {
+            return redirect()->route('orders.lookup', [
+                'order_number' => $order->publicNumber(),
+            ]);
+        }
+
         $this->authorizeOrderAccess->handle($request, $order);
         $paymentDetails = $order->payment_details ?? [];
 

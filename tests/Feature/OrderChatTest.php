@@ -244,14 +244,18 @@ it('lets verified guests manage messages only within their accessible order', fu
 
     $this->withSession(['guest_orders' => [$guestOrder->id => true]])
         ->post(route('orders.messages.store', $guestOrder), ['body' => 'Guest message.'])
+        ->assertNotFound();
+
+    $this->withSession(['verified_orders' => [$guestOrder->id => true]])
+        ->post(route('orders.messages.store', $guestOrder), ['body' => 'Guest message.'])
         ->assertRedirect(route('orders.show', $guestOrder));
 
     $guestMessage = $guestOrder->messages()->firstOrFail();
-    $this->withSession(['guest_orders' => [$guestOrder->id => true]])
+    $this->withSession(['verified_orders' => [$guestOrder->id => true]])
         ->patch(route('orders.messages.update', [$guestOrder, $guestMessage]), ['body' => 'Updated guest message.'])
         ->assertRedirect(route('orders.show', $guestOrder));
 
-    $this->withSession(['guest_orders' => [$guestOrder->id => true]])
+    $this->withSession(['verified_orders' => [$guestOrder->id => true]])
         ->patch(route('orders.messages.update', [$guestOrder, $otherMessage]), ['body' => 'Cross-order change.'])
         ->assertNotFound();
 

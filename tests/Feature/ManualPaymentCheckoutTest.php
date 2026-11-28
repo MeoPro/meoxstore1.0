@@ -57,6 +57,15 @@ it('allows static QRIS checkout and manual payment proof', function () {
 
     expect($order->fresh()->status)->toBe('payment_submitted');
     Storage::disk('local')->assertExists($order->fresh()->payment_proof_path);
+    $proofUrl = route('admin.orders.payment-proof', $order);
+    $admin = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($admin)
+        ->get(route('admin.orders.show', $order))
+        ->assertSee('class="order-proof-image"', false)
+        ->assertSee('src="'.$proofUrl.'"', false);
+    $this->get($proofUrl)
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/png');
 });
 
 it('removes the previous payment gateway callback endpoints', function () {

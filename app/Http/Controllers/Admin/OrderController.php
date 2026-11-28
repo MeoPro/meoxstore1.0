@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
@@ -60,6 +61,11 @@ class OrderController extends Controller
             'cancelled' => 'Cancelled Orders',
             default => 'Orders',
         };
+        $description = match ($list) {
+            'queue' => 'Review payments and orders that still need attention.',
+            'cancelled' => 'Review storefront orders that were cancelled.',
+            default => 'Review completed storefront orders.',
+        };
 
         $orders = Order::query()
             ->where('source', 'storefront')
@@ -74,22 +80,46 @@ class OrderController extends Controller
             'statusTransitions' => self::STATUS_TRANSITIONS,
             'ordersList' => $list,
             'ordersTitle' => $title,
+            'ordersDescription' => $description,
             'showBulkActions' => $list === 'queue',
         ]);
     }
 
     public function show(Order $order): View
     {
+        $proofMimeType = null;
+        if (
+            $order->payment_proof_path !== null
+            && Storage::disk('local')->exists($order->payment_proof_path)
+        ) {
+            $proofMimeType = Storage::disk('local')->mimeType($order->payment_proof_path);
+        }
+
         return view('admin.orders.show', [
             'order' => $order->load(['user:id,name,email', 'items.product.gameCategory', 'messages']),
+            'proofMimeType' => $proofMimeType,
+            'ordersBackRoute' => match ($order->status) {
+                'pending', 'payment_submitted', 'payment_confirmed' => 'admin.orders.queue',
+                'cancelled' => 'admin.orders.cancelled',
+                default => 'admin.orders.index',
+            },
         ]);
     }
 
-    public function paymentProof(Order $order)
+    public function paymentProof(Order $order): StreamedResponse
     {
-        abort_unless($order->payment_proof_path !== null, 404);
+        abort_unless(
+            $order->payment_proof_path !== null
+            && Storage::disk('local')->exists($order->payment_proof_path),
+            404,
+        );
 
-        return Storage::disk('local')->download($order->payment_proof_path);
+        return Storage::disk('local')->response(
+            $order->payment_proof_path,
+            null,
+            ['X-Content-Type-Options' => 'nosniff'],
+            'inline',
+        );
     }
 
     public function updateDeliveryDetails(Request $request, Order $order): JsonResponse|RedirectResponse

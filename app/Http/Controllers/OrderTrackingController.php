@@ -18,9 +18,13 @@ class OrderTrackingController extends Controller
 {
     public function __construct(private AuthorizeOrderAccess $authorizeOrderAccess) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('orders.lookup');
+        $orderNumber = $request->query('order_number');
+
+        return view('orders.lookup', [
+            'orderNumber' => is_string($orderNumber) ? $orderNumber : '',
+        ]);
     }
 
     public function lookup(Request $request): RedirectResponse

@@ -155,7 +155,12 @@ it('reserves stock for a customer order and counts sales only after completion',
     $this->actingAs($admin)
         ->get(route('admin.orders.show', $order))
         ->assertOk()
-        ->assertSee(route('admin.orders.payment-proof', $order));
+        ->assertSee(route('admin.orders.payment-proof', $order))
+        ->assertSee('class="order-proof-pdf"', false);
+    $proofResponse = $this->get(route('admin.orders.payment-proof', $order))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+    expect($proofResponse->headers->get('content-disposition'))->toStartWith('inline;');
     Mail::fake();
     $this->get(route('admin.orders.queue'))
         ->assertSee(__('store.accept_order'))
@@ -630,6 +635,10 @@ it('lets a guest find an order by email when the order has no phone number', fun
         'contact_email' => 'guest@example.test',
     ]);
 
+    $this->withSession(['guest_orders' => [$order->id => true]])
+        ->get(route('orders.show', $order))
+        ->assertRedirect(route('orders.lookup', ['order_number' => $order->publicNumber()]));
+
     $this->post(route('orders.lookup.submit'), [
         'order_number' => $order->publicNumber(),
         'contact' => 'guest@example.test',
@@ -664,7 +673,10 @@ it('lets a guest find an order by order number and phone, complete it, and revie
     $this->get(route('orders.lookup'))
         ->assertSee('name="order_number"', false)
         ->assertSee('name="contact"', false);
-    $this->get(route('orders.show', $order))->assertNotFound();
+    $this->get(route('orders.show', $order))
+        ->assertRedirect(route('orders.lookup', ['order_number' => $orderNumber]));
+    $this->get(route('orders.lookup', ['order_number' => $orderNumber]))
+        ->assertSee('value="'.$orderNumber.'"', false);
     $this->post(route('orders.lookup.submit'), [
         'order_number' => $orderNumber,
         'contact' => '0812-345-6789',
@@ -996,7 +1008,8 @@ it('does not reveal a public order when the phone number does not match', functi
         'order_number' => $order->publicNumber(),
         'contact' => '08111111111',
     ])->assertInvalid(['order_number']);
-    $this->get(route('orders.show', $order))->assertNotFound();
+    $this->get(route('orders.show', $order))
+        ->assertRedirect(route('orders.lookup', ['order_number' => $order->publicNumber()]));
 });
 
 it('requires admin completion before a buyer can confirm an order', function () {

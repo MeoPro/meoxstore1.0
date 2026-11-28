@@ -19,6 +19,6 @@ class AuthorizeOrderAccess
             return;
         }
 
-        abort_unless(isset($request->session()->get('guest_orders', [])[$order->id]), 404);
+        abort_unless(isset($request->session()->get('verified_orders', [])[$order->id]), 404);
     }
 }

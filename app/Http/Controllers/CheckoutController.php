@@ -518,12 +518,6 @@ class CheckoutController extends Controller
             return $order;
         });
 
-        if ($order->user_id === null) {
-            $guestOrders = $request->session()->get('guest_orders', []);
-            $guestOrders[$order->id] = true;
-            $request->session()->put('guest_orders', $guestOrders);
-        }
-
         if ($checkout['source'] === 'cart') {
             $cart = $request->session()->get('cart', []);
             $cartDetails = $request->session()->get('cart_details', []);
@@ -548,6 +542,12 @@ class CheckoutController extends Controller
                 ? BuyerOrderUpdateType::PaymentConfirmed
                 : BuyerOrderUpdateType::PaymentRequired,
         );
+
+        if ($order->user_id === null) {
+            return redirect()
+                ->route('orders.lookup', ['order_number' => $order->publicNumber()])
+                ->with('success', __('store.order_created'));
+        }
 
         return redirect()->route('orders.show', $order)->with('success', __('store.order_created'));
     }
