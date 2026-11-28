@@ -255,6 +255,7 @@ class CheckoutController extends Controller
             'couponDiscount' => $couponDiscount,
             'tngSubtotal' => $tngSubtotal,
             'tngCouponDiscount' => $tngCouponDiscount,
+            'tngPaymentAmount' => $tngPaymentAmount,
             'totalCurrencySymbol' => $totalCurrencySymbol,
             'totalCurrency' => $totalCurrency,
             'checkoutCurrency' => $totalCurrency,
