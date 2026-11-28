@@ -584,6 +584,7 @@ it('encrypts Roblox purchase details and exposes them only on the admin order pa
                 'game_password' => $password,
             ],
         ]);
+    expect($item->customer_password_field_keys)->toBe(['game_password']);
 
     $this->actingAs($buyer)
         ->get(route('orders.show', $order))
@@ -787,7 +788,8 @@ it('uses custom per-product account fields through cart and checkout', function 
     ])->assertRedirect();
 
     $order = Order::query()->with('items')->sole();
-    expect($order->items->sole()->customer_details)->toBe([
+    $item = $order->items->sole();
+    expect($item->customer_details)->toBe([
         'contact_email' => 'profile-buyer@example.com',
         'contact_phone' => '0811222333',
         'purchase_details' => [
@@ -795,6 +797,7 @@ it('uses custom per-product account fields through cart and checkout', function 
             'account_password' => $password,
         ],
     ]);
+    expect($item->customer_password_field_keys)->toBe(['account_password']);
 
     $this->actingAs(User::factory()->create())
         ->get(route('admin.orders.show', $order))

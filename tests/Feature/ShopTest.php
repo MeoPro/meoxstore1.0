@@ -442,7 +442,12 @@ it('shows the count of paid and processing orders in the homepage statistics', f
         ->assertSee(__('store.order_queue'))
         ->assertSee('.home-store-stats { background: rgba(255, 255, 255, .94); border: 1px solid rgba(255, 255, 255, .55); border-radius: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; max-width: 700px; padding: 14px 12px; }', false)
         ->assertSee('.home-store-stats > div { min-width: 0; padding: 6px 16px; text-align: center; }', false)
-        ->assertSee('<strong class="home-store-stat-value">3</strong>', false);
+        ->assertSee('<strong class="home-store-stat-value" data-home-count-up data-count-target="3" data-count-suffix="">3</strong>', false)
+        ->assertSee('home-mobile-intro', false)
+        ->assertSee('class="home-following-sections"', false)
+        ->assertSee('class="section most-played home-popular-games"', false)
+        ->assertSee('.home-main-banner .home-mobile-intro,', false)
+        ->assertSee('> .home-popular-games { margin-top: 0; order: -1;', false);
 });
 
 it('formats Bobux totals with compact localized units', function () {
@@ -473,6 +478,28 @@ it('formats Bobux totals with compact localized units', function () {
     $this->withSession(['locale' => 'en'])
         ->get(route('home'))
         ->assertSee('3M Bobux');
+});
+
+it('provides the raw Bobux total to the mobile homepage counter', function () {
+    $product = Product::factory()->create();
+    $variant = $product->variants()->firstOrFail();
+    $order = Order::query()->create([
+        'status' => 'completed',
+        'total' => '1000.00',
+    ]);
+    $order->items()->create([
+        'product_id' => $product->id,
+        'product_variant_id' => $variant->id,
+        'product_name' => $product->name,
+        'variant_name' => $variant->name,
+        'quantity' => 1,
+        'unit_price' => '1000.00',
+        'robux_amount' => '3000000.00',
+    ]);
+
+    $this->get(route('home'))
+        ->assertViewHas('robuxSoldCount', 3000000.0)
+        ->assertSee('data-count-target="3000000"', false);
 });
 
 it('shows best-selling game and item categories based on completed sales', function () {

@@ -277,4 +277,18 @@ class Product extends Model
             default => [],
         };
     }
+
+    /**
+     * @return list<string>
+     */
+    public function passwordPurchaseFieldKeys(): array
+    {
+        return array_values(array_map(
+            static fn (array $field): string => $field['key'],
+            array_filter(
+                $this->purchaseFields(),
+                static fn (array $field): bool => $field['type'] === 'password',
+            ),
+        ));
+    }
 }

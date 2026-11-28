@@ -122,6 +122,7 @@ class HomeController extends Controller
             ->map(fn (int $id) => $bestSellingItemCategoriesById->get($id))
             ->filter()
             ->values();
+        $robuxSoldCount = (float) OrderItem::query()->sum('robux_amount');
 
         return view('home', [
             'trendingItems' => $trendingItems,
@@ -131,7 +132,8 @@ class HomeController extends Controller
             'completedSoldItemCount' => (int) OrderItem::query()
                 ->whereHas('order', fn (Builder $orders) => $orders->where('status', 'completed'))
                 ->sum('quantity'),
-            'robuxSoldDisplay' => $this->formatCompactRobux((float) OrderItem::query()->sum('robux_amount')),
+            'robuxSoldCount' => $robuxSoldCount,
+            'robuxSoldDisplay' => $this->formatCompactRobux($robuxSoldCount),
             'activeOrderQueueCount' => Order::query()
                 ->whereIn('status', ['payment_submitted', 'payment_confirmed'])
                 ->count(),

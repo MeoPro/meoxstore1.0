@@ -89,7 +89,7 @@
             }
             .store-closed-warning { background: #fff7e8; border: 1px solid #f6d79c; border-radius: 10px; color: #7a4b00; font-size: 14px; line-height: 1.55; margin: 16px auto 0; max-width: 1080px; padding: 12px 16px; }
             .main-banner.home-main-banner { padding: 140px 0 165px; }
-            .home-main-banner + .features { margin-top: -80px; }
+            .home-main-banner + .home-following-sections > .features { margin-top: -80px; }
             .home-store-advantages .col-lg-3 > a { display: block; height: 100%; }
             .home-store-advantages .item { height: 100%; }
             .home-store-advantages .item h4 { align-items: center; display: flex; justify-content: center; line-height: 1.3; min-height: 2.6em; }
@@ -103,6 +103,17 @@
             }
             @media (max-width: 767.98px) {
                 .main-banner.home-main-banner { padding-bottom: 140px; }
+            }
+            @media (max-width: 767.98px) {
+                .home-main-banner .home-mobile-intro,
+                .home-main-banner .right-image { display: none; }
+                .main-banner.home-main-banner { padding: 112px 0 28px; }
+                .home-main-banner + .home-following-sections { display: flex; flex-direction: column; }
+                .home-main-banner + .home-following-sections > .features { margin-top: 0; }
+                .home-main-banner + .home-following-sections > .home-popular-games { margin-top: 0; order: -1; padding: 32px 0; }
+                .home-popular-games .section-heading { margin-bottom: 24px; }
+                .home-popular-games .section-heading h2 { font-size: 25px; line-height: 1.3; }
+                .home-store-stat-value { font-size: clamp(18px, 5vw, 23px); font-variant-numeric: tabular-nums; }
             }
         </style>
     <!--
@@ -137,7 +148,7 @@
         <div class="container">
         <div class="row">
             <div class="col-lg-6 align-self-center">
-            <div class="caption header-text">
+            <div class="caption header-text home-mobile-intro">
                 <h6>Welcome to MeoXStore</h6>
                 <h2>BEST GAMING SITE EVER!</h2>
                 <p>MeoXStore telah hadir sejak 2019, menyediakan berbagai kebutuhan gaming dengan layanan cepat, aman, dan terpercaya. Temukan produk dan layanan terbaik untuk pengalaman gaming yang lebih seru.</p>
@@ -151,15 +162,15 @@
             <div class="home-store-stats" aria-label="{{ __('store.store_statistics') }}">
                 <div>
                     <span class="home-store-stat-label">{{ __('store.items_sold') }}</span>
-                    <strong class="home-store-stat-value">{{ number_format($completedSoldItemCount) }}</strong>
+                    <strong class="home-store-stat-value" data-home-count-up data-count-target="{{ $completedSoldItemCount }}" data-count-suffix="">{{ number_format($completedSoldItemCount) }}</strong>
                 </div>
                 <div>
                     <span class="home-store-stat-label">{{ __('store.robux_sold') }}</span>
-                    <strong class="home-store-stat-value">{{ $robuxSoldDisplay }}+</strong>
+                    <strong class="home-store-stat-value" data-home-count-up data-count-target="{{ (int) round($robuxSoldCount) }}" data-count-suffix="+">{{ $robuxSoldDisplay }}+</strong>
                 </div>
                 <div>
                     <span class="home-store-stat-label">{{ __('store.order_queue') }}</span>
-                    <strong class="home-store-stat-value">{{ number_format($activeOrderQueueCount) }}</strong>
+                    <strong class="home-store-stat-value" data-home-count-up data-count-target="{{ $activeOrderQueueCount }}" data-count-suffix="">{{ number_format($activeOrderQueueCount) }}</strong>
                 </div>
             </div>
             @unless ($storeSetting->is_online)
@@ -177,6 +188,7 @@
         </div>
     </div>
 
+    <div class="home-following-sections">
     <div class="features home-store-advantages">
         <div class="container">
         <div class="row">
@@ -306,7 +318,7 @@
         </div>
     </div>
 
-    <div class="section most-played">
+    <div class="section most-played home-popular-games">
         <div class="container">
         <div class="row">
                 <div class="col-lg-12">
@@ -410,6 +422,7 @@
             </div>
         </div>
         </div>
+    </div>
     </div>
 
     <x-storefront-footer :show-template-credit="true" />

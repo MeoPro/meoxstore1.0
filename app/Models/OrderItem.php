@@ -17,10 +17,12 @@ class OrderItem extends Model
         'unit_price',
         'robux_amount',
         'customer_details',
+        'customer_password_field_keys',
     ];
 
     protected $hidden = [
         'customer_details',
+        'customer_password_field_keys',
     ];
 
     protected function casts(): array
@@ -29,6 +31,7 @@ class OrderItem extends Model
             'unit_price' => 'decimal:2',
             'robux_amount' => 'decimal:2',
             'customer_details' => 'encrypted:array',
+            'customer_password_field_keys' => 'array',
         ];
     }
 

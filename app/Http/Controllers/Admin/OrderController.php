@@ -165,7 +165,7 @@ class OrderController extends Controller
         ]);
 
         DB::transaction(function () use ($order, $validated): void {
-            $lockedOrder = Order::query()->with('items')->lockForUpdate()->findOrFail($order->id);
+            $lockedOrder = Order::query()->with('items.product')->lockForUpdate()->findOrFail($order->id);
             if (! in_array($validated['status'], self::STATUS_TRANSITIONS[$lockedOrder->status] ?? [], true)) {
                 abort(422, 'Perubahan status pesanan tidak diizinkan.');
             }
@@ -205,7 +205,7 @@ class OrderController extends Controller
 
         $orderIds = DB::transaction(function () use ($validated): array {
             $orders = Order::query()
-                ->with('items')
+                ->with('items.product')
                 ->whereKey($validated['ids'])
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -270,5 +270,46 @@ class OrderController extends Controller
                 : $order->payment_confirmed_at,
             'completed_at' => $nextStatus === 'completed' ? now() : null,
         ]);
+
+        if ($nextStatus === 'completed') {
+            $this->clearBuyerPasswordFields($order);
+        }
+    }
+
+    private function clearBuyerPasswordFields(Order $order): void
+    {
+        foreach ($order->items as $item) {
+            $passwordFieldKeys = $item->customer_password_field_keys
+                ?? $item->product?->passwordPurchaseFieldKeys()
+                ?? [];
+            $customerDetails = $item->customer_details ?? [];
+            $purchaseDetails = $customerDetails['purchase_details'] ?? [];
+            $originalPurchaseDetails = $purchaseDetails;
+
+            foreach ($passwordFieldKeys as $fieldKey) {
+                if (is_string($fieldKey) && array_key_exists($fieldKey, $purchaseDetails)) {
+                    unset($purchaseDetails[$fieldKey]);
+                }
+            }
+
+            $attributes = [];
+            if ($passwordFieldKeys !== [] && $item->customer_password_field_keys !== null) {
+                $attributes['customer_password_field_keys'] = null;
+            }
+
+            if ($purchaseDetails !== $originalPurchaseDetails) {
+                if ($purchaseDetails === []) {
+                    unset($customerDetails['purchase_details']);
+                } else {
+                    $customerDetails['purchase_details'] = $purchaseDetails;
+                }
+
+                $attributes['customer_details'] = $customerDetails;
+            }
+
+            if ($attributes !== []) {
+                $item->update($attributes);
+            }
+        }
     }
 }

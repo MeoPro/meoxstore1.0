@@ -512,6 +512,7 @@ class CheckoutController extends Controller
                         ) * $quantity
                         : null,
                     'customer_details' => $customerDetails,
+                    'customer_password_field_keys' => $variant->product->passwordPurchaseFieldKeys(),
                 ]);
             }
 

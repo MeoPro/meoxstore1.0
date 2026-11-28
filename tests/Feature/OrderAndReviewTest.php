@@ -283,6 +283,63 @@ it('stores admin delivery information encrypted and emails it to the buyer when 
         ->assertNotFound();
 });
 
+it('removes buyer password fields when an order is completed', function () {
+    $buyer = User::factory()->create(['email' => 'buyer@example.test']);
+    $admin = User::factory()->create(['is_admin' => true]);
+    $product = Product::factory()->create([
+        'purchase_fields' => [
+            ['key' => 'account_email', 'label' => 'Game account email', 'type' => 'email'],
+            ['key' => 'login_secret', 'label' => 'Game password', 'type' => 'password'],
+        ],
+    ]);
+    $password = 'BuyerGamePassword!42';
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'payment_submitted',
+        'total' => '10000.00',
+    ]);
+    $item = $order->items()->create([
+        'product_id' => $product->id,
+        'product_name' => $product->name,
+        'variant_name' => 'Default',
+        'quantity' => 1,
+        'unit_price' => '10000.00',
+        'customer_details' => [
+            'contact_email' => $buyer->email,
+            'purchase_details' => [
+                'account_email' => 'game-account@example.test',
+                'login_secret' => $password,
+            ],
+        ],
+    ]);
+    Mail::fake();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.orders.status', $order), ['status' => 'payment_confirmed'])
+        ->assertRedirect(route('admin.orders.show', $order));
+
+    expect($item->fresh()->customer_details['purchase_details']['login_secret'])->toBe($password);
+
+    $this->patch(route('admin.orders.status', $order), ['status' => 'completed'])
+        ->assertRedirect(route('admin.orders.show', $order));
+
+    $item->refresh();
+    expect($item->customer_details)->toBe([
+        'contact_email' => $buyer->email,
+        'purchase_details' => [
+            'account_email' => 'game-account@example.test',
+        ],
+    ]);
+    expect($item->getRawOriginal('customer_details'))->not->toContain($password);
+    expect($item->customer_password_field_keys)->toBeNull();
+    $this->get(route('admin.orders.show', $order))
+        ->assertDontSee($password)
+        ->assertSee('game-account@example.test');
+
+    Mail::assertQueued(BuyerOrderUpdate::class, fn (BuyerOrderUpdate $mail): bool => $mail->order->is($order)
+        && $mail->type === BuyerOrderUpdateType::PaymentConfirmed);
+});
+
 it('restores reserved stock when an administrator cancels an order', function () {
     $buyer = User::factory()->create();
     $product = Product::factory()->create(['status' => 'active']);
