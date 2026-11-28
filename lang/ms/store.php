@@ -219,7 +219,7 @@ return [
     'select_for_checkout' => 'Pilih produk ini untuk checkout',
     'choose_payment_method' => 'Pilih kaedah pembayaran',
     'checkout_idr_qris_warning' => 'QRIS hanya tersedia untuk pembayaran Rupiah Indonesia (IDR). Bayar jumlah yang tertera pada pesanan.',
-    'checkout_malaysia_qris_warning' => 'Pembeli dari Malaysia dilarang membayar menggunakan QRIS kerana ia boleh menyebabkan ralat transaksi. Pilih pembayaran TNG demi keselamatan transaksi.',
+    'checkout_malaysia_qris_warning' => 'Malaysia dilarang menggunakan QRIS kerana boleh menyebabkan ralat transaksi. Gunakan TNG demi keselamatan transaksi.',
     'place_order' => 'Buat pesanan',
     'back_to_cart' => 'Kembali ke troli',
     'payment_methods_unavailable' => 'Tiada kaedah pembayaran aktif. Sila hubungi admin kedai.',

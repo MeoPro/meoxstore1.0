@@ -259,6 +259,7 @@ it('shows the website review rating above the logo on the contact page without a
 });
 
 it('shows a Malaysia QRIS warning for IDR checkout when QRIS is available', function () {
+    app()->setLocale('id');
     $customer = User::factory()->create(['is_admin' => false]);
     $product = Product::factory()->create(['status' => 'active']);
     $variant = $product->variants()->firstOrFail();
@@ -276,7 +277,8 @@ it('shows a Malaysia QRIS warning for IDR checkout when QRIS is available', func
         ->assertRedirect(route('checkout.show'));
 
     $this->get(route('checkout.show'))
-        ->assertSee(__('store.checkout_malaysia_qris_warning'))
+        ->assertSee('Malaysia dilarang menggunakan QRIS karena bisa menyebabkan transaksi error. Gunakan TNG demi keamanan transaksi.')
+        ->assertDontSee('Pembeli dari Malaysia')
         ->assertSee('class="alert alert-danger" role="status"', false)
         ->assertSee('value="'.$paymentSetting->id.'"', false);
 });
