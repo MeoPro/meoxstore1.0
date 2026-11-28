@@ -209,7 +209,6 @@ https://templatemo.com/tm-589-lugx-gaming
     <div class="container">
       <div class="shop-toolbar">
         <div class="shop-currency-toggle" data-shop-currency-toggle role="group" aria-label="{{ __('store.price_currency') }}">
-          <span class="text-muted">{{ __('store.currency') }}:</span>
           <div class="product-currency-switch" data-shop-currency-switch>
             <span class="product-currency-indicator" data-shop-currency-indicator aria-hidden="true"></span>
             <button class="btn" type="button" data-shop-currency="idr" aria-pressed="{{ $selectedCurrency === 'idr' ? 'true' : 'false' }}">IDR</button>
