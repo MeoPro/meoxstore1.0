@@ -262,34 +262,43 @@ it('checks out only the selected cart products and keeps the other items in the 
         ->assertSee(Storage::disk('public')->url('products/selected-product.webp'), false);
 });
 
-it('keeps product purchase actions sticky on mobile and places the description after the purchase form', function () {
+it('opens purchase details before collecting quantity and seller notes on product pages', function () {
     $product = Product::factory()->create(['status' => 'active']);
 
     $response = $this->get(route('product-details.show', $product))
         ->assertOk()
         ->assertSee('data-mobile-purchase-bar', false)
         ->assertSee('.product-detail-buy-actions[data-mobile-purchase-bar] {', false)
-        ->assertSee('align-items: end;', false)
         ->assertSee('position: fixed;', false)
+        ->assertSee('<dialog class="purchase-sheet" id="purchase-sheet" data-purchase-sheet', false)
+        ->assertSee('data-open-purchase-sheet', false)
         ->assertSeeInOrder([
             '<div class="product-detail-buy-actions" data-mobile-purchase-bar>',
-            'data-quantity-stepper',
-            'data-quantity-decrement',
-            '<input id="order-quantity" name="quantity"',
-            'data-quantity-increment',
             '<button class="product-detail-add-cart"',
             '<button class="product-detail-buy-now"',
         ], false)
-        ->assertDontSee('product-detail-cart-label', false)
-        ->assertSee('minmax(112px, .85fr) 48px minmax(0, 1.3fr)', false)
-        ->assertSee('inputmode="numeric"', false);
+        ->assertSee('name="quantity"', false)
+        ->assertSee('name="seller_note"', false);
     $html = $response->getContent();
     $purchaseFormPosition = strpos($html, '<form class="purchase-details-panel product-purchase-card"');
     $descriptionPosition = strpos($html, '<section class="product-detail-description-card"');
+    $purchaseSheetPosition = strpos($html, '<dialog class="purchase-sheet" id="purchase-sheet"');
+    $purchaseBarPosition = strpos($html, '<div class="product-detail-buy-actions" data-mobile-purchase-bar>');
+    $purchaseSheetEnd = strpos($html, '</dialog>', $purchaseSheetPosition);
+    $quantityPosition = strpos($html, 'name="quantity"');
+    $sellerNotePosition = strpos($html, 'name="seller_note"');
 
     expect($purchaseFormPosition)->toBeInt();
     expect($descriptionPosition)->toBeInt();
     expect($purchaseFormPosition)->toBeLessThan($descriptionPosition);
+    expect($purchaseSheetPosition)->toBeInt();
+    expect($purchaseBarPosition)->toBeInt();
+    expect($purchaseSheetEnd)->toBeInt();
+    expect($quantityPosition)->toBeGreaterThan($purchaseSheetPosition);
+    expect($quantityPosition)->toBeLessThan($purchaseSheetEnd);
+    expect($sellerNotePosition)->toBeGreaterThan($purchaseSheetPosition);
+    expect($sellerNotePosition)->toBeLessThan($purchaseSheetEnd);
+    expect($purchaseBarPosition)->toBeGreaterThan($purchaseSheetEnd);
 });
 
 it('records Bobux value multiplied by quantity as soon as checkout creates an order', function () {

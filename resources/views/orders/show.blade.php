@@ -94,7 +94,7 @@
         .order-action { border-radius: 10px; font-weight: 650; min-height: 43px; }
         .order-detail-page .alert-info { background: #eaf5ff !important; border-color: #cfe5fa !important; color: #205176 !important; }
         @keyframes order-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
-        @media (max-width: 767.98px) { .order-layout { grid-template-columns: 1fr; } .order-page { padding-top: 112px; } }
+        @media (max-width: 767.98px) { .order-layout { grid-template-columns: 1fr; } .order-page { padding-top: 136px; } }
         @media (prefers-reduced-motion: reduce) { .order-card { animation: none; } .order-back { transition: none; } }
     </style>
 </head>

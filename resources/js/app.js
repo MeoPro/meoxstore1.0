@@ -19,6 +19,10 @@ const checkoutForm = document.querySelector('[data-checkout-form]');
 const checkoutSubmitAmount = checkoutForm?.querySelector('[data-checkout-submit-amount]');
 checkoutForm?.querySelectorAll('input[name="payment_method_id"]').forEach((input) => {
     const updateCheckoutAmounts = () => {
+        if (!input.checked) {
+            return;
+        }
+
         document.querySelectorAll('[data-checkout-amount]').forEach((element) => {
             element.textContent = input.dataset.paymentIsTng === 'true'
                 ? element.dataset.tngDisplay
@@ -31,7 +35,9 @@ checkoutForm?.querySelectorAll('input[name="payment_method_id"]').forEach((input
     };
 
     input.addEventListener('change', updateCheckoutAmounts);
-    updateCheckoutAmounts();
+    if (input.checked) {
+        updateCheckoutAmounts();
+    }
 });
 
 document.querySelectorAll('time[data-local-time]').forEach((element) => {

@@ -311,6 +311,10 @@ const submitCartAdd = async function(form, submitButton) {
 		if (buttonLabel) {
 			buttonLabel.textContent = form.dataset.addedLabel;
 		}
+		const purchaseSheet = form.querySelector('[data-purchase-sheet]');
+		if (purchaseSheet?.open) {
+			purchaseSheet.close();
+		}
 		showCartNotice(result.message, false);
 		window.setTimeout(function() {
 			if (buttonLabel) {
@@ -361,6 +365,30 @@ const orderVariantId = document.querySelector('[data-order-variant-id]');
 const orderCurrency = document.querySelector('[data-order-currency]');
 const orderQuantity = document.querySelector('[data-order-quantity]');
 const orderSubmit = document.querySelector('[data-order-submit]');
+const purchaseSheet = document.querySelector('[data-purchase-sheet]');
+const purchaseSheetPrice = document.querySelector('[data-purchase-sheet-price]');
+const purchaseSheetStock = document.querySelector('[data-purchase-sheet-stock]');
+const purchaseSheetSubtotal = document.querySelector('[data-purchase-sheet-subtotal]');
+
+document.querySelectorAll('[data-open-purchase-sheet]').forEach(function(button) {
+	button.addEventListener('click', function() {
+		if (purchaseSheet && !purchaseSheet.open) {
+			purchaseSheet.showModal();
+		}
+	});
+});
+
+document.querySelectorAll('[data-close-purchase-sheet]').forEach(function(button) {
+	button.addEventListener('click', function() {
+		purchaseSheet?.close();
+	});
+});
+
+purchaseSheet?.addEventListener('click', function(event) {
+	if (event.target === purchaseSheet) {
+		purchaseSheet.close();
+	}
+});
 
 const productGalleryMain = document.querySelector('[data-product-gallery-main]');
 if (productGalleryMain) {
@@ -436,18 +464,46 @@ if (productVariants.length && productPrice && productStock && productCurrencyTog
 	}
 	persistStorefrontCurrency(selectedProductCurrency, false);
 
+	const updatePurchaseSheetSubtotal = function(selectedVariant) {
+		if (!selectedVariant || !purchaseSheetSubtotal || !orderQuantity) {
+			return;
+		}
+
+		const unitPrice = Number(selectedVariant.dataset[`${selectedProductCurrency}Value`]);
+		const quantity = Number(orderQuantity.value);
+		if (!Number.isFinite(unitPrice) || !Number.isFinite(quantity) || quantity < 1) {
+			return;
+		}
+
+		const decimalPlaces = selectedProductCurrency === 'idr' ? 0 : 2;
+		const symbol = selectedProductCurrency === 'myr'
+			? 'RM'
+			: selectedProductCurrency === 'usd' ? '$' : 'Rp';
+
+		purchaseSheetSubtotal.textContent = `${symbol} ${new Intl.NumberFormat('id-ID', {
+			minimumFractionDigits: decimalPlaces,
+			maximumFractionDigits: decimalPlaces,
+		}).format(unitPrice * quantity)}`;
+	};
+
 	const updateProductVariant = function(selectedVariant) {
 		if (!selectedVariant) {
 			return;
 		}
 
 		productPrice.textContent = selectedVariant.dataset[selectedProductCurrency];
+		if (purchaseSheetPrice) {
+			purchaseSheetPrice.textContent = selectedVariant.dataset[selectedProductCurrency];
+		}
 		const stock = Number(selectedVariant.dataset.stock);
 		const isAvailable = stock > 0;
 
 		productStock.textContent = isAvailable
 			? productStock.dataset.availableLabel + stock.toLocaleString()
 			: productStock.dataset.unavailableLabel;
+		if (purchaseSheetStock) {
+			purchaseSheetStock.textContent = productStock.textContent;
+		}
 		productStock.classList.toggle('is-unavailable', !isAvailable);
 
 		if (orderVariantId && orderQuantity && orderSubmit) {
@@ -462,6 +518,8 @@ if (productVariants.length && productPrice && productStock && productCurrencyTog
 				button.disabled = !isAvailable;
 			});
 		}
+
+		updatePurchaseSheetSubtotal(selectedVariant);
 	};
 
 	productVariants.forEach(function(variantButton) {
@@ -492,6 +550,10 @@ if (productVariants.length && productPrice && productStock && productCurrencyTog
 			currencyButton.setAttribute('aria-pressed', String(currencyButton === button));
 		});
 		updateProductVariant(document.querySelector('[data-product-variant][aria-pressed="true"]'));
+	});
+
+	orderQuantity?.addEventListener('input', function() {
+		updatePurchaseSheetSubtotal(document.querySelector('[data-product-variant][aria-pressed="true"]'));
 	});
 
 	updateProductVariant(document.querySelector('[data-product-variant][aria-pressed="true"]'));
