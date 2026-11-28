@@ -48,7 +48,7 @@
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
         @media (max-width: 767.98px) { .checkout-layout { grid-template-columns: 1fr; margin-top: 20px; } .checkout-item { gap: 10px; } .checkout-item-main { gap: 10px; } .checkout-item-price { font-size: 14px; } }
-        @media (max-width: 767.98px) { .page-heading.header-text { padding: 96px 0 18px; } .page-heading.header-text h3 { font-size: 22px; } }
+        @media (max-width: 767.98px) { .page-heading.header-text { padding: 120px 0 18px; } .page-heading.header-text h3 { font-size: 22px; } }
     </style>
 </head>
 <body class="storefront-page">

@@ -23,6 +23,18 @@ class CouponController extends Controller
         ]);
     }
 
+    public function history(Coupon $coupon): View
+    {
+        return view('admin.coupons.history', [
+            'coupon' => $coupon,
+            'orders' => $coupon->orders()
+                ->with('user:id,name,email')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->paginate(25),
+        ]);
+    }
+
     public function create(): View
     {
         return view('admin.coupons.form', [

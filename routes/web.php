@@ -144,6 +144,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('expenses', [ExpenseController::class, 'store'])->name('expenses.store');
     Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
     Route::patch('coupons/{coupon}/status', [CouponController::class, 'toggleStatus'])->name('coupons.status');
+    Route::get('coupons/{coupon}/history', [CouponController::class, 'history'])->name('coupons.history');
     Route::resource('coupons', CouponController::class)->except(['show', 'destroy']);
     Route::resource('blog-posts', BlogPostController::class)->except(['show']);
     Route::resource('blog-categories', BlogCategoryController::class)->except(['show']);

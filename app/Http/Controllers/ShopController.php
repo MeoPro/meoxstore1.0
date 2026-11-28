@@ -27,11 +27,11 @@ class ShopController extends Controller
             $selectedCurrency = 'idr';
         }
 
-        $requestedSort = $request->query('sort', 'recommended');
+        $requestedSort = $request->query('sort', 'best_selling');
         $availableSorts = ['recommended', 'price_asc', 'price_desc', 'best_selling', 'newest'];
         $selectedSort = is_string($requestedSort) && in_array($requestedSort, $availableSorts, true)
             ? $requestedSort
-            : 'recommended';
+            : 'best_selling';
 
         $searchTerm = $request->query('search', '');
         abort_unless(is_string($searchTerm), 400);

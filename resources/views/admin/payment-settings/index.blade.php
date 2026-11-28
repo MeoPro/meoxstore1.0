@@ -39,7 +39,7 @@
                             'qris' => 'QRIS',
                             'other' => 'Other',
                         ][$paymentSetting->type] ?? 'Other' }}</td>
-                        <td>{{ strtoupper($paymentSetting->currency) }}</td>
+                        <td>{{ strtoupper($paymentSetting->currencies->pluck('currency')->join(', ') ?: $paymentSetting->currency) }}</td>
                         <td>
                             {{ $paymentSetting->bank_name }}
                             @if ($paymentSetting->account_name || $paymentSetting->account_number)

@@ -32,14 +32,20 @@
             <div class="form-text">Choose the payment channel. Uploading a QR image does not make the method QRIS.</div>
             @error('type')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
+        @php($selectedCurrencies = old('currencies', $selectedCurrencies))
         <div class="mb-3">
-            <label class="form-label" for="currency">Payment currency</label>
-            <select class="form-select @error('currency') is-invalid @enderror" id="currency" name="currency" required>
-                @foreach (['idr' => 'IDR', 'myr' => 'RM', 'usd' => 'USD'] as $value => $label)
-                    <option value="{{ $value }}" @selected(old('currency', $paymentSetting->currency) === $value)>{{ $label }}</option>
+            <span class="form-label d-block">Currencies accepted</span>
+            <div class="d-flex flex-wrap gap-3">
+                @foreach ($currencyOptions as $value => $label)
+                    <div class="form-check">
+                        <input class="form-check-input" id="currency-{{ $value }}" name="currencies[]" type="checkbox" value="{{ $value }}" @checked(is_array($selectedCurrencies) && in_array($value, $selectedCurrencies, true))>
+                        <label class="form-check-label" for="currency-{{ $value }}">{{ $label }}</label>
+                    </div>
                 @endforeach
-            </select>
-            @error('currency')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            @error('currencies')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+            @error('currencies.*')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+            <div class="form-text">Select every currency this payment method accepts. QRIS is IDR-only.</div>
         </div>
         <div class="mb-3">
             <label class="form-label" for="logo">Payment provider logo</label>

@@ -15,10 +15,17 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentSettingsController extends Controller
 {
+    private const CURRENCY_OPTIONS = [
+        'idr' => 'IDR',
+        'myr' => 'RM',
+        'usd' => 'USD',
+    ];
+
     public function index(): View
     {
         return view('admin.payment-settings.index', [
             'paymentSettings' => PaymentSetting::query()
+                ->with('currencies')
                 ->orderByDesc('is_active')
                 ->orderBy('name')
                 ->orderBy('id')
@@ -38,12 +45,17 @@ class PaymentSettingsController extends Controller
             'action' => route('admin.payment-settings.store'),
             'method' => 'POST',
             'isCreating' => true,
+            'currencyOptions' => self::CURRENCY_OPTIONS,
+            'selectedCurrencies' => ['idr'],
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validatedData($request, true);
+        $currencies = $validated['currencies'];
+        unset($validated['currencies']);
+        $validated['currency'] = $currencies[0];
         $qrCodePath = $this->storeQrCode($request);
         $logoPath = $this->storeLogo($request);
         if ($qrCodePath !== null) {
@@ -54,7 +66,10 @@ class PaymentSettingsController extends Controller
         }
 
         try {
-            PaymentSetting::query()->create($validated);
+            DB::transaction(function () use ($validated, $currencies): void {
+                $paymentSetting = PaymentSetting::query()->create($validated);
+                $this->syncCurrencies($paymentSetting, $currencies);
+            });
         } catch (QueryException $exception) {
             foreach ([$qrCodePath, $logoPath] as $uploadedPath) {
                 if ($uploadedPath !== null) {
@@ -70,18 +85,29 @@ class PaymentSettingsController extends Controller
 
     public function edit(PaymentSetting $paymentSetting): View
     {
+        $paymentSetting->loadMissing('currencies');
+        $selectedCurrencies = $paymentSetting->currencies->pluck('currency')->all();
+        if ($selectedCurrencies === []) {
+            $selectedCurrencies = [$paymentSetting->currency];
+        }
+
         return view('admin.payment-settings.form', [
             'paymentSetting' => $paymentSetting,
             'title' => 'Edit payment method',
             'action' => route('admin.payment-settings.update', $paymentSetting),
             'method' => 'PUT',
             'isCreating' => false,
+            'currencyOptions' => self::CURRENCY_OPTIONS,
+            'selectedCurrencies' => $selectedCurrencies,
         ]);
     }
 
     public function update(Request $request, PaymentSetting $paymentSetting): RedirectResponse
     {
         $validated = $this->validatedData($request, false, $paymentSetting);
+        $currencies = $validated['currencies'];
+        unset($validated['currencies']);
+        $validated['currency'] = $currencies[0];
         $qrCodePath = $this->storeQrCode($request);
         $logoPath = $this->storeLogo($request);
         if ($qrCodePath !== null) {
@@ -92,7 +118,13 @@ class PaymentSettingsController extends Controller
         }
 
         try {
-            $paymentSetting->update($validated);
+            DB::transaction(function () use ($paymentSetting, $validated, $currencies): void {
+                $lockedPaymentSetting = PaymentSetting::query()
+                    ->lockForUpdate()
+                    ->findOrFail($paymentSetting->id);
+                $lockedPaymentSetting->update($validated);
+                $this->syncCurrencies($lockedPaymentSetting, $currencies);
+            });
         } catch (QueryException $exception) {
             foreach ([$qrCodePath, $logoPath] as $uploadedPath) {
                 if ($uploadedPath !== null) {
@@ -163,9 +195,19 @@ class PaymentSettingsController extends Controller
      */
     private function validatedData(Request $request, bool $defaultActive, ?PaymentSetting $paymentSetting = null): array
     {
+        if (! $request->exists('currencies') && $request->exists('currency')) {
+            $request->merge(['currencies' => [$request->input('currency')]]);
+        }
+
+        $paymentType = $request->input('type', $paymentSetting?->type ?? 'bank_transfer');
+        $allowedCurrencies = $paymentType === 'qris'
+            ? ['idr']
+            : array_keys(self::CURRENCY_OPTIONS);
+
         $validated = $request->validate([
             'type' => ['sometimes', 'string', Rule::in(['bank_transfer', 'e_wallet', 'qris', 'other'])],
-            'currency' => ['required', 'string', Rule::in(['idr', 'myr', 'usd'])],
+            'currencies' => ['required', 'array', 'min:1'],
+            'currencies.*' => ['required', 'string', 'distinct', Rule::in($allowedCurrencies)],
             'name' => ['required', 'string', 'max:100'],
             'bank_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'account_name' => ['nullable', 'string', 'max:255'],
@@ -190,6 +232,20 @@ class PaymentSettingsController extends Controller
             : $defaultActive;
 
         return $validated;
+    }
+
+    /**
+     * @param  list<string>  $currencies
+     */
+    private function syncCurrencies(PaymentSetting $paymentSetting, array $currencies): void
+    {
+        $paymentSetting->currencies()->delete();
+        $paymentSetting->currencies()->createMany(
+            array_map(
+                static fn (string $currency): array => ['currency' => $currency],
+                $currencies,
+            ),
+        );
     }
 
     private function storeQrCode(Request $request): ?string

@@ -134,7 +134,7 @@
         .shop-product-list > .trending-items { width: 20%; }
       }
       @media (max-width: 767.98px) {
-        .shop-page-heading { padding: 96px 0 18px; }
+        .shop-page-heading { padding: 120px 0 18px; }
         .shop-page-heading h3 { font-size: 22px; }
         .shop-page-section { margin-top: 24px; }
         .shop-toolbar { align-items: flex-start; flex-direction: column; gap: 10px; margin-bottom: 18px; }

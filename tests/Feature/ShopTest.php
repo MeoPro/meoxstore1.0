@@ -47,8 +47,8 @@ it('shows active products with game category, image, and starting price', functi
         ->assertSee('data-myr="RM 11.10"', false)
         ->assertSee('data-usd="$2.65"', false)
         ->assertSee('data-shop-sort-menu', false)
-        ->assertSee(__('store.sort_recommended'))
-        ->assertSee('name="sort" value="recommended"', false)
+        ->assertSee(__('store.sort_best_selling'))
+        ->assertSee('name="sort" value="best_selling"', false)
         ->assertSee('class="shop-sort-option"', false)
         ->assertSee('https://wa.me/6285933875292', false)
         ->assertSee('placeholder="10,000"', false)
@@ -1033,11 +1033,21 @@ it('sorts products by displayed starting price in the requested direction', func
     'most expensive first' => ['price_desc', ['Highest starting price', 'Middle starting price', 'Discounted starting price']],
 ]);
 
-it('sorts products by completed sales quantity', function () {
+it('defaults all and game-filtered listings to best-selling order', function () {
     $buyer = User::factory()->create();
-    $bestSellingProduct = Product::factory()->create(['name' => 'Best selling product']);
-    $secondBestSellingProduct = Product::factory()->create(['name' => 'Second best selling product']);
-    $pendingOnlyProduct = Product::factory()->create(['name' => 'Pending only product']);
+    $gameCategory = GameCategory::factory()->create(['name' => 'Fisch']);
+    $bestSellingProduct = Product::factory()->create([
+        'name' => 'Best selling product',
+        'game_category_id' => $gameCategory->id,
+    ]);
+    $secondBestSellingProduct = Product::factory()->create([
+        'name' => 'Second best selling product',
+        'game_category_id' => $gameCategory->id,
+    ]);
+    $pendingOnlyProduct = Product::factory()->create([
+        'name' => 'Pending only product',
+        'game_category_id' => $gameCategory->id,
+    ]);
 
     $recordOrderItem = function (Product $product, string $status, int $quantity) use ($buyer): void {
         $variant = $product->variants()->firstOrFail();
@@ -1061,13 +1071,19 @@ it('sorts products by completed sales quantity', function () {
     $recordOrderItem($secondBestSellingProduct, 'completed', 5);
     $recordOrderItem($pendingOnlyProduct, 'pending', 100);
 
-    $this->get(route('shop', ['sort' => 'best_selling']))
+    $expectedOrder = [
+        'Best selling product',
+        'Second best selling product',
+        'Pending only product',
+    ];
+
+    $this->get(route('shop'))
         ->assertViewHas('selectedSort', 'best_selling')
-        ->assertViewHas('products', fn ($products): bool => $products->getCollection()->pluck('name')->all() === [
-            'Best selling product',
-            'Second best selling product',
-            'Pending only product',
-        ]);
+        ->assertViewHas('products', fn ($products): bool => $products->getCollection()->pluck('name')->all() === $expectedOrder);
+
+    $this->get(route('shop.category', ['game' => $gameCategory->slug]))
+        ->assertViewHas('selectedSort', 'best_selling')
+        ->assertViewHas('products', fn ($products): bool => $products->getCollection()->pluck('name')->all() === $expectedOrder);
 });
 
 it('sorts products newest first regardless of featured status', function () {
@@ -1097,7 +1113,7 @@ it('sorts products newest first regardless of featured status', function () {
     ]);
 });
 
-it('falls back to recommended product order for unsupported sort options', function () {
+it('falls back to best-selling product order for unsupported sort options', function () {
     Product::factory()->create([
         'name' => 'Featured older product',
         'is_featured' => true,
@@ -1110,11 +1126,11 @@ it('falls back to recommended product order for unsupported sort options', funct
     ]);
 
     $response = $this->get(route('shop', ['sort' => 'created_at desc']))
-        ->assertViewHas('selectedSort', 'recommended');
+        ->assertViewHas('selectedSort', 'best_selling');
 
     expect($response->viewData('products')->getCollection()->pluck('name')->all())->toBe([
-        'Featured older product',
         'Newer regular product',
+        'Featured older product',
     ]);
 });
 

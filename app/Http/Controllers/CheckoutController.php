@@ -208,7 +208,7 @@ class CheckoutController extends Controller
         $buyer = $request->user();
         $paymentSettings = PaymentSetting::query()
             ->where('is_active', true)
-            ->where('currency', $totalCurrency)
+            ->supportingCurrency($totalCurrency)
             ->where(function ($query): void {
                 $query->whereNotNull('name')->orWhereNotNull('bank_name');
             })
@@ -386,7 +386,7 @@ class CheckoutController extends Controller
                 $paymentSetting = PaymentSetting::query()
                     ->whereKey($validated['payment_method_id'] ?? null)
                     ->where('is_active', true)
-                    ->where('currency', $checkoutCurrency)
+                    ->supportingCurrency($checkoutCurrency)
                     ->lockForUpdate()
                     ->first();
 
@@ -421,7 +421,7 @@ class CheckoutController extends Controller
                 'payment_confirmed_at' => $orderStatus === 'payment_confirmed' ? now() : null,
                 'payment_details' => [
                     'type' => $paymentSetting?->type ?? 'free',
-                    'currency' => $paymentSetting?->currency ?? $checkoutCurrency,
+                    'currency' => $checkoutCurrency,
                     'idr_per_unit' => $idrPerCurrencyUnit,
                     'payment_amount' => round($paymentAmount, 2),
                     'name' => $paymentSetting?->name ?? $paymentSetting?->bank_name ?? __('store.no_payment_required'),

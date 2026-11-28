@@ -3,6 +3,7 @@
 use App\Models\Order;
 use App\Models\PaymentSetting;
 use App\Models\Product;
+use App\Models\ProductCurrencyRate;
 use App\Models\ProductReview;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -201,6 +202,94 @@ it('allows administrators to configure QRIS with a static payment QR image', fun
     expect($paymentSetting->fresh()->type)->toBe('qris')
         ->and($paymentSetting->fresh()->qr_code_path)->toBe($paymentSetting->qr_code_path);
     Storage::disk('public')->assertExists($paymentSetting->qr_code_path);
+});
+
+it('lets one payment method accept and process multiple currencies', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.payment-settings.store'), [
+            'type' => 'e_wallet',
+            'currencies' => ['idr', 'myr'],
+            'name' => 'Shared wallet',
+            'bank_name' => 'Shared wallet',
+            'is_active_present' => '1',
+            'is_active' => '1',
+        ])
+        ->assertRedirect(route('admin.payment-settings.index'));
+
+    $paymentSetting = PaymentSetting::query()->with('currencies')->sole();
+    expect($paymentSetting->currency)->toBe('idr')
+        ->and($paymentSetting->currencies->pluck('currency')->all())->toBe(['idr', 'myr']);
+
+    $this->get(route('admin.payment-settings.index'))
+        ->assertSee('IDR, MYR');
+    $this->get(route('admin.payment-settings.edit', $paymentSetting))
+        ->assertSee('name="currencies[]"', false)
+        ->assertSee('value="myr" checked', false);
+
+    $product = Product::factory()->create(['status' => 'active']);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['price' => '10000.00', 'stock' => 2, 'maximum_quantity' => 2]);
+    ProductCurrencyRate::current()->update(['idr_per_myr' => '1000.0000']);
+    $myrCheckout = [
+        'source' => 'direct',
+        'items' => [$variant->id => 1],
+        'currencies' => [$variant->id => 'myr'],
+    ];
+
+    $this->withSession(['checkout' => $myrCheckout, 'checkout_coupon_code' => null])
+        ->get(route('checkout.show'))
+        ->assertSee('Shared wallet');
+    $this->withSession(['checkout' => $myrCheckout, 'checkout_coupon_code' => null])
+        ->post(route('checkout.store'), [
+            'payment_method_id' => $paymentSetting->id,
+            'customer_email' => 'buyer@example.com',
+            'customer_phone' => '+60123456789',
+        ])
+        ->assertRedirect();
+
+    expect(Order::query()->sole()->payment_details['currency'])->toBe('myr');
+
+    $this->actingAs($admin)
+        ->put(route('admin.payment-settings.update', $paymentSetting), [
+            'type' => 'e_wallet',
+            'currencies' => ['usd'],
+            'name' => 'Shared wallet',
+            'is_active_present' => '1',
+            'is_active' => '1',
+        ])
+        ->assertRedirect(route('admin.payment-settings.index'));
+
+    expect($paymentSetting->fresh()->currencies()->pluck('currency')->all())->toBe(['usd']);
+});
+
+it('rejects unsupported payment currencies', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.payment-settings.store'), [
+            'type' => 'e_wallet',
+            'currencies' => ['idr', 'btc'],
+            'name' => 'Unsupported wallet',
+        ])
+        ->assertSessionHasErrors('currencies.1');
+
+    $this->assertDatabaseCount('payment_settings', 0);
+});
+
+it('keeps QRIS payment settings limited to IDR', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.payment-settings.store'), [
+            'type' => 'qris',
+            'currencies' => ['idr', 'myr'],
+            'name' => 'QRIS',
+        ])
+        ->assertSessionHasErrors('currencies.1');
+
+    $this->assertDatabaseCount('payment_settings', 0);
 });
 
 it('shows product rating and only completed sales in the shop listing', function () {

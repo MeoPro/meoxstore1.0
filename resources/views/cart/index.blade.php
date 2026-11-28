@@ -51,7 +51,7 @@
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
         @media (max-width: 900px) { .cart-layout { grid-template-columns: 1fr; } .cart-summary { position: static; } }
-        @media (max-width: 767.98px) { .page-heading.header-text { padding: 96px 0 18px; } .page-heading.header-text h3 { font-size: 22px; } }
+        @media (max-width: 767.98px) { .page-heading.header-text { padding: 120px 0 18px; } .page-heading.header-text h3 { font-size: 22px; } }
         @media (max-width: 650px) { .cart-item { align-items: start; gap: 10px; } .cart-item-main img { height: 70px; width: 70px; } .cart-item-main h2 { font-size: 14px; } .cart-item-price { font-size: 15px; grid-column: 1 / -1; } .cart-item-details form { max-width: calc(100vw - 32px); } .cart-actions { justify-content: flex-end; } .cart-toolbar { align-items: flex-start; flex-direction: column; } }
     </style>
 </head>

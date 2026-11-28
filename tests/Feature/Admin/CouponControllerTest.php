@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Coupon;
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -60,6 +61,8 @@ it('rejects duplicate coupon codes regardless of letter case and blocks non-admi
     $this->actingAs($customer)
         ->get(route('admin.coupons.index'))
         ->assertForbidden();
+    $this->get(route('admin.coupons.history', $coupon))
+        ->assertForbidden();
     $this->actingAs($admin)->post(route('admin.coupons.store'), [
         'code' => 'existing',
         'discount_type' => 'percent',
@@ -70,4 +73,50 @@ it('rejects duplicate coupon codes regardless of letter case and blocks non-admi
 
     expect(Coupon::query()->count())->toBe(1)
         ->and($coupon->fresh()->code)->toBe('EXISTING');
+});
+
+it('shows coupon usage counts and the related orders to administrators', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $buyer = User::factory()->create();
+    $coupon = Coupon::factory()->create([
+        'code' => 'HISTORY10',
+        'stock' => 5,
+        'reserved_uses' => 1,
+        'redeemed_uses' => 1,
+    ]);
+    $redeemedOrder = Order::query()->create([
+        'user_id' => $buyer->id,
+        'contact_email' => $buyer->email,
+        'status' => 'payment_confirmed',
+        'total' => '9000.00',
+        'coupon_id' => $coupon->id,
+        'coupon_code' => $coupon->code,
+        'coupon_discount_amount' => '1000.00',
+        'coupon_usage_status' => 'redeemed',
+    ]);
+    Order::query()->create([
+        'user_id' => $buyer->id,
+        'contact_email' => $buyer->email,
+        'status' => 'pending',
+        'total' => '9000.00',
+        'coupon_id' => $coupon->id,
+        'coupon_code' => $coupon->code,
+        'coupon_discount_amount' => '1000.00',
+        'coupon_usage_status' => 'reserved',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.coupons.index'))
+        ->assertSee(route('admin.coupons.history', $coupon), false)
+        ->assertSee('1 reserved · 1 used');
+    $this->get(route('admin.coupons.history', $coupon))
+        ->assertSee($coupon->code)
+        ->assertSee('order records')
+        ->assertSee('<strong>2</strong> order records', false)
+        ->assertSee($redeemedOrder->publicNumber())
+        ->assertSee($buyer->email)
+        ->assertSee('Payment confirmed')
+        ->assertSee('Redeemed')
+        ->assertSee('Reserved')
+        ->assertSee('Rp 1.000');
 });

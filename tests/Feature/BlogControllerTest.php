@@ -155,6 +155,9 @@ it('groups published articles by active category and serves category archives', 
     ]);
     $hiddenPost->categories()->attach($inactiveCategory);
 
+    $this->get(route('blog.index'))
+        ->assertSee('class="navbar-brand" href="'.route('home').'"', false);
+
     $this->get(route('blog.posts'))
         ->assertSee('Game guides')
         ->assertSee('A guide in the right category')
@@ -164,6 +167,7 @@ it('groups published articles by active category and serves category archives', 
         ->assertSee('id="navbarResponsive"', false)
         ->assertSee('aria-controls="navbarResponsive"', false)
         ->assertSee('data-bs-toggle="collapse"', false)
+        ->assertSee('class="navbar-brand" href="'.route('home').'"', false)
         ->assertSee('href="'.route('blog.index').'"', false);
 
     $this->get(route('blog.categories.show', $category->slug))

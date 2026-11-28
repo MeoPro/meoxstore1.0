@@ -38,6 +38,7 @@
                             <td><span class="badge {{ $coupon->is_active ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $coupon->is_active ? 'Active' : 'Inactive' }}</span></td>
                             <td>
                                 <div class="d-flex justify-content-end gap-2">
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.coupons.history', $coupon) }}">Usage history</a>
                                     <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.coupons.edit', $coupon) }}">Edit</a>
                                     <form method="POST" action="{{ route('admin.coupons.status', $coupon) }}">
                                         @csrf

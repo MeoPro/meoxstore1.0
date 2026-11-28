@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PaymentSetting extends Model
 {
@@ -24,5 +27,20 @@ class PaymentSetting extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    public function currencies(): HasMany
+    {
+        return $this->hasMany(PaymentSettingCurrency::class);
+    }
+
+    #[Scope]
+    protected function supportingCurrency(Builder $query, string $currency): void
+    {
+        $query->where(function (Builder $query) use ($currency): void {
+            $query->whereHas('currencies', function (Builder $currencyQuery) use ($currency): void {
+                $currencyQuery->where('currency', $currency);
+            })->orWhere('currency', $currency);
+        });
     }
 }

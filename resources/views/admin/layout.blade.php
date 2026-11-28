@@ -787,7 +787,24 @@
         const shell = document.querySelector('[data-admin-shell]');
         const toggle = document.querySelector('[data-admin-sidebar-toggle]');
         const close = document.querySelector('[data-admin-sidebar-close]');
+        const sidebar = document.querySelector('.admin-rail');
+        const navigation = document.querySelector('#admin-navigation');
+        const sidebarScrollKey = 'admin-sidebar-scroll-top';
+        const navigationScrollKey = 'admin-navigation-scroll-left';
         const isMobile = () => window.matchMedia('(max-width: 767.98px)').matches;
+
+        const savedSidebarScroll = Number(sessionStorage.getItem(sidebarScrollKey));
+        const savedNavigationScroll = Number(sessionStorage.getItem(navigationScrollKey));
+        if (Number.isFinite(savedSidebarScroll)) {
+            sidebar.scrollTop = savedSidebarScroll;
+        }
+        if (Number.isFinite(savedNavigationScroll)) {
+            navigation.scrollLeft = savedNavigationScroll;
+        }
+        window.addEventListener('pagehide', () => {
+            sessionStorage.setItem(sidebarScrollKey, String(sidebar.scrollTop));
+            sessionStorage.setItem(navigationScrollKey, String(navigation.scrollLeft));
+        });
 
         toggle.addEventListener('click', () => {
             shell.classList.toggle(isMobile() ? 'sidebar-open' : 'sidebar-collapsed');
