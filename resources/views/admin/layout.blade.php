@@ -696,6 +696,9 @@
                 <a href="{{ route('admin.blog-sidebar-blocks.index') }}" class="{{ request()->routeIs('admin.blog-sidebar-blocks.*') ? 'active' : '' }}">
                     <x-admin-icon name="blog" class="admin-nav-icon" /><span class="admin-nav-text">Blog sidebar</span>
                 </a>
+                <a href="{{ route('admin.home-banners.index') }}" class="{{ request()->routeIs('admin.home-banners.*') ? 'active' : '' }}">
+                    <x-admin-icon name="blog" class="admin-nav-icon" /><span class="admin-nav-text">Homepage banners</span>
+                </a>
             </div>
             <div class="admin-nav-group">
                 <p class="admin-nav-label">Settings</p>

@@ -50,6 +50,77 @@ if (
 	});
 }
 
+document.querySelectorAll('[data-home-banner-carousel]').forEach(function(carousel) {
+	const slides = Array.from(carousel.querySelectorAll('[data-home-banner-slide]'));
+	const indicators = Array.from(carousel.querySelectorAll('[data-home-banner-indicator]'));
+	if (slides.length < 2) {
+		return;
+	}
+
+	let activeIndex = slides.findIndex(function(slide) {
+		return slide.classList.contains('is-active');
+	});
+	let autoplayTimer = null;
+	const showSlide = function(nextIndex) {
+		activeIndex = (nextIndex + slides.length) % slides.length;
+		slides.forEach(function(slide, index) {
+			const isActive = index === activeIndex;
+			slide.classList.toggle('is-active', isActive);
+			slide.setAttribute('aria-hidden', String(!isActive));
+		});
+		indicators.forEach(function(indicator, index) {
+			indicator.setAttribute('aria-pressed', String(index === activeIndex));
+		});
+	};
+	const stopAutoplay = function() {
+		if (autoplayTimer !== null) {
+			window.clearInterval(autoplayTimer);
+			autoplayTimer = null;
+		}
+	};
+	const startAutoplay = function() {
+		if (
+			autoplayTimer !== null
+			|| window.matchMedia('(prefers-reduced-motion: reduce)').matches
+			|| document.hidden
+		) {
+			return;
+		}
+
+		autoplayTimer = window.setInterval(function() {
+			showSlide(activeIndex + 1);
+		}, 6000);
+	};
+
+	carousel.querySelector('[data-home-banner-previous]')?.addEventListener('click', function() {
+		showSlide(activeIndex - 1);
+	});
+	carousel.querySelector('[data-home-banner-next]')?.addEventListener('click', function() {
+		showSlide(activeIndex + 1);
+	});
+	indicators.forEach(function(indicator) {
+		indicator.addEventListener('click', function() {
+			showSlide(Number(indicator.dataset.homeBannerIndicator));
+		});
+	});
+	carousel.addEventListener('mouseenter', stopAutoplay);
+	carousel.addEventListener('mouseleave', startAutoplay);
+	carousel.addEventListener('focusin', stopAutoplay);
+	carousel.addEventListener('focusout', function(event) {
+		if (!carousel.contains(event.relatedTarget)) {
+			startAutoplay();
+		}
+	});
+	document.addEventListener('visibilitychange', function() {
+		if (document.hidden) {
+			stopAutoplay();
+		} else {
+			startAutoplay();
+		}
+	});
+	startAutoplay();
+});
+
 const productDescriptionToggle = document.querySelector('[data-product-description-toggle]');
 if (productDescriptionToggle) {
 	const description = document.querySelector('[data-product-description]');

@@ -64,7 +64,15 @@ class ProductDetailsController extends Controller
                 ->orderBy('id'),
         ]);
 
-        abort_unless($product->status === 'active' && $product->variants->isNotEmpty(), 404);
+        $hasActiveVariants = $product->variants->isNotEmpty();
+        $hasAvailableVariant = $product->variants->contains(fn ($variant): bool => $variant->stock > 0);
+        $isSoldAccountListing = $product->is_account_listing
+            && $product->status === 'inactive'
+            && ! $hasAvailableVariant;
+        abort_unless(
+            $hasActiveVariants && ($product->status === 'active' || $isSoldAccountListing),
+            404,
+        );
         $productDescription = $product->description ?: __('store.no_description');
         if ($product->is_account_listing) {
             $productDescription = $this->accountListingFormatter->stylizeAccountCategoryLabels($productDescription);

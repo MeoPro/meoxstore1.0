@@ -205,6 +205,62 @@ it('hides sold-out products from storefront lists while keeping their reviews ac
         ->assertDontSee('Sold-out review product');
 });
 
+it('keeps sold account listings visible and opens their unavailable product details', function () {
+    $gameCategory = GameCategory::factory()->create(['name' => 'Fisch']);
+    $itemCategory = ItemCategory::factory()->create(['name' => 'Accounts']);
+    $product = Product::factory()->create([
+        'name' => 'Sold Fisch Account',
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+        'is_account_listing' => true,
+    ]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 0]);
+    $product->deactivateIfOutOfStock();
+
+    $this->get(route('shop', ['item_category' => $itemCategory->slug]))
+        ->assertViewHas('products', fn ($products): bool => $products->contains('id', $product->id))
+        ->assertSee($product->name)
+        ->assertSee('is-sold-out', false)
+        ->assertSee(__('store.sold_out_badge'));
+
+    $this->get(route('product-details.show', ['product' => $product->slug]))
+        ->assertOk()
+        ->assertSee($product->name)
+        ->assertSee('data-purchase-sheet-action="cart" data-order-submit disabled', false)
+        ->assertSee('data-purchase-sheet-action="buy" data-order-submit disabled', false)
+        ->assertSee('data-purchase-action="cart" data-order-submit disabled', false)
+        ->assertSee('data-purchase-action="buy" data-order-submit disabled', false);
+});
+
+it('rejects sold account listings from the cart', function () {
+    $product = Product::factory()->create(['is_account_listing' => true]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 0]);
+    $product->deactivateIfOutOfStock();
+
+    $response = $this->postJson(route('cart.items.store'), [
+        'variant_id' => $variant->id,
+        'quantity' => 1,
+    ])->assertNotFound();
+
+    $response->assertSessionMissing('cart');
+});
+
+it('rejects sold account listings from direct checkout', function () {
+    $product = Product::factory()->create(['is_account_listing' => true]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 0]);
+    $product->deactivateIfOutOfStock();
+
+    $response = $this->post(route('checkout.direct'), [
+        'variant_id' => $variant->id,
+        'quantity' => 1,
+    ])->assertNotFound();
+
+    $response->assertSessionMissing('checkout');
+});
+
 it('rounds converted product prices to the nearest five cents', function (string $idrPrice, string $expectedPrice) {
     ProductCurrencyRate::current()->update([
         'idr_per_myr' => '1000.0000',
@@ -444,9 +500,11 @@ it('shows the count of paid and processing orders in the homepage statistics', f
         ->assertSee('.home-store-stats > div { min-width: 0; padding: 6px 16px; text-align: center; }', false)
         ->assertSee('<strong class="home-store-stat-value" data-home-count-up data-count-target="3" data-count-suffix="">3</strong>', false)
         ->assertSee('home-mobile-intro', false)
+        ->assertSee('data-home-banner-carousel', false)
         ->assertSee('class="home-following-sections"', false)
         ->assertSee('class="section most-played home-popular-games"', false)
-        ->assertSee('.home-main-banner .home-mobile-intro,', false)
+        ->assertSee('.home-main-banner .home-banner-visual-column { order: 1; }', false)
+        ->assertSee('.home-main-banner .home-banner-content-column { order: 2; }', false)
         ->assertSee('> .home-popular-games { margin-top: 0; order: -1;', false);
 });
 

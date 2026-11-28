@@ -54,6 +54,23 @@ class ShopController extends Controller
         $availableVariants = fn (Builder $query) => $query
             ->where('status', 'active')
             ->where('stock', '>', 0);
+        $listedProducts = function (Builder $query) use ($activeVariants, $availableVariants): Builder {
+            return $query->where(function (Builder $products) use ($activeVariants, $availableVariants): void {
+                $products
+                    ->where(function (Builder $availableProducts) use ($availableVariants): void {
+                        $availableProducts
+                            ->where('status', 'active')
+                            ->whereHas('variants', $availableVariants);
+                    })
+                    ->orWhere(function (Builder $soldAccountProducts) use ($activeVariants, $availableVariants): void {
+                        $soldAccountProducts
+                            ->where('is_account_listing', true)
+                            ->whereIn('status', ['active', 'inactive'])
+                            ->whereDoesntHave('variants', $availableVariants)
+                            ->whereHas('variants', $activeVariants);
+                    });
+            });
+        };
         $gameSlug = $request->route('game') ?? $request->query('game');
         abort_unless($gameSlug === null || is_string($gameSlug), 400);
         $hasGameFilter = is_string($gameSlug) && $gameSlug !== '';
@@ -73,10 +90,9 @@ class ShopController extends Controller
         $availableItemCategories = ItemCategory::query()
             ->whereNull('parent_id')
             ->where('status', 'active')
-            ->whereHas('products', function (Builder $query) use ($availableVariants, $selectedGameCategoryId, $hasGameFilter): void {
-                $query->where('status', 'active')
-                    ->when($hasGameFilter, fn (Builder $productQuery) => $productQuery->where('game_category_id', $selectedGameCategoryId))
-                    ->whereHas('variants', $availableVariants);
+            ->whereHas('products', function (Builder $query) use ($listedProducts, $selectedGameCategoryId, $hasGameFilter): void {
+                $listedProducts($query)
+                    ->when($hasGameFilter, fn (Builder $productQuery) => $productQuery->where('game_category_id', $selectedGameCategoryId));
             })
             ->orderBy('name')
             ->get(['id', 'name', 'slug']);
@@ -102,10 +118,9 @@ class ShopController extends Controller
             : ItemCategory::query()
                 ->whereIn('parent_id', $selectedItemCategoryIds)
                 ->where('status', 'active')
-                ->whereHas('subcategoryProducts', function (Builder $query) use ($availableVariants, $selectedGameCategoryId, $hasGameFilter): void {
-                    $query->where('status', 'active')
-                        ->when($hasGameFilter, fn (Builder $productQuery) => $productQuery->where('game_category_id', $selectedGameCategoryId))
-                        ->whereHas('variants', $availableVariants);
+                ->whereHas('subcategoryProducts', function (Builder $query) use ($listedProducts, $selectedGameCategoryId, $hasGameFilter): void {
+                    $listedProducts($query)
+                        ->when($hasGameFilter, fn (Builder $productQuery) => $productQuery->where('game_category_id', $selectedGameCategoryId));
                 })
                 ->orderBy('name')
                 ->get(['id', 'parent_id', 'name', 'slug']);
@@ -127,8 +142,9 @@ class ShopController extends Controller
                 ->pluck('id')
                 ->all();
 
-        $productQuery = Product::query()
-            ->where('status', 'active')
+        $productQuery = Product::query();
+        $listedProducts($productQuery);
+        $productQuery
             ->when($hasGameFilter, fn (Builder $query) => $query->where('game_category_id', $selectedGameCategoryId))
             ->when($selectedItemCategory !== null, fn (Builder $query) => $query->whereIn('item_category_id', $selectedItemCategoryIds))
             ->when($selectedItemSubcategory !== null, fn (Builder $query) => $query
@@ -142,8 +158,7 @@ class ShopController extends Controller
                         ->orWhere('description', 'like', '%'.$searchTerm.'%')
                         ->orWhere('description', 'like', '%'.$styledSearchTerm.'%');
                 });
-            })
-            ->whereHas('variants', $availableVariants);
+            });
 
         if ($minimumPriceFilter !== null) {
             $minimumDisplayedPriceQuery = $this->minimumDisplayedPriceQuery($selectedCurrency, $currencyRates);

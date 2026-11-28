@@ -88,9 +88,17 @@
       @media (hover: hover) and (prefers-reduced-motion: no-preference) {
         .trending .shop-product-card:hover { box-shadow: 0 20px 42px rgba(30, 56, 90, .16); transform: scale(1.035); z-index: 2; }
       }
-      .shop-product-card .thumb { aspect-ratio: 1 / 1; flex: 0 0 auto; }
+      .shop-product-card .thumb { aspect-ratio: 1 / 1; flex: 0 0 auto; position: relative; }
       .shop-product-card .thumb > a { display: block; height: 100%; }
       .shop-product-card .thumb > a > img { height: 100%; object-fit: cover; width: 100%; }
+      .shop-product-card.is-sold-out { border-color: #b7bec8; }
+      .shop-product-card.is-sold-out .thumb > a > img { filter: brightness(.42) saturate(.72); }
+      .shop-product-card.is-sold-out .down-content { background: #edf0f4; }
+      .shop-product-card.is-sold-out .down-content .category,
+      .shop-product-card.is-sold-out .down-content h4,
+      .shop-product-card.is-sold-out .shop-product-stats,
+      .shop-product-card.is-sold-out .shop-product-price-current { color: #707987; }
+      .shop-product-sold-badge { background: #e05260; border-radius: 999px; color: #fff; font-size: 13px; font-weight: 800; left: 50%; letter-spacing: .08em; line-height: 1; padding: 10px 20px; pointer-events: none; position: absolute; text-transform: uppercase; top: 50%; transform: translate(-50%, -50%); z-index: 2; }
       .shop-product-badges { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 6px; left: 12px; position: absolute; right: 12px; top: 12px; z-index: 1; }
       .shop-product-badge { border-radius: 999px; color: #fff; font-size: 11px; font-weight: 700; padding: 7px 12px; text-transform: uppercase; }
       .shop-product-badge--promo { background: #ee626b; }
@@ -422,6 +430,7 @@ https://templatemo.com/tm-589-lugx-gaming
           @forelse ($products as $product)
             @php
               $availableVariants = $product->variants->where('stock', '>', 0);
+              $isSoldOut = $availableVariants->isEmpty();
               $priceVariants = $availableVariants->isNotEmpty() ? $availableVariants : $product->variants;
               $minimumPrice = $priceVariants->min(
                 fn ($variant) => $product->priceInIdr((float) $variant->price, $currencyRates),
@@ -448,11 +457,14 @@ https://templatemo.com/tm-589-lugx-gaming
             @php($fallbackImage = asset('images/trending-0'.(($loop->index % 4) + 1).'.jpg'))
             @php($stockCount = $product->variants->sum('stock'))
             <div class="col-6 col-md-6 col-lg-3 trending-items game-{{ $product->game_category_id }} item-{{ $product->item_category_id }} {{ $subcategoryClasses }}">
-              <div class="item shop-product-card">
+              <div @class(['item shop-product-card', 'is-sold-out' => $isSoldOut])>
                 <div class="thumb">
                   <a href="{{ route('product-details.show', ['product' => $product->slug, 'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency]) }}" data-shop-product-link>
                     <img src="{{ $product->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) : $fallbackImage }}" alt="{{ $product->localizedName() }}">
                   </a>
+                  @if ($isSoldOut)
+                    <span class="shop-product-sold-badge" role="status">{{ __('store.sold_out_badge') }}</span>
+                  @endif
                   @if ($product->badges !== [])
                     <div class="shop-product-badges">
                       @foreach ($product->badges as $badge)

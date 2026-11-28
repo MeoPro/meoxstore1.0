@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\ExpenseController;
 use App\Http\Controllers\Admin\GameCategoryController;
 use App\Http\Controllers\Admin\GoogleBusinessProfileController;
+use App\Http\Controllers\Admin\HomeBannerController;
 use App\Http\Controllers\Admin\ItemCategoryController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PaymentSettingsController;
@@ -124,6 +125,8 @@ Route::middleware('auth')->group(function () {
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
     Route::get('system-status', [SystemStatusController::class, 'index'])->name('system-status.index');
+    Route::get('home-banners', [HomeBannerController::class, 'index'])->name('home-banners.index');
+    Route::put('home-banners', [HomeBannerController::class, 'update'])->name('home-banners.update');
     Route::post('system-status/email-test', [SystemStatusController::class, 'sendTestEmail'])
         ->middleware('throttle:3,1')
         ->name('system-status.email-test');

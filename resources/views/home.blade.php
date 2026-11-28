@@ -59,6 +59,11 @@
                 .home-category-grid { gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
                 .home-category-card-content { padding: 12px; }
                 .home-category-card h3 { font-size: 15px; }
+                .home-main-banner .row { display: flex; flex-direction: column; }
+                .home-main-banner .home-banner-visual-column { order: 1; }
+                .home-main-banner .home-banner-content-column { order: 2; }
+                .home-main-banner .home-banner-carousel { aspect-ratio: 5 / 2; border-radius: 16px; }
+                .home-main-banner .home-banner-carousel img { border-radius: 16px; }
             }
             @media (min-width: 768px) and (max-width: 1199.98px) {
                 .home-trending-items .trending-items { width: 33.333333%; }
@@ -80,6 +85,20 @@
             .home-store-stats > div + div { border-left: 1px solid #dfe4ec; }
             .home-store-stat-label { color: #756a99; display: block; font-size: 14px; }
             .home-store-stat-value { color: #33265d; display: block; font-size: 23px; font-weight: 700; line-height: 1.4; }
+            .home-banner-carousel { aspect-ratio: 2 / 3; border-radius: 25px; overflow: hidden; position: relative; width: 100%; }
+            .home-banner-slide { inset: 0; opacity: 0; position: absolute; transition: opacity .45s ease; visibility: hidden; }
+            .home-banner-slide.is-active { opacity: 1; visibility: visible; z-index: 1; }
+            .home-banner-slide picture, .home-banner-slide img { display: block; height: 100%; width: 100%; }
+            .home-banner-slide img { object-fit: cover; }
+            .home-banner-controls { align-items: center; bottom: 12px; display: flex; gap: 8px; justify-content: center; left: 0; position: absolute; right: 0; z-index: 2; }
+            .home-banner-arrow { align-items: center; background: rgba(15, 23, 42, .72); border: 0; border-radius: 50%; color: #fff; display: inline-flex; height: 34px; justify-content: center; width: 34px; }
+            .home-banner-indicators { align-items: center; display: flex; gap: 6px; }
+            .home-banner-indicator { background: rgba(255, 255, 255, .62); border: 0; border-radius: 999px; height: 8px; padding: 0; transition: background .2s ease, width .2s ease; width: 8px; }
+            .home-banner-indicator[aria-pressed="true"] { background: #fff; width: 22px; }
+            .home-banner-arrow:focus-visible, .home-banner-indicator:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+            @media (prefers-reduced-motion: reduce) {
+                .home-banner-slide, .home-banner-indicator { transition: none; }
+            }
             @media (max-width: 575.98px) {
                 .home-store-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
                 .home-store-stats > div { padding: 8px; }
@@ -105,8 +124,8 @@
                 .main-banner.home-main-banner { padding-bottom: 140px; }
             }
             @media (max-width: 767.98px) {
-                .home-main-banner .home-mobile-intro,
-                .home-main-banner .right-image { display: none; }
+                .home-main-banner .home-mobile-intro { display: none; }
+                .home-main-banner .right-image { display: block; margin-top: 0; }
                 .main-banner.home-main-banner { padding: 112px 0 28px; }
                 .home-main-banner + .home-following-sections { display: flex; flex-direction: column; }
                 .home-main-banner + .home-following-sections > .features { margin-top: 0; }
@@ -147,7 +166,7 @@
     <div class="main-banner home-main-banner">
         <div class="container">
         <div class="row">
-            <div class="col-lg-6 align-self-center">
+            <div class="col-lg-6 align-self-center home-banner-content-column">
             <div class="caption header-text home-mobile-intro">
                 <h6>Welcome to MeoXStore</h6>
                 <h2>BEST GAMING SITE EVER!</h2>
@@ -177,11 +196,56 @@
                 <p class="store-closed-warning" role="status">{{ __('store.store_closed_warning') }}</p>
             @endunless
             </div>
-            <div class="col-lg-4 offset-lg-2">
-            <div class="right-image">
-                <img src="{{ asset('images/banner-image.jpg') }}" alt="">
-                <span class="price">$22</span>
-                <span class="offer">-40%</span>
+            <div class="col-lg-4 offset-lg-2 home-banner-visual-column">
+            <div class="right-image home-banner-carousel" data-home-banner-carousel role="region" aria-roledescription="carousel" aria-label="{{ __('store.home_banner_carousel') }}">
+                @foreach ($homeBanners as $banner)
+                    @php
+                        $desktopImageUrl = str_starts_with($banner['desktop_image'], 'asset:')
+                            ? asset(substr($banner['desktop_image'], 6))
+                            : \Illuminate\Support\Facades\Storage::disk('public')->url($banner['desktop_image']);
+                        $mobileImageUrl = filled($banner['mobile_image'] ?? null)
+                            ? (\Illuminate\Support\Str::startsWith($banner['mobile_image'], 'asset:')
+                                ? asset(substr($banner['mobile_image'], 6))
+                                : \Illuminate\Support\Facades\Storage::disk('public')->url($banner['mobile_image']))
+                            : null;
+                    @endphp
+                    <div
+                        class="home-banner-slide {{ $loop->first ? 'is-active' : '' }}"
+                        data-home-banner-slide
+                        role="group"
+                        aria-roledescription="slide"
+                        aria-hidden="{{ $loop->first ? 'false' : 'true' }}"
+                        aria-label="{{ $loop->iteration }} of {{ count($homeBanners) }}"
+                    >
+                        <picture>
+                            @if ($mobileImageUrl)
+                                <source media="(max-width: 767.98px)" srcset="{{ $mobileImageUrl }}">
+                            @endif
+                            <img src="{{ $desktopImageUrl }}" alt="{{ $banner['alt'] }}" @if (! $loop->first) loading="lazy" @endif>
+                        </picture>
+                    </div>
+                @endforeach
+                @if (count($homeBanners) > 1)
+                    <div class="home-banner-controls">
+                        <button class="home-banner-arrow" type="button" data-home-banner-previous aria-label="{{ __('store.home_banner_previous') }}">
+                            <i class="fa fa-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <div class="home-banner-indicators">
+                            @foreach ($homeBanners as $banner)
+                                <button
+                                    class="home-banner-indicator"
+                                    type="button"
+                                    data-home-banner-indicator="{{ $loop->index }}"
+                                    aria-label="{{ __('store.home_banner_go_to', ['number' => $loop->iteration]) }}"
+                                    aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
+                                ></button>
+                            @endforeach
+                        </div>
+                        <button class="home-banner-arrow" type="button" data-home-banner-next aria-label="{{ __('store.home_banner_next') }}">
+                            <i class="fa fa-chevron-right" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                @endif
             </div>
             </div>
         </div>

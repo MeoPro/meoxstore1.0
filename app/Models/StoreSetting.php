@@ -24,6 +24,7 @@ class StoreSetting extends Model
         'telegram_account_defaults',
         'telegram_account_rates',
         'telegram_account_categories',
+        'home_banners',
     ];
 
     protected function casts(): array
@@ -33,6 +34,7 @@ class StoreSetting extends Model
             'telegram_account_defaults' => 'array',
             'telegram_account_rates' => 'array',
             'telegram_account_categories' => 'array',
+            'home_banners' => 'array',
         ];
     }
 
@@ -67,5 +69,18 @@ class StoreSetting extends Model
             self::DEFAULT_TELEGRAM_ACCOUNT_CATEGORIES,
             $this->telegram_account_categories ?? [],
         );
+    }
+
+    /**
+     * @return array<int, array{id: string, desktop_image: string, mobile_image: ?string, alt: string}>
+     */
+    public function homeBanners(): array
+    {
+        return $this->home_banners ?? [[
+            'id' => 'legacy-assassin-creed',
+            'desktop_image' => 'asset:images/banner-image.jpg',
+            'mobile_image' => null,
+            'alt' => 'Assassin Creed artwork',
+        ]];
     }
 }

@@ -18,6 +18,7 @@ class HomeController extends Controller
 {
     public function __invoke(): View
     {
+        $storeSetting = StoreSetting::current();
         $completedOrderItems = fn (Builder $query) => $query->whereHas(
             'order',
             fn (Builder $orders) => $orders->where('status', 'completed'),
@@ -137,7 +138,8 @@ class HomeController extends Controller
             'activeOrderQueueCount' => Order::query()
                 ->whereIn('status', ['payment_submitted', 'payment_confirmed'])
                 ->count(),
-            'storeSetting' => StoreSetting::current(),
+            'storeSetting' => $storeSetting,
+            'homeBanners' => $storeSetting->homeBanners(),
         ]);
     }
 
