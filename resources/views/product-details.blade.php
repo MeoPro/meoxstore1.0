@@ -79,9 +79,16 @@
     .product-detail-description-copy:not(.is-expanded)::after { background: linear-gradient(transparent, #f7f8fb); bottom: 0; content: ""; height: 2em; left: 0; pointer-events: none; position: absolute; right: 0; }
     .product-detail-description-copy.is-expanded { max-height: none; }
     .product-detail-description-toggle { background: none; border: 0; color: #0071f8; cursor: pointer; font-weight: 600; margin-top: 8px; padding: 0; }
-    .product-detail-currency { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
-    .single-product .product-purchase-form .product-detail-currency button { align-items: center; background: #fff; border: 1px solid #ee626b; border-radius: 8px; color: #a61b29; display: inline-flex; flex: 0 0 auto; font-size: 13px; font-weight: 600; height: 36px; justify-content: center; line-height: 1.2; min-width: 48px; padding: 0 9px; text-transform: none; white-space: nowrap; }
-    .single-product .product-purchase-form .product-detail-currency button[aria-pressed="true"] { background: #fff0f1; border-color: #ee626b; color: #a61b29; }
+    .product-detail-currency { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+    .product-currency-switch { background: #fff0f1; border: 1px solid #f4c7cb; border-radius: 999px; display: inline-flex; gap: 0; padding: 3px; position: relative; }
+    .product-currency-indicator { background: #ee626b; border-radius: 999px; bottom: 3px; left: 0; pointer-events: none; position: absolute; top: 3px; transform: translateX(0); width: 0; z-index: 0; }
+    .product-currency-switch.is-animated .product-currency-indicator { transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+    .single-product .product-purchase-form .product-currency-switch button { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 999px; color: #a61b29; cursor: pointer; display: inline-flex; flex: 0 0 auto; font-size: 13px; font-weight: 700; height: 36px; justify-content: center; line-height: 1.2; min-width: 56px; padding: 0 12px; position: relative; text-transform: none; white-space: nowrap; z-index: 1; }
+    .single-product .product-purchase-form .product-currency-switch button[aria-pressed="true"] { color: #fff; }
+    .single-product .product-purchase-form .product-currency-switch button:focus-visible { outline: 2px solid #a61b29; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .product-currency-switch.is-animated .product-currency-indicator { transition: none; }
+    }
     .product-detail-description-card { background: #f7f8fb; border-radius: 20px; margin-top: 28px; padding: 28px; }
     .product-detail-description-card h5 { margin-bottom: 6px; }
     .product-detail-description-card .product-detail-description { margin-top: 0; }
@@ -104,10 +111,11 @@
     .single-product .product-detail-buy .product-detail-buy-now { box-shadow: 0 8px 18px rgba(238, 98, 107, .2); font-size: 16px; min-width: 0; padding: 10px 16px; width: 100%; }
     .product-detail-buy button:hover { background: #0071f8; }
     .product-detail-buy button:disabled { cursor: not-allowed; opacity: .55; }
-    .purchase-sheet { border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 40px rgba(15, 23, 42, .2); color: #182230; inset: auto 0 0; margin: 0; max-height: min(90dvh, 760px); max-width: none; overflow-y: auto; padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); position: fixed; width: 100%; }
+    .purchase-sheet { border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 40px rgba(15, 23, 42, .2); color: #182230; inset: auto 0 0; margin: 0; max-height: min(90dvh, 760px); max-width: none; overflow-y: auto; padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); position: fixed; transition: transform .18s ease-out; transform: translateY(var(--purchase-sheet-drag-offset, 0px)); width: 100%; }
+    .purchase-sheet.is-dragging { transition: none; }
     .purchase-sheet::backdrop { background: rgba(15, 23, 42, .52); }
-    .purchase-sheet-handle { background: #d0d5dd; border-radius: 99px; height: 6px; margin: 0 auto 20px; width: 72px; }
-    .purchase-sheet-close { align-items: center; background: #f2f4f7; border: 0; border-radius: 50%; color: #344054; display: inline-flex; height: 36px; justify-content: center; position: absolute; right: 16px; top: 16px; width: 36px; }
+    .purchase-sheet-handle { background: #d0d5dd; border-radius: 99px; height: 6px; margin: 0 auto 20px; touch-action: none; width: 72px; }
+    .purchase-sheet-close { align-items: center; background: #f2f4f7; border: 0; border-radius: 50%; color: #344054; display: inline-flex; height: 36px; justify-content: center; position: absolute; right: 16px; top: 16px; width: 36px; z-index: 1; }
     .purchase-sheet-product { align-items: center; background: #f7f8fb; border-radius: 12px; display: flex; gap: 14px; margin-bottom: 20px; padding: 14px; }
     .purchase-sheet-product img, .purchase-sheet-image-placeholder { background: #fff; border: 1px solid #e6eaf2; border-radius: 10px; flex: 0 0 84px; height: 84px; object-fit: contain; width: 84px; }
     .purchase-sheet-image-placeholder { align-items: center; color: #7c8999; display: flex; font-size: 28px; justify-content: center; }
@@ -256,7 +264,7 @@
       .product-detail-page .storefront-whatsapp-float { bottom: calc(112px + env(safe-area-inset-bottom)); }
     }
     @media (min-width: 768px) {
-      .purchase-sheet { border-radius: 20px; inset: 50% auto auto 50%; max-height: 90vh; padding: 24px; transform: translate(-50%, -50%); width: min(600px, calc(100vw - 32px)); }
+      .purchase-sheet { border-radius: 20px; inset: 50% auto auto 50%; max-height: 90vh; padding: 24px; transform: translate(-50%, calc(-50% + var(--purchase-sheet-drag-offset, 0px))); width: min(600px, calc(100vw - 32px)); }
     }
   </style>
 </head>
@@ -360,9 +368,12 @@
 
                   <div class="product-detail-currency" data-product-currency-toggle role="group" aria-label="Pilih mata uang">
                     <span class="text-muted">Mata uang:</span>
-                    <button class="btn btn-sm" type="button" data-product-currency="idr" aria-pressed="{{ $selectedCurrency === 'idr' ? 'true' : 'false' }}">IDR</button>
-                    <button class="btn btn-sm" type="button" data-product-currency="myr" aria-pressed="{{ $selectedCurrency === 'myr' ? 'true' : 'false' }}">RM</button>
-                    <button class="btn btn-sm" type="button" data-product-currency="usd" aria-pressed="{{ $selectedCurrency === 'usd' ? 'true' : 'false' }}">USD</button>
+                    <div class="product-currency-switch" data-product-currency-switch>
+                      <span class="product-currency-indicator" data-product-currency-indicator aria-hidden="true"></span>
+                      <button class="btn btn-sm" type="button" data-product-currency="idr" aria-pressed="{{ $selectedCurrency === 'idr' ? 'true' : 'false' }}">IDR</button>
+                      <button class="btn btn-sm" type="button" data-product-currency="myr" aria-pressed="{{ $selectedCurrency === 'myr' ? 'true' : 'false' }}">RM</button>
+                      <button class="btn btn-sm" type="button" data-product-currency="usd" aria-pressed="{{ $selectedCurrency === 'usd' ? 'true' : 'false' }}">USD</button>
+                    </div>
                   </div>
                   <div class="product-detail-price mt-2" data-product-price aria-live="polite">{{ match ($selectedCurrency) {
                       'myr' => 'RM '.number_format($product->priceInMyr((float) $selectedVariant->price, $currencyRates), 2),
@@ -431,7 +442,7 @@
                 };
               @endphp
               <dialog class="purchase-sheet" id="purchase-sheet" data-purchase-sheet aria-labelledby="purchase-sheet-title">
-                <div class="purchase-sheet-handle" aria-hidden="true"></div>
+                <div class="purchase-sheet-handle" aria-hidden="true" data-purchase-sheet-handle></div>
                 <button class="purchase-sheet-close" type="button" aria-label="{{ __('store.close') }}" data-close-purchase-sheet>
                   <i class="fa fa-times" aria-hidden="true"></i>
                 </button>

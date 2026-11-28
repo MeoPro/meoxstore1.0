@@ -156,17 +156,15 @@
         }
         .admin-context-title { font-size: 14px; font-weight: 600; }
         .admin-topbar-actions { align-items: center; display: flex; gap: 24px; }
-        .admin-store-form {
+        .admin-store-status {
             align-items: center;
             display: flex;
-            gap: 12px;
+            gap: 8px;
             margin: 0;
         }
-        .admin-store-form .form-check { align-items: center; display: flex; gap: 8px; padding-left: 0; }
-        .admin-store-form .form-check-input { float: none; margin: 0; }
-        .admin-store-form .form-check-label { color: var(--ink); font-size: 12px; font-weight: 600; }
-        .admin-store-form.is-online .form-check-label::before,
-        .admin-store-form:not(.is-online) .form-check-label::before {
+        .admin-store-status-label { color: var(--ink); font-size: 12px; font-weight: 600; }
+        .admin-store-status.is-online .admin-store-status-label::before,
+        .admin-store-status:not(.is-online) .admin-store-status-label::before {
             background: #20a36b;
             border-radius: 50%;
             content: '';
@@ -175,7 +173,8 @@
             margin: 0 7px 1px 0;
             width: 7px;
         }
-        .admin-store-form:not(.is-online) .form-check-label::before { background: #d66d4d; }
+        .admin-store-status:not(.is-online) .admin-store-status-label::before { background: #d66d4d; }
+        .admin-store-status-auto { color: var(--muted); font-size: 10px; }
         .admin-account { align-items: center; display: flex; gap: 12px; }
         .admin-account-profile {
             align-items: center;
@@ -299,8 +298,8 @@
             .admin-topbar { align-items: flex-start; gap: 12px; min-height: 0; padding: 12px 16px; }
             .admin-topbar-context { display: none; }
             .admin-topbar-actions { flex: 1; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; }
-            .admin-store-form { flex-wrap: wrap; gap: 8px; }
-            .admin-store-form .form-check-label { font-size: 11px; }
+            .admin-store-status { flex-wrap: wrap; gap: 4px; }
+            .admin-store-status-label { font-size: 11px; }
             .admin-account { gap: 8px; }
             .admin-account-copy { display: none; }
             .admin-content { padding: 22px 16px 36px; }
@@ -613,8 +612,7 @@
             .admin-topbar { align-items: center; gap: 10px; padding: 10px 14px; }
             .admin-topbar-context { display: none; }
             .admin-topbar-actions { flex: 1; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-            .admin-store-form { flex-wrap: wrap; gap: 6px; }
-            .admin-store-form .btn { display: none; }
+            .admin-store-status { flex-wrap: wrap; gap: 4px; }
             .admin-account { gap: 6px; }
             .admin-account-copy { display: none; }
             .admin-content { padding: 22px 15px 28px; }
@@ -667,6 +665,9 @@
                 </a>
                 <a href="{{ route('admin.orders.queue') }}" class="{{ request()->routeIs('admin.orders.queue') ? 'active' : '' }}">
                     <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">In Queue</span>
+                </a>
+                <a href="{{ route('admin.orders.cancelled') }}" class="{{ request()->routeIs('admin.orders.cancelled') ? 'active' : '' }}">
+                    <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">Cancelled</span>
                 </a>
                 <a href="{{ route('admin.reviews.index') }}" class="{{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}">
                     <x-admin-icon name="reviews" class="admin-nav-icon" /><span class="admin-nav-text">Reviews</span>
@@ -733,18 +734,10 @@
                 <span class="admin-context-title">@yield('title', 'Admin workspace')</span>
             </div>
             <div class="admin-topbar-actions">
-                <form class="admin-store-form {{ $adminStoreSetting->is_online ? 'is-online' : '' }}" method="POST" action="{{ route('admin.store-status.update') }}">
-                    @csrf
-                    @method('PATCH')
-                    <input type="hidden" name="is_online" value="0">
-                    <div class="form-check form-switch mb-0">
-                        <input class="form-check-input" id="store-online-toggle" name="is_online" type="checkbox" value="1" role="switch" @checked($adminStoreSetting->is_online)>
-                        <label class="form-check-label small fw-semibold" for="store-online-toggle">
-                            {{ $adminStoreSetting->is_online ? __('store.store_status_online') : __('store.store_status_closed') }}
-                        </label>
-                    </div>
-                    <button class="btn btn-sm btn-outline-secondary" type="submit">{{ __('store.save_store_status') }}</button>
-                </form>
+                <div class="admin-store-status {{ $adminStoreSetting->is_online ? 'is-online' : '' }}" role="status" aria-label="Store status follows administrator activity">
+                    <span class="admin-store-status-label">{{ $adminStoreSetting->is_online ? __('store.store_status_online') : __('store.store_status_closed') }}</span>
+                    <span class="admin-store-status-auto">Automatic</span>
+                </div>
                 <div class="admin-account">
                     <a class="admin-account-profile" href="{{ route('profile.edit') }}">
                         <span class="admin-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>

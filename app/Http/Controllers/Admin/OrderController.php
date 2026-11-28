@@ -19,6 +19,8 @@ use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
+    private const QUEUE_STATUSES = ['pending', 'payment_submitted', 'payment_confirmed'];
+
     private const STATUS_TRANSITIONS = [
         'pending' => ['cancelled'],
         'payment_submitted' => ['payment_confirmed', 'cancelled'],
@@ -33,31 +35,46 @@ class OrderController extends Controller
 
     public function index(): View
     {
-        return $this->orderList(false);
+        return $this->orderList('history');
     }
 
     public function queue(): View
     {
-        return $this->orderList(true);
+        return $this->orderList('queue');
     }
 
-    private function orderList(bool $queuedOnly): View
+    public function cancelled(): View
     {
+        return $this->orderList('cancelled');
+    }
+
+    private function orderList(string $list): View
+    {
+        $statuses = match ($list) {
+            'queue' => self::QUEUE_STATUSES,
+            'cancelled' => ['cancelled'],
+            default => ['completed'],
+        };
+        $title = match ($list) {
+            'queue' => 'In Queue Orders',
+            'cancelled' => 'Cancelled Orders',
+            default => 'Orders',
+        };
+
         $orders = Order::query()
+            ->where('source', 'storefront')
+            ->whereIn('status', $statuses)
             ->with('user:id,name,email')
             ->withCount('items')
-            ->when(! $queuedOnly, fn ($query) => $query->where('status', '!=', 'pending'))
-            ->when(
-                $queuedOnly,
-                fn ($query) => $query->whereIn('status', Order::ADMIN_ACTION_STATUSES),
-            )
             ->latest()
             ->paginate(20);
 
         return view('admin.orders.index', [
             'orders' => $orders,
             'statusTransitions' => self::STATUS_TRANSITIONS,
-            'queuedOnly' => $queuedOnly,
+            'ordersList' => $list,
+            'ordersTitle' => $title,
+            'showBulkActions' => $list === 'queue',
         ]);
     }
 
@@ -114,7 +131,7 @@ class OrderController extends Controller
     ): RedirectResponse {
         $validated = $request->validate([
             'status' => ['required', Rule::in(['payment_confirmed', 'completed', 'cancelled'])],
-            'return_to' => ['sometimes', Rule::in(['index', 'show'])],
+            'return_to' => ['sometimes', Rule::in(['index', 'queue', 'cancelled', 'show'])],
         ]);
 
         DB::transaction(function () use ($order, $validated): void {
@@ -140,9 +157,12 @@ class OrderController extends Controller
 
         $destination = $validated['return_to'] ?? 'show';
 
-        return $destination === 'index'
-            ? redirect()->route('admin.orders.index')->with('success', 'Status pesanan diperbarui.')
-            : redirect()->route('admin.orders.show', $order)->with('success', 'Status pesanan diperbarui.');
+        return match ($destination) {
+            'index' => redirect()->route('admin.orders.index')->with('success', 'Status pesanan diperbarui.'),
+            'queue' => redirect()->route('admin.orders.queue')->with('success', 'Status pesanan diperbarui.'),
+            'cancelled' => redirect()->route('admin.orders.cancelled')->with('success', 'Status pesanan diperbarui.'),
+            default => redirect()->route('admin.orders.show', $order)->with('success', 'Status pesanan diperbarui.'),
+        };
     }
 
     public function bulkUpdateStatus(Request $request): RedirectResponse
@@ -192,7 +212,13 @@ class OrderController extends Controller
             });
         }
 
-        return redirect()->route('admin.orders.index')->with('success', 'Selected order statuses updated.');
+        $destination = match ($validated['status']) {
+            'completed' => 'index',
+            'cancelled' => 'cancelled',
+            default => 'queue',
+        };
+
+        return redirect()->route('admin.orders.'.$destination)->with('success', 'Selected order statuses updated.');
     }
 
     private function applyStatusTransition(Order $order, string $nextStatus): void

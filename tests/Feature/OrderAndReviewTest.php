@@ -157,16 +157,16 @@ it('reserves stock for a customer order and counts sales only after completion',
         ->assertOk()
         ->assertSee(route('admin.orders.payment-proof', $order));
     Mail::fake();
-    $this->get(route('admin.orders.index'))
+    $this->get(route('admin.orders.queue'))
         ->assertSee(__('store.accept_order'))
         ->assertSee('value="payment_confirmed"', false)
         ->assertSee('data-order-url="'.route('admin.orders.show', $order).'"', false);
     $this->patch(route('admin.orders.status', $order), [
         'status' => 'payment_confirmed',
-        'return_to' => 'index',
-    ])->assertRedirect(route('admin.orders.index'));
+        'return_to' => 'queue',
+    ])->assertRedirect(route('admin.orders.queue'));
     expect($order->fresh()->status)->toBe('payment_confirmed');
-    $this->get(route('admin.orders.index'))
+    $this->get(route('admin.orders.queue'))
         ->assertSee('<input type="hidden" name="status" value="completed">', false)
         ->assertSee('action="'.route('admin.orders.status', $order).'"', false)
         ->assertSee('name="return_to" value="index"', false);
@@ -214,7 +214,7 @@ it('stores admin delivery information encrypted and emails it to the buyer when 
     Mail::fake();
 
     $this->actingAs($admin)
-        ->get(route('admin.orders.index'))
+        ->get(route('admin.orders.queue'))
         ->assertSee(__('store.accept_order'));
 
     $this->patch(route('admin.orders.delivery-details', $order), [
@@ -231,8 +231,8 @@ it('stores admin delivery information encrypted and emails it to the buyer when 
 
     $this->patch(route('admin.orders.status', $order), [
         'status' => 'payment_confirmed',
-        'return_to' => 'index',
-    ])->assertRedirect(route('admin.orders.index'));
+        'return_to' => 'queue',
+    ])->assertRedirect(route('admin.orders.queue'));
 
     $this->get(route('admin.orders.show', $order))
         ->assertSee(route('admin.orders.delivery-details', $order), false)
@@ -423,13 +423,13 @@ it('updates selected order statuses together and returns stock when cancelling t
     }
 
     $this->actingAs($admin)
-        ->get(route('admin.orders.index'))
+        ->get(route('admin.orders.queue'))
         ->assertSee(route('admin.orders.bulk-status'), false)
         ->assertSee('name="ids[]"', false);
     $this->post(route('admin.orders.bulk-status'), [
         'ids' => [$pendingOrder->id, $submittedOrder->id],
         'status' => 'cancelled',
-    ])->assertRedirect(route('admin.orders.index'));
+    ])->assertRedirect(route('admin.orders.cancelled'));
 
     expect($pendingOrder->fresh()->status)->toBe('cancelled')
         ->and($submittedOrder->fresh()->status)->toBe('cancelled')

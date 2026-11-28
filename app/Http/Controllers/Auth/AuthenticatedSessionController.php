@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\StoreAvailability;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class AuthenticatedSessionController extends Controller
         return view('login');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, StoreAvailability $storeAvailability): RedirectResponse
     {
         if (Auth::check()) {
             return redirect()->route('home');
@@ -40,6 +41,10 @@ class AuthenticatedSessionController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
+            if ($request->user()?->is_admin) {
+                $storeAvailability->markAdminOnline();
+            }
+
             return redirect()->intended(route('home'));
         }
 
@@ -48,9 +53,16 @@ class AuthenticatedSessionController extends Controller
             ->onlyInput('email');
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, StoreAvailability $storeAvailability): RedirectResponse
     {
+        $user = $request->user();
+        $sessionId = $request->session()->getId();
+
         Auth::guard('web')->logout();
+
+        if ($user?->is_admin) {
+            $storeAvailability->synchronize($sessionId);
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

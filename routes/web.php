@@ -16,7 +16,6 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCurrencyRateController;
 use App\Http\Controllers\Admin\ProductReviewController as AdminProductReviewController;
 use App\Http\Controllers\Admin\SocialLinkController;
-use App\Http\Controllers\Admin\StoreStatusController;
 use App\Http\Controllers\Admin\SystemStatusController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -149,9 +148,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::resource('blog-posts', BlogPostController::class)->except(['show']);
     Route::resource('blog-categories', BlogCategoryController::class)->except(['show']);
     Route::resource('blog-sidebar-blocks', BlogSidebarBlockController::class)->except(['show']);
-    Route::patch('store-status', [StoreStatusController::class, 'update'])->name('store-status.update');
     Route::get('orders', [AdminOrderController::class, 'index'])->name('orders.index');
     Route::get('orders/queue', [AdminOrderController::class, 'queue'])->name('orders.queue');
+    Route::get('orders/cancelled', [AdminOrderController::class, 'cancelled'])->name('orders.cancelled');
     Route::post('orders/bulk-status', [AdminOrderController::class, 'bulkUpdateStatus'])->name('orders.bulk-status');
     Route::get('orders/{order}/messages', [OrderMessageController::class, 'poll'])
         ->middleware('throttle:60,1')

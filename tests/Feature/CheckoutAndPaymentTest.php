@@ -272,9 +272,11 @@ it('opens purchase details before collecting quantity and seller notes on produc
         ->assertSee('position: fixed;', false)
         ->assertSee('flex-wrap: nowrap;', false)
         ->assertSee('text-overflow: ellipsis;', false)
-        ->assertSee('.single-product .product-purchase-form .product-detail-currency button {', false)
-        ->assertSee('min-width: 48px;', false)
+        ->assertSee('.product-currency-switch.is-animated .product-currency-indicator { transition: transform', false)
+        ->assertSee('min-width: 56px;', false)
         ->assertSee('text-transform: none;', false)
+        ->assertSee('data-product-currency-switch', false)
+        ->assertSee('data-product-currency-indicator', false)
         ->assertSee('>IDR</button>', false)
         ->assertSee('>RM</button>', false)
         ->assertSee('>USD</button>', false)
@@ -282,6 +284,9 @@ it('opens purchase details before collecting quantity and seller notes on produc
         ->assertDontSee('purchase-details-panel', false)
         ->assertDontSee(__('store.purchase_details_title'))
         ->assertSee('<dialog class="purchase-sheet" id="purchase-sheet" data-purchase-sheet', false)
+        ->assertSee('data-purchase-sheet-handle', false)
+        ->assertSee('data-close-purchase-sheet', false)
+        ->assertSee('right: 16px; top: 16px;', false)
         ->assertSee('data-open-purchase-sheet', false)
         ->assertSeeInOrder([
             '<div class="product-detail-buy-actions" data-mobile-purchase-bar>',
@@ -742,7 +747,7 @@ it('shows order timestamps in the buyer timezone to both buyer and admin', funct
         ->assertSee('15 Jan 2026, 09:30 +08:00');
 
     $this->actingAs($admin)
-        ->get(route('admin.orders.index'))
+        ->get(route('admin.orders.queue'))
         ->assertSee('Jan 15, 2026 09:30 +08:00')
         ->assertSee('Asia/Kuala_Lumpur');
 

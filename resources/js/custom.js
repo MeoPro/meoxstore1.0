@@ -369,6 +369,8 @@ const purchaseSheet = document.querySelector('[data-purchase-sheet]');
 const purchaseSheetPrice = document.querySelector('[data-purchase-sheet-price]');
 const purchaseSheetStock = document.querySelector('[data-purchase-sheet-stock]');
 const purchaseSheetSubtotal = document.querySelector('[data-purchase-sheet-subtotal]');
+const purchaseSheetHandle = purchaseSheet?.querySelector('[data-purchase-sheet-handle]');
+let purchaseSheetDragStartY = null;
 
 document.querySelectorAll('[data-open-purchase-sheet]').forEach(function(button) {
 	button.addEventListener('click', function() {
@@ -389,6 +391,51 @@ purchaseSheet?.addEventListener('click', function(event) {
 		purchaseSheet.close();
 	}
 });
+
+purchaseSheetHandle?.addEventListener('pointerdown', function(event) {
+	if (event.pointerType !== 'touch' || !purchaseSheet?.open) {
+		return;
+	}
+
+	purchaseSheetDragStartY = event.clientY;
+	purchaseSheet.classList.add('is-dragging');
+	purchaseSheetHandle.setPointerCapture(event.pointerId);
+});
+
+purchaseSheetHandle?.addEventListener('pointermove', function(event) {
+	if (purchaseSheetDragStartY === null || !purchaseSheet) {
+		return;
+	}
+
+	const dragOffset = Math.max(0, event.clientY - purchaseSheetDragStartY);
+	purchaseSheet.style.setProperty('--purchase-sheet-drag-offset', `${dragOffset}px`);
+});
+
+const resetPurchaseSheetDrag = function() {
+	if (!purchaseSheet) {
+		return;
+	}
+
+	purchaseSheetDragStartY = null;
+	purchaseSheet.classList.remove('is-dragging');
+	purchaseSheet.style.setProperty('--purchase-sheet-drag-offset', '0px');
+};
+
+purchaseSheetHandle?.addEventListener('pointerup', function(event) {
+	if (purchaseSheetDragStartY === null || !purchaseSheet) {
+		return;
+	}
+
+	const dragDistance = event.clientY - purchaseSheetDragStartY;
+	if (dragDistance >= 90) {
+		purchaseSheet.close();
+	}
+
+	resetPurchaseSheetDrag();
+});
+
+purchaseSheetHandle?.addEventListener('pointercancel', resetPurchaseSheetDrag);
+purchaseSheet?.addEventListener('close', resetPurchaseSheetDrag);
 
 const productGalleryMain = document.querySelector('[data-product-gallery-main]');
 if (productGalleryMain) {
@@ -456,8 +503,28 @@ document.querySelectorAll('[data-stock-error-label]').forEach(function(quantityI
 
 if (productVariants.length && productPrice && productStock && productCurrencyToggle) {
 	let selectedProductCurrency = selectedStorefrontCurrency;
+	const productCurrencyButtons = Array.from(productCurrencyToggle.querySelectorAll('[data-product-currency]'));
+	const productCurrencySwitch = productCurrencyToggle.querySelector('[data-product-currency-switch]');
+	const productCurrencyIndicator = productCurrencyToggle.querySelector('[data-product-currency-indicator]');
+	const updateProductCurrencyIndicator = function(button) {
+		if (!button || !productCurrencyIndicator) {
+			return;
+		}
+
+		productCurrencyIndicator.style.width = `${button.offsetWidth}px`;
+		productCurrencyIndicator.style.transform = `translateX(${button.offsetLeft}px)`;
+	};
+
 	productCurrencyToggle.querySelectorAll('[data-product-currency]').forEach(function(currencyButton) {
 		currencyButton.setAttribute('aria-pressed', String(currencyButton.dataset.productCurrency === selectedProductCurrency));
+	});
+	updateProductCurrencyIndicator(productCurrencyButtons.find(function(button) {
+		return button.dataset.productCurrency === selectedProductCurrency;
+	}));
+	window.addEventListener('resize', function() {
+		updateProductCurrencyIndicator(productCurrencyButtons.find(function(button) {
+			return button.dataset.productCurrency === selectedProductCurrency;
+		}));
 	});
 	if (orderCurrency) {
 		orderCurrency.value = selectedProductCurrency;
@@ -549,6 +616,8 @@ if (productVariants.length && productPrice && productStock && productCurrencyTog
 		productCurrencyToggle.querySelectorAll('[data-product-currency]').forEach(function(currencyButton) {
 			currencyButton.setAttribute('aria-pressed', String(currencyButton === button));
 		});
+		productCurrencySwitch?.classList.add('is-animated');
+		updateProductCurrencyIndicator(button);
 		updateProductVariant(document.querySelector('[data-product-variant][aria-pressed="true"]'));
 	});
 

@@ -141,8 +141,8 @@
                 <a class="btn btn-link px-0 mt-2 text-decoration-none" href="{{ route('cart.index') }}">← {{ __('store.back_to_cart') }}</a>
             </section>
             <section class="checkout-section">
-            @if ($qrisUnavailableForCurrency)
-                <div class="alert alert-info" role="status">{{ __('store.checkout_idr_qris_warning') }}</div>
+            @if ($qrisUnavailableForCurrency && $totalCurrency !== 'myr')
+                <div class="alert alert-info" role="status" data-qris-warning>{{ __('store.checkout_idr_qris_warning') }}</div>
             @endif
             @if ($total > 0 && $paymentMethods->isEmpty())
                 <h2 class="h5 mb-3">{{ __('store.choose_payment_method') }}</h2>
@@ -171,7 +171,7 @@
                     @if ($total > 0)
                         <h2 class="h5 mb-3">{{ __('store.choose_payment_method') }}</h2>
                         @if ($totalCurrency === 'idr' && $paymentMethods->contains(fn (array $paymentMethod) => $paymentMethod['setting']->type === 'qris'))
-                            <div class="alert alert-danger" role="status">{{ __('store.checkout_malaysia_qris_warning') }}</div>
+                            <div class="alert alert-danger" role="status" data-qris-warning>{{ __('store.checkout_malaysia_qris_warning') }}</div>
                         @endif
                         <div>
                             @foreach ($paymentMethods as $paymentMethod)

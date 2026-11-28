@@ -17,16 +17,21 @@ const localDateTimeFormatter = new Intl.DateTimeFormat(undefined, {
 
 const checkoutForm = document.querySelector('[data-checkout-form]');
 const checkoutSubmitAmount = checkoutForm?.querySelector('[data-checkout-submit-amount]');
+const qrisWarnings = document.querySelectorAll('[data-qris-warning]');
 checkoutForm?.querySelectorAll('input[name="payment_method_id"]').forEach((input) => {
     const updateCheckoutAmounts = () => {
         if (!input.checked) {
             return;
         }
 
+        const isTngPayment = input.dataset.paymentIsTng === 'true';
         document.querySelectorAll('[data-checkout-amount]').forEach((element) => {
-            element.textContent = input.dataset.paymentIsTng === 'true'
+            element.textContent = isTngPayment
                 ? element.dataset.tngDisplay
                 : element.dataset.defaultDisplay;
+        });
+        qrisWarnings.forEach((warning) => {
+            warning.hidden = isTngPayment;
         });
 
         if (input.checked && checkoutSubmitAmount) {

@@ -64,20 +64,8 @@ it('loads WebP conversion for product image uploads', function () {
         ->assertSee('input[type="file"]:not([data-preserve-image-format])', false);
 });
 
-it('lets admins toggle store availability and keeps checkout available while closed', function () {
-    $this->patch(route('admin.store-status.update'), ['is_online' => false])
-        ->assertRedirectToRoute('login');
-
-    $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)
-        ->get(route('admin.products.index'))
-        ->assertSee('role="switch" checked', false);
-
-    $this->patch(route('admin.store-status.update'), ['is_online' => false])
-        ->assertRedirect()
-        ->assertSessionHas('success', __('store.store_status_updated'));
-
-    expect(StoreSetting::current()->is_online)->toBeFalse();
+it('keeps checkout available while the store is closed', function () {
+    StoreSetting::current()->update(['is_online' => false]);
     $this->get(route('home'))
         ->assertSee(__('store.home_system_offline'))
         ->assertSee(__('store.store_closed_warning'));
@@ -99,22 +87,6 @@ it('lets admins toggle store availability and keeps checkout available while clo
     ])->get(route('checkout.show'))
         ->assertSee(__('store.store_closed_warning'))
         ->assertSee('action="'.route('checkout.store').'"', false);
-
-    $this->patch(route('admin.store-status.update'), [])
-        ->assertInvalid(['is_online']);
-    expect(StoreSetting::current()->is_online)->toBeFalse();
-
-    $this->patch(route('admin.store-status.update'), ['is_online' => true])
-        ->assertRedirect();
-    expect(StoreSetting::current()->is_online)->toBeTrue();
-});
-
-it('forbids non-admins from changing store availability', function () {
-    $this->actingAs(User::factory()->create(['is_admin' => false]))
-        ->patch(route('admin.store-status.update'), ['is_online' => false])
-        ->assertForbidden();
-
-    expect(StoreSetting::current()->is_online)->toBeTrue();
 });
 
 it('creates categories with active status and rejects duplicate names', function () {

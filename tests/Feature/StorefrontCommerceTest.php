@@ -283,6 +283,28 @@ it('shows a Malaysia QRIS warning for IDR checkout when QRIS is available', func
         ->assertSee('value="'.$paymentSetting->id.'"', false);
 });
 
+it('does not show QRIS warnings during MYR checkout', function () {
+    $product = Product::factory()->create(['status' => 'active']);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 3, 'maximum_quantity' => 3]);
+    PaymentSetting::query()->create([
+        'type' => 'qris',
+        'currency' => 'idr',
+        'name' => 'QRIS',
+        'is_active' => true,
+    ]);
+
+    $this->post(route('checkout.direct'), [
+        'variant_id' => $variant->id,
+        'quantity' => 1,
+        'currency' => 'myr',
+    ])->assertRedirect(route('checkout.show'));
+
+    $this->get(route('checkout.show'))
+        ->assertDontSee('data-qris-warning', false)
+        ->assertDontSee(__('store.checkout_malaysia_qris_warning'));
+});
+
 it('keeps guest cart items and checks out them together after sign in', function () {
     $firstProduct = Product::factory()->create(['status' => 'active']);
     $firstVariant = $firstProduct->variants()->firstOrFail();

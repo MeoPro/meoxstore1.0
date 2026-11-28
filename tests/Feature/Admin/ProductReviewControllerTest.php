@@ -124,7 +124,7 @@ it('requires admin permissions and validates reply image uploads', function () {
     expect($review->fresh()->admin_reply)->toBeNull();
 });
 
-it('shows only submitted-payment and paid orders in the in-queue list', function () {
+it('shows pending and paid-in-process buyer orders in the in-queue list', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $pendingOrder = Order::query()->create(['status' => 'pending', 'total' => '1000.00']);
     $submittedOrder = Order::query()->create(['status' => 'payment_submitted', 'total' => '2000.00']);
@@ -135,9 +135,45 @@ it('shows only submitted-payment and paid orders in the in-queue list', function
     $this->actingAs($admin)
         ->get(route('admin.orders.queue'))
         ->assertSee('In Queue Orders')
+        ->assertSee('#'.$pendingOrder->id)
         ->assertSee('#'.$submittedOrder->id)
         ->assertSee('#'.$confirmedOrder->id)
-        ->assertViewHas('orders', fn ($orders): bool => $orders->count() === 2
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $completedOrder).'"', false)
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $cancelledOrder).'"', false)
+        ->assertViewHas('orders', fn ($orders): bool => $orders->count() === 3
             && $orders->contains(fn ($order): bool => $order->is($confirmedOrder))
-            && $orders->contains(fn ($order): bool => $order->is($submittedOrder)));
+            && $orders->contains(fn ($order): bool => $order->is($submittedOrder))
+            && $orders->contains(fn ($order): bool => $order->is($pendingOrder)));
+});
+
+it('separates completed, active, and cancelled storefront orders from cashier sales', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $pendingOrder = Order::query()->create(['status' => 'pending', 'total' => '1000.00']);
+    $completedOrder = Order::query()->create(['status' => 'completed', 'total' => '2000.00']);
+    $cancelledOrder = Order::query()->create(['status' => 'cancelled', 'total' => '3000.00']);
+    $cashierOrder = Order::query()->create([
+        'status' => 'completed',
+        'source' => 'cashier',
+        'total' => '4000.00',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.orders.index'))
+        ->assertSee('Orders')
+        ->assertSee('data-order-url="'.route('admin.orders.show', $completedOrder).'"', false)
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $pendingOrder).'"', false)
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $cancelledOrder).'"', false)
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $cashierOrder).'"', false)
+        ->assertDontSee(route('admin.orders.bulk-status'), false);
+
+    $this->get(route('admin.orders.queue'))
+        ->assertSee('data-order-url="'.route('admin.orders.show', $pendingOrder).'"', false)
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $completedOrder).'"', false)
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $cashierOrder).'"', false);
+
+    $this->get(route('admin.orders.cancelled'))
+        ->assertSee('Cancelled Orders')
+        ->assertSee('data-order-url="'.route('admin.orders.show', $cancelledOrder).'"', false)
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $completedOrder).'"', false)
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $cashierOrder).'"', false);
 });
