@@ -413,49 +413,15 @@
                     </div>
                     <span class="product-detail-sold">{{ __('store.sold_count', ['count' => number_format($soldCount)]) }}</span>
                   </div>
-                  <div class="product-detail-controls">
-                    <div @class(['product-detail-variants', 'd-none' => ! $showVariantSelector]) role="group" aria-label="{{ __('store.choose_variant') }}">
-                      <label class="form-label mb-0">{{ __('store.choose_variant') }}</label>
-                      @foreach ($product->variants as $variant)
-                        @php
-                          $idrPriceInIdr = $product->priceInIdr((float) $variant->price, $currencyRates);
-                          $idrPrice = 'Rp '.rtrim(rtrim(number_format($idrPriceInIdr, 2, '.', ','), '0'), '.');
-                          $myrPriceValue = $product->priceInMyr((float) $variant->price, $currencyRates);
-                          $usdPriceValue = $product->priceInUsd((float) $variant->price, $currencyRates);
-                          $myrPrice = 'RM '.number_format($myrPriceValue, 2);
-                          $usdPrice = '$'.number_format($usdPriceValue, 2);
-                        @endphp
-                        <button
-                          class="product-detail-variant"
-                          type="button"
-                          data-product-variant
-                          value="{{ $variant->id }}"
-                          data-idr="{{ $idrPrice }}"
-                          data-myr="{{ $myrPrice }}"
-                          data-usd="{{ $usdPrice }}"
-                          data-idr-value="{{ $idrPriceInIdr }}"
-                          data-myr-value="{{ $myrPriceValue }}"
-                          data-usd-value="{{ $usdPriceValue }}"
-                          data-stock="{{ $variant->stock }}"
-                          data-minimum="{{ $variant->minimum_quantity }}"
-                          data-maximum="{{ min($variant->maximum_quantity, $variant->stock) }}"
-                          aria-pressed="{{ $variant->id === $selectedVariant->id ? 'true' : 'false' }}"
-                          aria-disabled="{{ $variant->stock < 1 ? 'true' : 'false' }}"
-                          @disabled($variant->stock < 1)
-                        >
-                          <span class="product-detail-variant-name">{{ $variant->name }}</span>
-                          <span class="product-detail-variant-stock">{{ $variant->stock > 0 ? __('store.stock_count', ['count' => number_format($variant->stock)]) : __('store.stock_empty') }}</span>
-                          @if ($product->bobuxType() === 'login')
-                            <span class="product-detail-variant-bobux">{{ __('store.bobux_amount', ['count' => number_format((float) $variant->bobux_amount)]) }}</span>
-                          @endif
-                        </button>
-                      @endforeach
-                    </div>
-                  </div>
                 </div>
             </div>
           </div>
-              @php
+        </div>
+        <form class="product-purchase-form col-12 col-md-5" method="POST" action="{{ route('cart.items.store') }}" data-cart-add data-added-label="{{ __('store.added_to_cart') }}" data-adding-label="{{ __('store.adding_to_cart') }}" data-request-error-label="{{ __('store.cart_add_failed') }}">
+          @csrf
+          <input type="hidden" name="variant_id" value="{{ $selectedVariant->id }}" data-order-variant-id>
+          <input type="hidden" name="currency" value="{{ $selectedCurrency }}" data-order-currency>
+          @php
                 $selectedUnitPrice = $currencyRates->convertIdrTo(
                     $product->priceInIdr((float) $selectedVariant->price, $currencyRates),
                     $selectedCurrency,
@@ -466,11 +432,12 @@
                     default => 'Rp',
                 };
               @endphp
-              <dialog class="purchase-sheet" id="purchase-sheet" data-purchase-sheet aria-labelledby="purchase-sheet-title">
+          <dialog class="purchase-sheet purchase-details-panel product-purchase-card" id="purchase-sheet" data-purchase-sheet aria-label="{{ $product->localizedName() }}">
                 <div class="purchase-sheet-handle" aria-hidden="true" data-purchase-sheet-handle></div>
                 <button class="purchase-sheet-close" type="button" aria-label="{{ __('store.close') }}" data-close-purchase-sheet>
                   <i class="fa fa-times" aria-hidden="true"></i>
                 </button>
+                <h2 class="purchase-sheet-desktop-title">{{ __('store.purchase_details_title') }}</h2>
                 <div class="purchase-sheet-product">
                   @if ($product->image)
                     <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}" alt="">
@@ -478,13 +445,53 @@
                     <span class="purchase-sheet-image-placeholder" aria-hidden="true"><i class="fa fa-gamepad"></i></span>
                   @endif
                   <div class="purchase-sheet-product-copy">
-                    <h2 id="purchase-sheet-title">{{ $product->localizedName() }}</h2>
+                    <h2>{{ $product->localizedName() }}</h2>
                     <strong class="purchase-sheet-product-price" data-purchase-sheet-price>{{ match ($selectedCurrency) {
                         'myr' => 'RM '.number_format($product->priceInMyr((float) $selectedVariant->price, $currencyRates), 2),
                         'usd' => '$'.number_format($product->priceInUsd((float) $selectedVariant->price, $currencyRates), 2),
                         default => $selectedIdrPrice,
                     } }}</strong>
                     <span class="purchase-sheet-product-stock" data-purchase-sheet-stock>{{ $selectedVariant->stock > 0 ? __('store.stock_count', ['count' => number_format($selectedVariant->stock)]) : __('store.stock_empty') }}</span>
+                  </div>
+                </div>
+
+                <div class="product-detail-controls">
+                  <div @class(['product-detail-variants', 'd-none' => ! $showVariantSelector]) role="group" aria-label="{{ __('store.choose_variant') }}">
+                    <label class="form-label mb-0">{{ __('store.choose_variant') }}</label>
+                    @foreach ($product->variants as $variant)
+                      @php
+                        $idrPriceInIdr = $product->priceInIdr((float) $variant->price, $currencyRates);
+                        $idrPrice = 'Rp '.rtrim(rtrim(number_format($idrPriceInIdr, 2, '.', ','), '0'), '.');
+                        $myrPriceValue = $product->priceInMyr((float) $variant->price, $currencyRates);
+                        $usdPriceValue = $product->priceInUsd((float) $variant->price, $currencyRates);
+                        $myrPrice = 'RM '.number_format($myrPriceValue, 2);
+                        $usdPrice = '$'.number_format($usdPriceValue, 2);
+                      @endphp
+                      <button
+                        class="product-detail-variant"
+                        type="button"
+                        data-product-variant
+                        value="{{ $variant->id }}"
+                        data-idr="{{ $idrPrice }}"
+                        data-myr="{{ $myrPrice }}"
+                        data-usd="{{ $usdPrice }}"
+                        data-idr-value="{{ $idrPriceInIdr }}"
+                        data-myr-value="{{ $myrPriceValue }}"
+                        data-usd-value="{{ $usdPriceValue }}"
+                        data-stock="{{ $variant->stock }}"
+                        data-minimum="{{ $variant->minimum_quantity }}"
+                        data-maximum="{{ min($variant->maximum_quantity, $variant->stock) }}"
+                        aria-pressed="{{ $variant->id === $selectedVariant->id ? 'true' : 'false' }}"
+                        aria-disabled="{{ $variant->stock < 1 ? 'true' : 'false' }}"
+                        @disabled($variant->stock < 1)
+                      >
+                        <span class="product-detail-variant-name">{{ $variant->name }}</span>
+                        <span class="product-detail-variant-stock">{{ $variant->stock > 0 ? __('store.stock_count', ['count' => number_format($variant->stock)]) : __('store.stock_empty') }}</span>
+                        @if ($product->bobuxType() === 'login')
+                          <span class="product-detail-variant-bobux">{{ __('store.bobux_amount', ['count' => number_format((float) $variant->bobux_amount)]) }}</span>
+                        @endif
+                      </button>
+                    @endforeach
                   </div>
                 </div>
 
@@ -534,28 +541,29 @@
                   </div>
                 </div>
 
+                @if ($robuxTransactionsDisabled)
+                  <p class="text-danger small mb-2" role="status">{{ __('store.robux_transactions_disabled') }}</p>
+                @endif
+
                 <div class="purchase-sheet-actions">
-                  <button class="purchase-sheet-add-cart" type="submit" aria-label="{{ __('store.add_product_to_cart', ['product' => $product->localizedName()]) }}" data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>
+                  <button class="purchase-sheet-add-cart" type="submit" aria-label="{{ __('store.add_product_to_cart', ['product' => $product->localizedName()]) }}" title="{{ __('store.add_to_cart') }}" data-purchase-sheet-action="cart" data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>
                     <i class="fa fa-shopping-cart" aria-hidden="true"></i>
-                    {{ __('store.add_to_cart') }}
+                    <span class="visually-hidden">{{ __('store.add_to_cart') }}</span>
                   </button>
-                  <button class="purchase-sheet-buy-now" type="submit" formaction="{{ route('checkout.direct') }}" data-checkout-submit data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>{{ __('store.buy_now') }}</button>
+                  <button class="purchase-sheet-buy-now" type="submit" formaction="{{ route('checkout.direct') }}" data-checkout-submit data-purchase-sheet-action="buy" data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>{{ __('store.buy_now') }}</button>
                 </div>
               </dialog>
 
-              @if ($robuxTransactionsDisabled)
-                <p class="text-danger small mb-2" role="status">{{ __('store.robux_transactions_disabled') }}</p>
-              @endif
               <div class="product-detail-buy">
                 <div class="product-detail-buy-actions" data-mobile-purchase-bar>
-                  <button class="product-detail-add-cart" type="button" aria-label="{{ __('store.add_product_to_cart', ['product' => $product->localizedName()]) }}" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>
+                  <button class="product-detail-add-cart" type="button" aria-label="{{ __('store.add_product_to_cart', ['product' => $product->localizedName()]) }}" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-purchase-action="cart" data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>
                     <i class="fa fa-shopping-cart" aria-hidden="true"></i>
                   </button>
-                  <button class="product-detail-buy-now" type="button" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>{{ __('store.buy_now') }}</button>
+                  <button class="product-detail-buy-now" type="button" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-purchase-action="buy" data-order-submit @disabled($selectedVariant->stock < 1 || $robuxTransactionsDisabled)>{{ __('store.buy_now') }}</button>
                 </div>
               </div>
         </form>
-        <div class="col-lg-7">
+        <div class="col-12 col-md-7">
           <section class="product-detail-description-card" aria-labelledby="product-description-heading">
             <h5 id="product-description-heading">{{ __('store.description') }}</h5>
             <div
