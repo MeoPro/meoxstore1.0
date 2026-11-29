@@ -13,13 +13,6 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Keep the application directory name out of public URLs.
-    RewriteCond %{REQUEST_URI} ^/meoxstore_public/?$
-    RewriteRule ^ / [R=301,L]
-
-    RewriteCond %{REQUEST_URI} ^/meoxstore_public/(.*)$
-    RewriteRule ^ /%1 [R=301,L]
-
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
