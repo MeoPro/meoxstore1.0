@@ -322,13 +322,15 @@ it('keeps guest cart items and checks out them together after sign in', function
     $this->get(route('cart.index'))
         ->assertSee(__('store.select_all_products'))
         ->assertSee(__('store.total'))
+        ->assertSee('class="cart-summary"', false)
         ->assertSee('class="cart-action-bar"', false)
         ->assertSee('data-viewport-action-bar', false)
         ->assertSee('form="cart-checkout-form"', false)
         ->assertSee('data-cart-select-all', false)
         ->assertSee('class="cart-item-details"', false)
         ->assertSee('<summary>'.__('store.purchase_details').'</summary>', false)
-        ->assertSee('data-selected-total', false);
+        ->assertSee('data-selected-total', false)
+        ->assertSee('data-selected-total-copy', false);
     $paymentSetting = PaymentSetting::query()->create([
         'type' => 'bank_transfer',
         'name' => 'BCA',

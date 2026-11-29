@@ -14,7 +14,7 @@
         'resources/js/app.js',
     ])
     <style>
-        .cart-layout { margin: 0 auto; max-width: 900px; }
+        .cart-layout { align-items: start; display: grid; gap: 36px; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
         .cart-items { min-width: 0; }
         .cart-toolbar { align-items: center; border-bottom: 1px solid #e3e7ec; display: flex; gap: 18px; justify-content: space-between; padding: 14px 0; }
         .cart-toolbar-actions { align-items: center; display: flex; gap: 16px; }
@@ -42,9 +42,16 @@
         .cart-item-details form { background: #f8f9fb; border: 1px solid #e3e7ec; border-radius: 12px; margin-top: 10px; padding: 14px; position: absolute; right: 0; top: 100%; width: min(380px, 80vw); z-index: 3; }
         .cart-item-details .form-control { background: #fff; }
         .cart-seller-note { color: #697586; font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+        .cart-summary { background: #fff; border: 1px solid #dce3ec; border-radius: 5px; padding: 22px; position: sticky; top: 20px; }
+        .cart-summary-title { font-size: 16px; font-weight: 650; margin: 0 0 22px; }
+        .cart-summary-total { border-bottom: 1px solid #e3e7ec; display: flex; font-size: 14px; justify-content: space-between; padding-bottom: 18px; }
+        .cart-summary-bill { display: flex; font-size: 17px; font-weight: 700; justify-content: space-between; padding: 18px 0; }
+        .cart-summary .btn-checkout { background: #009b69; border: 0; border-radius: 5px; color: #fff; font-weight: 650; min-height: 48px; }
+        .cart-summary .btn-checkout:hover:not(:disabled) { background: #00845a; color: #fff; }
+        .cart-summary .btn-checkout:disabled { cursor: not-allowed; opacity: .55; }
+        .cart-continue-shopping { display: none; }
         .cart-items-warning { margin: 12px 0 0; }
-        .cart-continue-shopping { display: inline-block; margin-top: 20px; }
-        .cart-action-bar { background: rgba(255, 255, 255, .98); border-top: 1px solid #e6eaef; bottom: var(--keyboard-inset, 0px); box-shadow: 0 -5px 20px rgba(24, 34, 48, .08); left: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); position: fixed; right: 0; z-index: 1030; }
+        .cart-action-bar { background: rgba(255, 255, 255, .98); border-top: 1px solid #e6eaef; bottom: var(--keyboard-inset, 0px); box-shadow: 0 -5px 20px rgba(24, 34, 48, .08); display: none; left: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); position: fixed; right: 0; z-index: 1030; }
         .cart-action-inner { align-items: center; display: flex; gap: 20px; justify-content: space-between; margin: 0 auto; max-width: 1120px; padding: 0 20px; }
         .cart-action-total { display: grid; gap: 2px; min-width: 0; }
         .cart-action-total-label { color: #697586; font-size: 12px; }
@@ -53,10 +60,17 @@
         .cart-action-bar .btn-checkout:hover:not(:disabled) { background: #00845a; color: #fff; }
         .cart-action-bar .btn-checkout:disabled { background: #aab3c0; color: #fff; cursor: not-allowed; opacity: 1; }
         .cart-action-bar .btn-checkout:focus-visible { box-shadow: 0 0 0 3px rgba(0, 155, 105, .25); outline: 0; }
-        body.has-cart-action-bar { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
-        @media (max-width: 767.98px) { .page-heading.header-text { padding: 120px 0 18px; } .page-heading.header-text h3 { font-size: 22px; } }
+        @media (max-width: 900px) { .cart-layout { grid-template-columns: 1fr; } .cart-summary { position: static; } }
+        @media (max-width: 767.98px) {
+            .page-heading.header-text { padding: 120px 0 18px; }
+            .page-heading.header-text h3 { font-size: 22px; }
+            .cart-summary { display: none; }
+            .cart-continue-shopping { display: inline-block; margin-top: 20px; }
+            .cart-action-bar { display: block; }
+            body.has-cart-action-bar { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+        }
         @media (max-width: 650px) {
             .cart-item { align-items: start; gap: 10px; }
             .cart-item-main img { height: 70px; width: 70px; }
@@ -209,6 +223,24 @@
                                 </article>
                             @endforeach
                         </div>
+                        <aside class="cart-summary">
+                            <h2 class="cart-summary-title">{{ __('store.cart_summary') }}</h2>
+                            <div class="cart-summary-total">
+                                <span>{{ __('store.cart_total') }} (<span data-selected-item-label>{{ $selectedProductCount }}</span>)</span>
+                                <strong><span data-selected-total>{{ $currencySymbol }} {{ number_format((float) $selectedTotal, $currency === 'idr' ? 0 : 2, ',', '.') }}</span></strong>
+                            </div>
+                            <div class="cart-summary-bill">
+                                <span>{{ __('store.total') }}</span>
+                                <strong><span data-selected-total-copy>{{ $currencySymbol }} {{ number_format((float) $selectedTotal, $currency === 'idr' ? 0 : 2, ',', '.') }}</span></strong>
+                            </div>
+                            @if ($hasUnavailableItems)
+                                <p class="text-danger small">{{ __('store.cart_item_unavailable') }}</p>
+                            @endif
+                            <button class="btn btn-checkout w-100" type="submit" form="cart-checkout-form" data-checkout-button @disabled($selectedProductCount === 0)>
+                                {{ __('store.buy_selected') }} (<span data-selected-item-label>{{ $selectedProductCount }}</span>)
+                            </button>
+                            <a class="d-block text-center mt-3" href="{{ route('shop') }}">{{ __('store.continue_shopping') }}</a>
+                        </aside>
                     </div>
                     <a class="cart-continue-shopping" href="{{ route('shop') }}">{{ __('store.continue_shopping') }}</a>
                 @endif
@@ -238,7 +270,7 @@
             const countNodes = document.querySelectorAll('[data-selected-item-label]');
             const countDisplay = document.querySelector('[data-selected-count]');
             const deleteButton = document.querySelector('[data-delete-selected]');
-            const checkoutButton = document.querySelector('[data-checkout-button]');
+            const checkoutButtons = document.querySelectorAll('[data-checkout-button]');
             const totalNodes = document.querySelectorAll('[data-selected-total], [data-selected-total-copy]');
             const currency = @js($currency);
             const currencySymbol = @js($currencySymbol);
@@ -270,9 +302,7 @@
                 if (deleteButton) {
                     deleteButton.disabled = selected.length === 0;
                 }
-                if (checkoutButton) {
-                    checkoutButton.disabled = selected.length === 0;
-                }
+                checkoutButtons.forEach((button) => { button.disabled = selected.length === 0; });
             };
 
             checkboxes.forEach((checkbox) => checkbox.addEventListener('change', updateSelection));
