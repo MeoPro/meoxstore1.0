@@ -38,6 +38,9 @@
     .product-detail-gallery button { background: #fff; border: 2px solid transparent; border-radius: 10px; cursor: pointer; overflow: hidden; padding: 0; }
     .product-detail-gallery button[aria-pressed="true"] { border-color: #0071f8; }
     .product-detail-gallery img { aspect-ratio: 1; display: block; object-fit: cover; width: 100%; }
+    .product-detail-mobile-benefits,
+    .product-mobile-topbar,
+    .product-detail-discount { display: none; }
     .product-detail-title { font-size: clamp(26px, 4vw, 38px); line-height: 1.25; margin: 12px 0; overflow-wrap: anywhere; }
     .product-detail-highlights { margin: 0 0 24px; }
     .product-detail-rating { align-items: center; color: #344054; display: flex; flex: 0 0 auto; font-size: 14px; gap: 6px; }
@@ -559,6 +562,7 @@
         transition: transform .18s ease, background-color .18s ease;
         width: 20px;
       }
+      .product-mobile-menu-icon { left: 50%; top: 50%; transform: translate(-50%, -50%); }
       .product-mobile-menu-icon::before { top: -6px; }
       .product-mobile-menu-icon::after { top: 6px; }
       .product-mobile-menu-trigger.active .product-mobile-menu-icon { background: transparent; }
@@ -571,6 +575,13 @@
       }
       .product-detail-page .single-product > .container {
         padding: 0 24px 112px;
+      }
+      .product-detail-page .product-detail-panel {
+        background: #fff;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 0;
       }
       .product-detail-page .product-detail-breadcrumb {
         color: #5b6472;
@@ -600,6 +611,7 @@
           "currency currency currency"
           "price price price";
         grid-template-columns: max-content minmax(0, 1fr) max-content;
+        order: 3;
         row-gap: 8px;
       }
       .product-detail-page .product-detail-image {
@@ -652,11 +664,11 @@
       }
       .product-detail-page .product-detail-sold { grid-area: sold; order: 5; }
       .product-detail-page .product-detail-stock {
-        color: #15803d;
         font-weight: 700;
         grid-area: stock;
         order: 6;
       }
+      .product-detail-page .product-detail-stock:not(.is-unavailable) { color: #15803d; }
       .product-detail-page .product-detail-sold::before,
       .product-detail-page .product-detail-stock::before {
         background: #9ca3af;
@@ -778,7 +790,7 @@
         margin: 0 0 8px;
       }
       .product-detail-page .product-detail-description-copy:not(.is-expanded)::after {
-        background: linear-gradient(transparent, #fff);
+        display: none;
       }
       .single-product .product-detail-description {
         color: #374151;
@@ -853,6 +865,15 @@
         border-color: var(--accent);
       }
       .product-detail-page .product-reviews { margin-top: 32px; }
+    }
+    @media (max-width: 359.98px) {
+      .product-detail-page .product-detail-panel > .row > .col-md-7 { column-gap: 4px; }
+      .product-detail-page .product-detail-rating,
+      .product-detail-page .product-detail-review-count,
+      .product-detail-page .product-detail-sold,
+      .product-detail-page .product-detail-stock { font-size: 11px; }
+      .product-detail-page .product-detail-sold::before,
+      .product-detail-page .product-detail-stock::before { margin-right: 4px; }
     }
   </style>
 </head>
@@ -1084,7 +1105,7 @@
                     @foreach ($product->variants as $variant)
                       @php
                         $idrPriceInIdr = $product->priceInIdr((float) $variant->price, $currencyRates);
-                        $idrPrice = 'Rp '.rtrim(rtrim(number_format($idrPriceInIdr, 2, '.', ','), '0'), '.');
+                        $idrPrice = 'Rp '.rtrim(rtrim(number_format($idrPriceInIdr, 2, ',', '.'), '0'), ',');
                         $myrPriceValue = $product->priceInMyr((float) $variant->price, $currencyRates);
                         $usdPriceValue = $product->priceInUsd((float) $variant->price, $currencyRates);
                         $myrPrice = 'RM '.number_format($myrPriceValue, 2);
@@ -1182,7 +1203,7 @@
                   <button class="product-detail-add-cart" type="button" aria-label="{{ __('store.add_product_to_cart', ['product' => $product->localizedName()]) }}" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-purchase-action="cart" data-order-submit @disabled(! $hasAvailableVariant || $robuxTransactionsDisabled)>
                     <i class="fa fa-shopping-cart" aria-hidden="true"></i>
                   </button>
-                  <button class="product-detail-buy-now" type="button" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-purchase-action="buy" data-order-submit @disabled(! $hasAvailableVariant || $robuxTransactionsDisabled)>{{ __('store.buy_now') }}</button>
+                  <button class="product-detail-buy-now" type="button" aria-haspopup="dialog" aria-controls="purchase-sheet" data-open-purchase-sheet data-purchase-action="buy" data-order-submit @disabled(! $hasAvailableVariant || $robuxTransactionsDisabled)>{{ __('store.buy_now_mobile') }}</button>
                 </div>
               </div>
         </form>

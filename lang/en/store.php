@@ -406,6 +406,7 @@ return [
     'view_products' => 'View products',
     'select_game' => 'Choose a game',
     'buy_now' => 'Buy now',
+    'buy_now_mobile' => 'Buy Now',
     'choose_variant' => 'Choose a variant',
     'stock_count' => 'Stock: :count',
     'stock_empty' => 'Out of stock',

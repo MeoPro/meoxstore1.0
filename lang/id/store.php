@@ -406,6 +406,7 @@ return [
     'view_products' => 'Lihat produk',
     'select_game' => 'Pilih game',
     'buy_now' => 'Beli',
+    'buy_now_mobile' => 'Beli Sekarang',
     'choose_variant' => 'Pilih varian',
     'stock_count' => 'Stok: :count',
     'stock_empty' => 'Stok habis',

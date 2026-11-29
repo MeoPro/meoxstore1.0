@@ -1809,13 +1809,21 @@ it('shows product details with active variants and safely rendered description',
         ->assertOk()
         ->assertSee('<nav class="product-detail-breadcrumb"', false)
         ->assertSeeInOrder([
+            '<nav class="product-mobile-topbar"',
             '<nav class="product-detail-breadcrumb"',
             '<div class="product-detail-highlights">',
+            '<section class="product-detail-mobile-benefits"',
             '<div class="product-detail-panel">',
             'data-product-price',
             '<div class="product-detail-summary">',
             '<div class="product-detail-rating"',
         ], false)
+        ->assertSee('product-mobile-menu-trigger')
+        ->assertSee('aria-label="Pilih mata uang"', false)
+        ->assertSee('data-product-currency="idr"', false)
+        ->assertSee('data-idr="Rp 40.000"', false)
+        ->assertSee(__('store.buy_now_mobile'))
+        ->assertDontSee('class="product-detail-discount"', false)
         ->assertSee('class="row g-4 align-items-center"', false)
         ->assertSee('class="product-detail-rating-star"', false)
         ->assertSee('aria-current="page">Kitsune Fruit</li>', false)
@@ -1836,7 +1844,7 @@ it('shows product details with active variants and safely rendered description',
         ->assertSee('fa-shopping-cart', false)
         ->assertSee('data-stock-error-label="Stok tidak cukup."', false)
         ->assertSee('Beli')
-        ->assertSee('Rp 40,000')
+        ->assertSee('Rp 40.000')
         ->assertSee('data-product-variant', false)
         ->assertSee('id="product-description-copy"', false)
         ->assertDontSee('<select', false)
@@ -1849,6 +1857,22 @@ it('shows product details with active variants and safely rendered description',
     expect($response->getContent())->toMatch(
         '/<button(?=[^>]*value="'.$cheapestVariant->id.'")(?=[^>]*aria-pressed="true")[^>]*>/',
     );
+});
+
+it('shows a discount badge and the discounted IDR price only for discounted products', function () {
+    $product = Product::factory()->create([
+        'name' => 'Discounted Fruit',
+        'discount_percent' => 10,
+    ]);
+    $product->variants()->firstOrFail()->update([
+        'price' => '8000.00',
+        'stock' => 4,
+    ]);
+
+    $this->get(route('product-details.show', $product))
+        ->assertSee('class="product-detail-discount">Diskon 10%</span>', false)
+        ->assertSee('data-idr="Rp 7.200"', false)
+        ->assertSee('>Rp 7.200</div>', false);
 });
 
 it('selects the cheapest in-stock variant and disables sold-out variants', function () {
