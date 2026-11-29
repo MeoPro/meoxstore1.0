@@ -44,6 +44,10 @@ it('shows published articles with search metadata and safely rendered Markdown',
 
     $this->get(route('blog.show', 'published-game-guide'))
         ->assertOk()
+        ->assertSee('<nav class="navbar navbar-expand-lg" aria-label="Blog navigation">', false)
+        ->assertSee('Blog Entries')
+        ->assertDontSee('storefront-main-navigation', false)
+        ->assertDontSee(route('cart.index'), false)
         ->assertSee('<title>The best guide &lt;script&gt;alert', false)
         ->assertSee('<article class="blog-post blog-post-detail">', false)
         ->assertSee('src="'.asset('images/blog-post-02.jpg').'"', false)
@@ -221,6 +225,7 @@ it('groups published articles by active category and serves category archives', 
         ->assertSee('href="'.route('blog.index').'"', false);
 
     $this->get(route('blog.categories.show', $category->slug))
+        ->assertSee('<nav class="navbar navbar-expand-lg" aria-label="Blog navigation">', false)
         ->assertSee('class="blog-posts grid-system"', false)
         ->assertSee('A guide in the right category')
         ->assertDontSee('A different category article');

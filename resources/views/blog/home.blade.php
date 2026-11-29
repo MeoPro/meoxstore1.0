@@ -37,9 +37,6 @@ https://templatemo.com/tm-551-stand-blog
   </head>
 
   <body class="blog-storefront-page">
-    @php($defaultBlogPost = $featuredPosts->first())
-    @php($defaultBlogPostUrl = $defaultBlogPost ? route('blog.show', $defaultBlogPost->slug) : route('blog.posts'))
-
     <!-- ***** Preloader Start ***** -->
     <div id="preloader">
         <div class="jumper">
@@ -51,52 +48,7 @@ https://templatemo.com/tm-551-stand-blog
     <!-- ***** Preloader End ***** -->
 
     <!-- Header -->
-    <header class="">
-      <nav class="navbar navbar-expand-lg">
-        <div class="container">
-          <a class="navbar-brand" href="{{ route('home') }}"><h2>Meoxstore<em>.</em></h2></a>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-          </button>
-          <div class="collapse navbar-collapse" id="navbarResponsive">
-            <ul class="navbar-nav ms-auto">
-              <li class="nav-item active">
-                <a class="nav-link" href="{{ route('blog.index') }}">Home
-                  <span class="visually-hidden">(current)</span>
-                </a>
-              </li> 
-              <li class="nav-item">
-                <a class="nav-link" href="{{ route('about') }}">About Us</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="{{ route('blog.posts') }}">Blog Entries</a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link" href="{{ route('contact') }}">Contact Us</a>
-              </li>
-              @guest
-                <li class="nav-item">
-                  <a class="nav-link" href="{{ route('login') }}">{{ __('store.sign_in') }}</a>
-                </li>
-              @else
-                <li class="nav-item">
-                  <a class="nav-link" href="{{ route('profile.edit') }}">{{ __('store.profile') }}</a>
-                </li>
-                <li class="nav-item">
-                  <form class="blog-nav-logout-form" method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button class="nav-link blog-nav-logout" type="submit">{{ __('store.log_out') }}</button>
-                  </form>
-                </li>
-              @endguest
-              <li class="nav-item blog-nav-language">
-                <x-storefront-language-switcher />
-              </li>
-            </ul>
-          </div>
-        </div>
-      </nav>
-    </header>
+    @include('blog._navigation')
 
     <!-- Page Content -->
     <!-- Banner Starts Here -->

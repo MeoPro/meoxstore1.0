@@ -23,7 +23,7 @@
     ])
 </head>
 <body class="storefront-page blog-storefront-page">
-    <x-storefront-header :show-logout="true" />
+    @include('blog._navigation')
     <main class="blog-page">
         <div class="heading-page header-text">
             <section class="page-heading">
