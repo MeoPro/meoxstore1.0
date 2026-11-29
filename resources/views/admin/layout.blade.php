@@ -659,12 +659,12 @@
                 </a>
                 <a href="{{ route('admin.orders.index') }}" class="{{ request()->routeIs('admin.orders.index', 'admin.orders.show') ? 'active' : '' }}">
                     <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">Orders</span>
-                </a>
-                <a href="{{ route('admin.orders.queue') }}" class="{{ request()->routeIs('admin.orders.queue') ? 'active' : '' }}">
-                    <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">In Queue</span>
                     @if ($hasOrdersRequiringAdminAction)
                         <span class="admin-nav-alert" role="status" aria-label="Orders require admin action" title="Orders require admin action" data-order-action-alert>!</span>
                     @endif
+                </a>
+                <a href="{{ route('admin.orders.queue') }}" class="{{ request()->routeIs('admin.orders.queue') ? 'active' : '' }}">
+                    <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">In Queue</span>
                 </a>
                 <a href="{{ route('admin.orders.cancelled') }}" class="{{ request()->routeIs('admin.orders.cancelled') ? 'active' : '' }}">
                     <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">Cancelled</span>

@@ -11,11 +11,11 @@ class PruneUnpaidOrders extends Command
 {
     protected $signature = 'app:prune-unpaid-orders';
 
-    protected $description = 'Cancel unpaid orders older than 24 hours and restore reserved stock';
+    protected $description = 'Cancel unpaid orders after the payment window and restore reserved stock';
 
     public function handle(UpdateCouponOrderUsage $updateCouponOrderUsage): int
     {
-        $expiredBefore = now()->subDay();
+        $expiredBefore = now()->subHours(Order::PAYMENT_WINDOW_HOURS);
         $cancelledOrders = 0;
 
         Order::query()

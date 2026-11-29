@@ -168,7 +168,7 @@ class OrderController extends Controller
         ]);
     }
 
-    public function submitPaymentProof(Request $request, Order $order): RedirectResponse
+    public function submitPaymentProof(Request $request, Order $order, CancelOrder $cancelOrder): RedirectResponse
     {
         $this->authorizeOrderAccess->handle($request, $order);
 
@@ -201,24 +201,44 @@ class OrderController extends Controller
             throw new \RuntimeException('Unable to store the uploaded payment proof.');
         }
 
+        $orderExpired = false;
         try {
-            DB::transaction(function () use ($order, $path): void {
-                $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+            $orderExpired = DB::transaction(function () use ($order, $path, $cancelOrder): bool {
+                $lockedOrder = Order::query()
+                    ->with('items')
+                    ->lockForUpdate()
+                    ->findOrFail($order->id);
                 if ($lockedOrder->status !== 'pending') {
                     throw ValidationException::withMessages([
                         'payment_proof' => __('store.payment_proof_not_allowed'),
                     ]);
                 }
 
+                if ($lockedOrder->paymentDeadline()->lte(now())) {
+                    $cancelOrder->handle($lockedOrder);
+
+                    return true;
+                }
+
                 $lockedOrder->update([
                     'payment_proof_path' => $path,
                     'status' => 'payment_submitted',
                 ]);
+
+                return false;
             });
         } catch (ModelNotFoundException|ValidationException $exception) {
             Storage::disk('local')->delete($path);
 
             throw $exception;
+        }
+
+        if ($orderExpired) {
+            Storage::disk('local')->delete($path);
+
+            throw ValidationException::withMessages([
+                'payment_proof' => __('store.payment_countdown_expired'),
+            ]);
         }
 
         $order->refresh();

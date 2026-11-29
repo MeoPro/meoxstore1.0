@@ -52,3 +52,41 @@ document.querySelectorAll('time[data-local-time]').forEach((element) => {
         element.textContent = localDateTimeFormatter.format(date);
     }
 });
+
+document.querySelectorAll('[data-payment-countdown]').forEach((countdown) => {
+    const deadline = Date.parse(countdown.dataset.deadline);
+    const value = countdown.querySelector('[data-payment-countdown-value]');
+
+    if (!Number.isFinite(deadline) || !value) {
+        console.error('Unable to start payment countdown: invalid deadline or display element.');
+        return;
+    }
+
+    let intervalId;
+    const updateCountdown = () => {
+        const remainingSeconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+
+        if (remainingSeconds === 0) {
+            value.textContent = countdown.dataset.expiredLabel;
+            countdown.closest('.order-card')
+                ?.querySelector('[data-payment-proof-form]')
+                ?.querySelectorAll('input, button')
+                .forEach((element) => {
+                    element.disabled = true;
+                });
+            window.clearInterval(intervalId);
+            return;
+        }
+
+        const hours = Math.floor(remainingSeconds / 3600);
+        const minutes = Math.floor((remainingSeconds % 3600) / 60);
+        const seconds = remainingSeconds % 60;
+
+        value.textContent = [hours, minutes, seconds]
+            .map((part) => String(part).padStart(2, '0'))
+            .join(':');
+    };
+
+    intervalId = window.setInterval(updateCountdown, 1000);
+    updateCountdown();
+});

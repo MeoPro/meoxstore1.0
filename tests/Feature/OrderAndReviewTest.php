@@ -514,7 +514,28 @@ it('does not partially update orders when a bulk status is invalid for one selec
     $this->assertDatabaseHas('orders', ['id' => $pendingOrder->id, 'status' => 'pending']);
 });
 
-it('cancels unpaid pending orders after 24 hours and restores reserved stock', function () {
+it('shows a six-hour countdown for unpaid pending orders', function () {
+    config(['app.timezone' => 'UTC']);
+    $this->travelTo(Carbon::parse('2026-10-04T12:00:00+00:00'));
+
+    $buyer = User::factory()->create();
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'pending',
+        'total' => '10000.00',
+        'payment_details' => ['name' => 'Bank transfer'],
+    ]);
+
+    $this->actingAs($buyer)
+        ->get(route('orders.show', $order))
+        ->assertSee('data-payment-countdown', false)
+        ->assertSee('data-deadline="2026-10-04T18:00:00+00:00"', false)
+        ->assertSee('06:00:00')
+        ->assertSee(__('store.payment_countdown_title'))
+        ->assertSee(__('store.payment_countdown_help'));
+});
+
+it('cancels expired unpaid orders after six hours and restores reserved stock', function () {
     $this->travelTo(Carbon::parse('2026-10-04 12:00:00'));
     $product = Product::factory()->create(['status' => 'active']);
     $variant = $product->variants()->firstOrFail();
@@ -534,8 +555,8 @@ it('cancels unpaid pending orders after 24 hours and restores reserved stock', f
         'coupon_usage_status' => 'reserved',
     ]);
     $expiredOrder->forceFill([
-        'created_at' => now()->subDay(),
-        'updated_at' => now()->subDay(),
+        'created_at' => now()->subHours(Order::PAYMENT_WINDOW_HOURS),
+        'updated_at' => now()->subHours(Order::PAYMENT_WINDOW_HOURS),
     ])->save();
     $expiredOrder->items()->create([
         'product_id' => $product->id,
@@ -550,8 +571,8 @@ it('cancels unpaid pending orders after 24 hours and restores reserved stock', f
         'total' => '10000.00',
     ]);
     $notExpiredOrder->forceFill([
-        'created_at' => now()->subDay()->addSecond(),
-        'updated_at' => now()->subDay()->addSecond(),
+        'created_at' => now()->subHours(Order::PAYMENT_WINDOW_HOURS)->addSecond(),
+        'updated_at' => now()->subHours(Order::PAYMENT_WINDOW_HOURS)->addSecond(),
     ])->save();
     $submittedOrder = Order::query()->create([
         'status' => 'payment_submitted',
@@ -579,6 +600,42 @@ it('cancels unpaid pending orders after 24 hours and restores reserved stock', f
 
     $this->get(route('product-details.show', $product))
         ->assertSee('0 terjual');
+});
+
+it('cancels an expired order and restores stock when a buyer submits payment proof', function () {
+    config(['app.timezone' => 'UTC']);
+    Storage::fake('local');
+    $this->travelTo(Carbon::parse('2026-10-04T12:00:00+00:00'));
+
+    $buyer = User::factory()->create();
+    $product = Product::factory()->create(['status' => 'active']);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 1, 'maximum_quantity' => 5]);
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'pending',
+        'total' => '10000.00',
+        'payment_details' => ['name' => 'Bank transfer'],
+    ]);
+    $order->forceFill(['created_at' => now()->subHours(Order::PAYMENT_WINDOW_HOURS)])->save();
+    $order->items()->create([
+        'product_id' => $product->id,
+        'product_variant_id' => $variant->id,
+        'product_name' => $product->name,
+        'variant_name' => 'Default',
+        'quantity' => 1,
+        'unit_price' => '10000.00',
+    ]);
+
+    $this->actingAs($buyer)
+        ->post(route('orders.payment-proof', $order), [
+            'payment_proof' => UploadedFile::fake()->image('proof.jpg'),
+        ])
+        ->assertSessionHasErrors('payment_proof');
+
+    expect($order->fresh()->status)->toBe('cancelled')
+        ->and($variant->fresh()->stock)->toBe(2)
+        ->and(Storage::disk('local')->allFiles('payment-proofs'))->toBe([]);
 });
 
 it('allows customers to review each completed purchase once', function () {

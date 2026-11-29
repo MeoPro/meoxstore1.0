@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
-    private const QUEUE_STATUSES = ['pending', 'payment_submitted', 'payment_confirmed'];
+    private const QUEUE_STATUSES = ['pending', 'payment_submitted'];
 
     private const STATUS_TRANSITIONS = [
         'pending' => ['cancelled'],
@@ -54,7 +54,7 @@ class OrderController extends Controller
         $statuses = match ($list) {
             'queue' => self::QUEUE_STATUSES,
             'cancelled' => ['cancelled'],
-            default => ['completed'],
+            default => ['payment_confirmed', 'completed'],
         };
         $title = match ($list) {
             'queue' => 'In Queue Orders',
@@ -64,7 +64,7 @@ class OrderController extends Controller
         $description = match ($list) {
             'queue' => 'Review payments and orders that still need attention.',
             'cancelled' => 'Review storefront orders that were cancelled.',
-            default => 'Review completed storefront orders.',
+            default => 'Review paid and completed storefront orders.',
         };
 
         $orders = Order::query()

@@ -8,12 +8,15 @@ use DateTimeZone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class Order extends Model
 {
-    public const ADMIN_ACTION_STATUSES = ['pending', 'payment_submitted', 'payment_confirmed'];
+    public const ADMIN_ACTION_STATUSES = ['payment_confirmed'];
+
+    public const PAYMENT_WINDOW_HOURS = 6;
 
     protected $fillable = [
         'user_id',
@@ -110,6 +113,11 @@ class Order extends Model
         }
 
         return new DateTimeZone($timezone);
+    }
+
+    public function paymentDeadline(): Carbon
+    {
+        return $this->created_at->copy()->addHours(self::PAYMENT_WINDOW_HOURS);
     }
 
     public function buyerTimezoneAbbreviation(DateTimeInterface $date): string

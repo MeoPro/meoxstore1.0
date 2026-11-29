@@ -307,6 +307,21 @@
             @if ($order->status === 'pending')
                 <section class="order-card">
                     <h2 class="h5">{{ __('store.payment') }}</h2>
+                    @php
+                        $paymentDeadline = $order->paymentDeadline();
+                        $remainingPaymentSeconds = max(0, $paymentDeadline->getTimestamp() - now()->getTimestamp());
+                    @endphp
+                    <div class="alert alert-warning mb-3"
+                        data-payment-countdown
+                        data-deadline="{{ $paymentDeadline->toIso8601String() }}"
+                        data-expired-label="{{ __('store.payment_countdown_expired') }}"
+                    >
+                        <strong>{{ __('store.payment_countdown_title') }}</strong>
+                        <span class="d-block fs-3 fw-bold" data-payment-countdown-value role="timer">
+                            {{ sprintf('%02d:%02d:%02d', intdiv($remainingPaymentSeconds, 3600), intdiv($remainingPaymentSeconds % 3600, 60), $remainingPaymentSeconds % 60) }}
+                        </span>
+                        <small>{{ __('store.payment_countdown_help') }}</small>
+                    </div>
                     @if ($order->contact_email || $order->contact_phone)
                         <div class="mb-3">
                             <strong>{{ __('store.customer_contact') }}</strong>
@@ -379,7 +394,7 @@
                         $paymentDetails
                         && (($paymentDetails['name'] ?? $paymentDetails['bank_name'] ?? null) || ($paymentDetails['qr_code_path'] ?? null))
                     )
-                        <form method="POST" action="{{ route('orders.payment-proof', $order) }}" enctype="multipart/form-data">
+                        <form method="POST" action="{{ route('orders.payment-proof', $order) }}" enctype="multipart/form-data" data-payment-proof-form>
                             @csrf
                             <label class="form-label" for="payment-proof">{{ __('store.payment_proof') }}</label>
                             <input class="form-control @error('payment_proof') is-invalid @enderror" id="payment-proof" name="payment_proof" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" data-preserve-image-format required>

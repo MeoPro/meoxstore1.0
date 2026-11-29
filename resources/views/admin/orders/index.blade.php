@@ -33,6 +33,7 @@
         .order-row:hover td { background: #f8fbfa; }
         .order-number { color: #263d3d; font-weight: 750; }
         .order-secondary { color: #87918f; display: inline-block; font-size: 11px; margin-top: 4px; }
+        .order-timezone-flag { border: 1px solid rgba(38, 61, 61, .18); border-radius: 2px; display: inline-block; height: 12px; margin-right: 4px; vertical-align: middle; width: 18px; }
         .order-customer { color: #263d3d; font-weight: 650; }
         .order-total { color: #1a3b3e; font-weight: 750; white-space: nowrap; }
         .order-proof-link { border-radius: 8px; font-size: 11px; font-weight: 650; padding: 6px 9px; }
@@ -81,11 +82,7 @@
                         $buyerTimezone = $order->buyerTimezone();
                         $orderCreatedAt = $order->created_at->copy()->setTimezone($buyerTimezone);
                         $timezoneAbbreviation = $order->buyerTimezoneAbbreviation($order->created_at);
-                        $countryFlag = match ($order->buyerCountryCode()) {
-                            'ID' => ['flag' => '🇮🇩', 'name' => 'Indonesia'],
-                            'MY' => ['flag' => '🇲🇾', 'name' => 'Malaysia'],
-                            default => null,
-                        };
+                        $buyerCountryCode = $order->buyerCountryCode();
                     @endphp
                     <tr
                         class="order-row"
@@ -103,8 +100,19 @@
                         <td>
                             <span class="order-number">#{{ $order->id }}</span><br>
                             <small class="order-secondary">
-                                @if ($countryFlag)
-                                    <span class="order-timezone-flag" role="img" aria-label="{{ $countryFlag['name'] }}" title="{{ $countryFlag['name'] }}">{{ $countryFlag['flag'] }}</span>
+                                @if ($buyerCountryCode === 'ID')
+                                    <svg class="order-timezone-flag" viewBox="0 0 3 2" role="img" aria-label="Flag of Indonesia">
+                                        <rect width="3" height="1" fill="#ce1126" />
+                                        <rect y="1" width="3" height="1" fill="#fff" />
+                                    </svg>
+                                @elseif ($buyerCountryCode === 'MY')
+                                    <svg class="order-timezone-flag" viewBox="0 0 28 20" role="img" aria-label="Flag of Malaysia">
+                                        <rect width="28" height="20" fill="#fff" />
+                                        <path fill="#cc0001" d="M0 0h28v1.429H0zM0 2.857h28v1.429H0zM0 5.714h28v1.429H0zM0 8.571h28V10H0zM0 11.429h28v1.428H0zM0 14.286h28v1.428H0zM0 17.143h28v1.428H0z" />
+                                        <rect width="14" height="10" fill="#010066" />
+                                        <path fill="#ffcc00" d="M5.2 2.4a3.1 3.1 0 1 0 3.8 5.1A3.9 3.9 0 1 1 5.2 2.4Z" />
+                                        <polygon fill="#ffcc00" points="9,1.9 9.5,2.81 10.35,2.21 10.4,3.24 11.42,3.07 11.03,4.02 12.02,4.31 11.25,5 12.02,5.69 11.03,5.98 11.42,6.93 10.4,6.76 10.35,7.79 9.5,7.19 9,8.1 8.5,7.19 7.65,7.79 7.6,6.76 6.58,6.93 6.97,5.98 5.98,5.69 6.75,5 5.98,4.31 6.97,4.02 6.58,3.07 7.6,3.24 7.65,2.21 8.5,2.81" />
+                                    </svg>
                                 @endif
                                 <time datetime="{{ $orderCreatedAt->toIso8601String() }}" title="{{ $orderCreatedAt->format('M j, Y H:i') }} {{ $timezoneAbbreviation }}">
                                     {{ $orderCreatedAt->format('M j, Y H:i') }} {{ $timezoneAbbreviation }}

@@ -779,10 +779,10 @@ it('uses buyer timezones in admin order lists while preserving local order detai
         ->get(route('admin.orders.queue'))
         ->assertSee('datetime="2026-01-15T09:30:00+08:00"', false)
         ->assertSee('Jan 15, 2026 09:30 MYT')
-        ->assertSee('🇲🇾')
+        ->assertSee('aria-label="Flag of Malaysia"', false)
         ->assertSee('datetime="2026-01-15T08:30:00+07:00"', false)
         ->assertSee('Jan 15, 2026 08:30 WIB')
-        ->assertSee('🇮🇩')
+        ->assertSee('aria-label="Flag of Indonesia"', false)
         ->assertDontSee('Asia/Kuala_Lumpur');
 
     $this->get(route('admin.orders.show', $order))
