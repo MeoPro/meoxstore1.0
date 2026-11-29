@@ -1,7 +1,7 @@
 {
-  "_blog-cover-fallback-D5BqAFFa.js": {
-    "file": "assets/blog-cover-fallback-D5BqAFFa.js",
-    "name": "blog-cover-fallback"
+  "_blog-header-M8qJo4gf.js": {
+    "file": "assets/blog-header-M8qJo4gf.js",
+    "name": "blog-header"
   },
   "node_modules/@fontsource-variable/inter/files/inter-cyrillic-ext-wght-normal.woff2": {
     "file": "assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2",
@@ -110,21 +110,21 @@
     ]
   },
   "resources/js/blog.js": {
-    "file": "assets/blog-DLZLKu0c.js",
+    "file": "assets/blog-Ca1-TELI.js",
     "name": "blog",
     "src": "resources/js/blog.js",
     "isEntry": true,
     "imports": [
-      "_blog-cover-fallback-D5BqAFFa.js"
+      "_blog-header-M8qJo4gf.js"
     ]
   },
   "resources/js/customblog.js": {
-    "file": "assets/customblog-B6OgEWeh.js",
+    "file": "assets/customblog-B73O_Xj9.js",
     "name": "customblog",
     "src": "resources/js/customblog.js",
     "isEntry": true,
     "imports": [
-      "_blog-cover-fallback-D5BqAFFa.js"
+      "_blog-header-M8qJo4gf.js"
     ]
   },
   "resources/js/shop.js": {

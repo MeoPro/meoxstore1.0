@@ -1,5 +1,6 @@
 import './owl';
 import { initializeBlogCoverFallbacks } from './blog-cover-fallback';
+import { initializeBlogHeader } from './blog-header';
 
 initializeBlogCoverFallbacks();
 
@@ -18,19 +19,8 @@ jQuery( document ).ready(function( $ ) {
                 $("#preloader").css("visibility", "hidden").fadeOut();
             }, 300);
         });
-        
 
-        $(window).scroll(function() {
-          var scroll = $(window).scrollTop();
-          var box = $('.header-text').height();
-          var header = $('header').height();
-
-          if (scroll >= box - header) {
-            $("header").addClass("background-header");
-          } else {
-            $("header").removeClass("background-header");
-          }
-        });
+        initializeBlogHeader();
 
         if ($('.owl-clients').length) {
             $('.owl-clients').owlCarousel({

@@ -1,9 +1,12 @@
 import './owl';
 import { initializeBlogCoverFallbacks } from './blog-cover-fallback';
+import { initializeBlogHeader } from './blog-header';
 
 initializeBlogCoverFallbacks();
 
 document.addEventListener('DOMContentLoaded', () => {
+    initializeBlogHeader();
+
     const $ = window.jQuery;
 
     if (!$ || !$('.owl-banner').length) {
