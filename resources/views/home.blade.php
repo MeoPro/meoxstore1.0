@@ -33,6 +33,7 @@
             .home-trending-items .shop-product-badge--promo, .home-trending-items .shop-product-badge--discount { background: #ee626b; }
             .home-trending-items .shop-product-badge--trending { background: #0071f8; }
             .home-trending-items .shop-product-badge--hot { background: #f97316; }
+            .home-trending-items .shop-product-badge--daily-pick { background: #7c3aed; }
             .home-trending-items .shop-product-card .down-content { display: flex; flex: 0 0 auto; flex-direction: column; padding: 12px; }
             .home-trending-items .shop-product-card .down-content .category { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
             .home-trending-items .shop-product-card .down-content h4 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px !important; line-height: 1.3; max-height: 2.6em; min-height: 2.6em; overflow: hidden; text-overflow: ellipsis; }
@@ -319,60 +320,7 @@
             </div>
             </div>
             @forelse ($trendingItems as $product)
-                @php
-                    $availableVariants = $product->variants->where('stock', '>', 0);
-                    $priceVariants = $availableVariants->isNotEmpty() ? $availableVariants : $product->variants;
-                    $startingPrice = $priceVariants->min(
-                        fn ($variant) => $product->priceInIdr((float) $variant->price, $currencyRates),
-                    );
-                    $startingPriceBeforeDiscount = $priceVariants->min(
-                        fn ($variant) => $product->priceBeforeDiscountInIdr((float) $variant->price, $currencyRates),
-                    );
-                    $stockCount = $product->variants->sum('stock');
-                    $fallbackImage = asset('images/trending-0'.(($loop->index % 4) + 1).'.jpg');
-                @endphp
-                <div class="col-6 col-md-6 col-lg-3 trending-items" data-scroll-reveal style="--scroll-reveal-delay: {{ min($loop->index, 4) * 75 }}ms">
-                    <div class="item shop-product-card">
-                        <div class="thumb">
-                            <a href="{{ route('product-details.show', ['product' => $product->slug]) }}">
-                                <img src="{{ $product->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) : $fallbackImage }}" alt="{{ $product->localizedName() }}">
-                            </a>
-                            @if ($product->badges !== [])
-                                <div class="shop-product-badges">
-                                    @foreach ($product->badges as $badge)
-                                        <span class="shop-product-badge shop-product-badge--{{ $badge }}">
-                                            @if ($badge === 'discount')
-                                                {{ __('store.discount_badge', ['percent' => rtrim(rtrim(number_format((float) $product->discount_percent, 2, '.', ''), '0'), '.')]) }}
-                                            @else
-                                                {{ __('store.badge_'.$badge) }}
-                                            @endif
-                                        </span>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </div>
-                        <div class="down-content">
-                            <span class="category">{{ $product->gameCategory?->name ?? $product->itemCategory?->localizedName() }}@if ($product->gameCategory && $product->itemCategory) / {{ $product->itemCategory->localizedName() }}@endif @if ($product->itemSubcategories->isNotEmpty())/ {{ $product->itemSubcategories->map(fn ($subcategory) => $subcategory->localizedName())->join(', ') }}@endif</span>
-                            <h4>{{ $product->localizedName() }}</h4>
-                            <div class="shop-product-price">
-                                @if ($product->hasDiscount())
-                                    <span class="shop-product-price-before">Rp {{ rtrim(rtrim(number_format($startingPriceBeforeDiscount, 2, '.', ','), '0'), '.') }}</span>
-                                @endif
-                                <span class="shop-product-price-current">Rp {{ rtrim(rtrim(number_format($startingPrice, 2, '.', ','), '0'), '.') }}</span>
-                            </div>
-                            <div class="shop-product-stats">
-                                <span>{{ __('store.stock_count', ['count' => number_format($stockCount)]) }}</span>
-                                <div class="shop-product-rating-line">
-                                    <span>{{ __('store.sold_count', ['count' => number_format((int) ($product->sold_quantity ?? 0))]) }}</span>
-                                    <span class="shop-product-rating" aria-label="{{ __('store.rating_out_of_five', ['rating' => number_format((float) ($product->reviews_avg_rating ?? 0), 1)]) }}">
-                                        <span @class(['shop-product-rating-star', 'shop-rating-empty' => round((float) ($product->reviews_avg_rating ?? 0)) < 1]) aria-hidden="true">★</span>
-                                        <span class="shop-product-rating-value">{{ number_format((float) ($product->reviews_avg_rating ?? 0), 1) }}</span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <x-home-product-card :product="$product" :currency-rates="$currencyRates" :index="$loop->index" />
             @empty
                 <div class="col-12">
                     <p class="text-center text-secondary">{{ __('store.trending_items_empty') }}</p>
@@ -382,11 +330,36 @@
         </div>
     </div>
 
+    <section class="section trending home-trending-items home-daily-picks" aria-labelledby="daily-picks-heading" data-daily-picks>
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-6">
+                    <div class="section-heading" data-scroll-reveal>
+                        <h6>{{ __('store.daily_picks_label') }}</h6>
+                        <h2 id="daily-picks-heading">{{ __('store.daily_picks_title') }}</h2>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="main-button" data-scroll-reveal>
+                        <a href="{{ route('shop') }}">{{ __('store.view_all_products') }}</a>
+                    </div>
+                </div>
+                @forelse ($dailyPicks as $product)
+                    <x-home-product-card :product="$product" :currency-rates="$currencyRates" :index="$loop->index" :daily-pick="true" />
+                @empty
+                    <div class="col-12">
+                        <p class="text-center text-secondary">{{ __('store.daily_picks_empty') }}</p>
+                    </div>
+                @endforelse
+            </div>
+        </div>
+    </section>
+
     <div class="section most-played home-popular-games">
         <div class="container">
         <div class="row">
                 <div class="col-lg-12">
-                    <div class="section-heading">
+                    <div class="section-heading" data-scroll-reveal>
                         <h6>{{ __('store.game') }}</h6>
                         <h2>{{ __('store.best_selling_game_categories') }}</h2>
                     </div>
@@ -403,7 +376,7 @@
                                     : ($representativeProduct?->image
                                         ? \Illuminate\Support\Facades\Storage::disk('public')->url($representativeProduct->image)
                                         : asset('images/categories-0'.(($loop->index % 5) + 1).'.jpg')))
-                                <article class="home-category-card">
+                                <article class="home-category-card" data-scroll-reveal style="--scroll-reveal-delay: {{ min($loop->index, 4) * 75 }}ms">
                                     <a class="home-category-card-image" href="{{ route('shop.category', ['game' => $gameCategory->slug]) }}">
                                         <img src="{{ $gameImage }}" alt="{{ $gameCategory->name }}">
                                     </a>
@@ -428,7 +401,7 @@
         <div class="container">
         <div class="row">
             <div class="col-lg-12 text-center">
-                <div class="section-heading">
+                <div class="section-heading" data-scroll-reveal>
                     <h6>{{ __('store.item') }}</h6>
                     <h2>{{ __('store.best_selling_item_categories') }}</h2>
                 </div>
@@ -445,7 +418,7 @@
                                 : ($representativeProduct?->image
                                     ? \Illuminate\Support\Facades\Storage::disk('public')->url($representativeProduct->image)
                                     : asset('images/categories-0'.(($loop->index % 5) + 1).'.jpg')))
-                            <article class="home-category-card">
+                            <article class="home-category-card" data-scroll-reveal style="--scroll-reveal-delay: {{ min($loop->index, 4) * 75 }}ms">
                                 <a class="home-category-card-image" href="{{ route('shop', ['item_category' => $itemCategory->slug]) }}">
                                     <img src="{{ $itemImage }}" alt="{{ $itemCategory->localizedName() }}">
                                 </a>
@@ -472,12 +445,12 @@
             <div class="shop">
                 <div class="row">
                 <div class="col-lg-12">
-                    <div class="section-heading">
+                    <div class="section-heading" data-scroll-reveal>
                     <h6>Our Shop</h6>
                     <h2>Go Pre-Order Buy & Get Best <em>Prices</em> For You!</h2>
                     </div>
-                    <p>Lorem ipsum dolor consectetur adipiscing, sed do eiusmod tempor incididunt.</p>
-                    <div class="main-button">
+                    <p data-scroll-reveal>Lorem ipsum dolor consectetur adipiscing, sed do eiusmod tempor incididunt.</p>
+                    <div class="main-button" data-scroll-reveal>
                     <a href="{{ route('shop') }}">Shop Now</a>
                     </div>
                 </div>

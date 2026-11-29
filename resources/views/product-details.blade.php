@@ -412,7 +412,7 @@
                 </div>
             </div>
           </div>
-          <section class="product-detail-description-card" aria-labelledby="product-description-heading">
+          <section class="product-detail-description-card" aria-labelledby="product-description-heading" data-scroll-reveal>
             <h5 id="product-description-heading">{{ __('store.description') }}</h5>
             <div
               id="product-description-copy"
@@ -592,7 +592,7 @@
       ])
 
       @if ($recommendedProducts->isNotEmpty())
-        <section class="product-recommendations" aria-labelledby="item-recommendations-heading" data-recommendation-carousel>
+        <section class="product-recommendations" aria-labelledby="item-recommendations-heading" data-recommendation-carousel data-scroll-reveal>
           <div class="product-recommendation-header">
             <div class="section-heading">
               <h6>{{ __('store.similar_products') }}</h6>
@@ -635,7 +635,7 @@
       @endif
 
       @if ($recommendedGameProducts->isNotEmpty())
-        <section class="product-recommendations" aria-labelledby="game-product-recommendations-heading" data-recommendation-carousel>
+        <section class="product-recommendations" aria-labelledby="game-product-recommendations-heading" data-recommendation-carousel data-scroll-reveal>
           <div class="product-recommendation-header">
             <div class="section-heading">
               <h6>{{ __('store.explore_other_products') }}</h6>
@@ -678,7 +678,7 @@
       @endif
 
       @if ($recommendedItemCategories->isNotEmpty())
-        <section class="product-recommendations" aria-labelledby="item-category-recommendations-heading" data-recommendation-carousel>
+        <section class="product-recommendations" aria-labelledby="item-category-recommendations-heading" data-recommendation-carousel data-scroll-reveal>
           <div class="product-recommendation-header">
             <div class="section-heading">
               <h6>{{ __('store.explore_other_items') }}</h6>

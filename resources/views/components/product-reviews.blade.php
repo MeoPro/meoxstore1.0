@@ -1,4 +1,4 @@
-<section class="product-reviews" id="reviews" aria-labelledby="product-reviews-heading">
+<section class="product-reviews" id="reviews" aria-labelledby="product-reviews-heading" data-scroll-reveal>
     <div class="section-heading">
         <h6>{{ __('store.customer_experience') }}</h6>
         <h2 id="product-reviews-heading">{{ __('store.product_reviews') }}</h2>

@@ -12,6 +12,7 @@ use App\Models\StoreSetting;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
@@ -23,40 +24,50 @@ class HomeController extends Controller
             'order',
             fn (Builder $orders) => $orders->where('status', 'completed'),
         );
-
-        $trendingItems = Product::query()
-            ->where('status', 'active')
-            ->whereHas('variants', fn (Builder $variants) => $variants
-                ->where('status', 'active')
-                ->where('stock', '>', 0))
-            ->whereHas('orderItems', $completedOrderItems)
-            ->with([
-                'gameCategory:id,name',
-                'itemCategory:id,name,bobux_type,uses_robux',
-                'itemSubcategories:id,parent_id,name',
-                'variants' => fn ($variants) => $variants
-                    ->where('status', 'active')
-                    ->select(['id', 'product_id', 'price', 'stock'])
-                    ->orderBy('sort_order')
-                    ->orderBy('id'),
-            ])
-            ->withCount(['reviews' => fn (Builder $query) => $query->where('is_hidden', false)])
-            ->withAvg(['reviews' => fn (Builder $query) => $query->where('is_hidden', false)], 'rating')
-            ->withSum(
-                ['orderItems as sold_quantity' => $completedOrderItems],
-                DB::raw('COALESCE(order_items.robux_amount, order_items.quantity)'),
-            )
-            ->orderByDesc('sold_quantity')
-            ->orderByDesc('id')
-            ->limit(5)
-            ->get();
-
         $availableVariants = fn (Builder $query) => $query
             ->where('status', 'active')
             ->where('stock', '>', 0);
         $availableProducts = fn (Builder $query) => $query
             ->where('status', 'active')
             ->whereHas('variants', $availableVariants);
+
+        $trendingItems = $this->homepageProductCardQuery()
+            ->where('status', 'active')
+            ->whereHas('variants', $availableVariants)
+            ->whereHas('orderItems', $completedOrderItems)
+            ->orderByDesc('sold_quantity')
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get();
+
+        $dailyPickDay = now();
+        $dailyPickKey = 'homepage.daily-picks.'.$dailyPickDay->toDateString();
+
+        /** @var list<int> $dailyPickIds */
+        $dailyPickIds = Cache::remember(
+            $dailyPickKey,
+            $dailyPickDay->copy()->endOfDay(),
+            fn (): array => Product::query()
+                ->where('status', 'active')
+                ->whereHas('variants', $availableVariants)
+                ->inRandomOrder()
+                ->limit(random_int(5, 10))
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all(),
+        );
+
+        $dailyPicksById = $this->homepageProductCardQuery()
+            ->whereKey($dailyPickIds)
+            ->where('status', 'active')
+            ->whereHas('variants', $availableVariants)
+            ->get()
+            ->keyBy('id');
+
+        $dailyPicks = collect($dailyPickIds)
+            ->map(fn (int $id) => $dailyPicksById->get($id))
+            ->filter()
+            ->values();
 
         $bestSellingGameCategoryIds = Product::query()
             ->join('order_items', 'order_items.product_id', '=', 'products.id')
@@ -127,6 +138,7 @@ class HomeController extends Controller
 
         return view('home', [
             'trendingItems' => $trendingItems,
+            'dailyPicks' => $dailyPicks,
             'bestSellingGameCategories' => $bestSellingGameCategories,
             'bestSellingItemCategories' => $bestSellingItemCategories,
             'currencyRates' => ProductCurrencyRate::current(),
@@ -141,6 +153,32 @@ class HomeController extends Controller
             'storeSetting' => $storeSetting,
             'homeBanners' => $storeSetting->homeBanners(),
         ]);
+    }
+
+    private function homepageProductCardQuery(): Builder
+    {
+        $completedOrderItems = static fn (Builder $query) => $query->whereHas(
+            'order',
+            static fn (Builder $orders) => $orders->where('status', 'completed'),
+        );
+
+        return Product::query()
+            ->with([
+                'gameCategory:id,name',
+                'itemCategory:id,name,bobux_type,uses_robux',
+                'itemSubcategories:id,parent_id,name',
+                'variants' => fn (HasMany $variants) => $variants
+                    ->where('status', 'active')
+                    ->select(['id', 'product_id', 'price', 'stock'])
+                    ->orderBy('sort_order')
+                    ->orderBy('id'),
+            ])
+            ->withCount(['reviews' => fn (Builder $query) => $query->where('is_hidden', false)])
+            ->withAvg(['reviews' => fn (Builder $query) => $query->where('is_hidden', false)], 'rating')
+            ->withSum(
+                ['orderItems as sold_quantity' => $completedOrderItems],
+                DB::raw('COALESCE(order_items.robux_amount, order_items.quantity)'),
+            );
     }
 
     private function formatCompactRobux(float $robux): string

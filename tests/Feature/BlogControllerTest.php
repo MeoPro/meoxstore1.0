@@ -16,7 +16,7 @@ it('shows published articles with search metadata and safely rendered Markdown',
         'title' => 'A published game guide <script>alert("title")</script>',
         'slug' => 'published-game-guide',
         'excerpt' => 'Helpful advice <img src=x onerror=alert(1)> for choosing a game account.',
-        'body' => "## Check account details\n\n<script>alert('unsafe')</script>\n\n[unsafe link](javascript:alert('unsafe'))",
+        'body' => "## Check account details\n\n<script>alert('unsafe')</script>\n\n[Read the official guide](https://example.com/guides)\n\n[unsafe link](javascript:alert('unsafe'))",
         'seo_title' => 'The best guide <script>alert("seo")</script>',
         'meta_description' => 'Review this <img src=x onerror=alert(2)> before buying.',
         'status' => 'published',
@@ -53,6 +53,7 @@ it('shows published articles with search metadata and safely rendered Markdown',
         ->assertSee('name="description" content="Review this &lt;img src=x onerror=alert(2)&gt;', false)
         ->assertSee('"@type":"BlogPosting"', false)
         ->assertSee('<h2>Check account details</h2>', false)
+        ->assertSee('<a href="https://example.com/guides">Read the official guide</a>', false)
         ->assertDontSee('<script>alert(', false)
         ->assertDontSee('<img src=x onerror=alert(1)>', false)
         ->assertDontSee('href="javascript:', false);

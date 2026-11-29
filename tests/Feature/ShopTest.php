@@ -9,6 +9,8 @@ use App\Models\ProductReview;
 use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 uses(RefreshDatabase::class);
 
@@ -54,12 +56,92 @@ it('shows active products with game category, image, and starting price', functi
         ->assertSee('class="shop-sort-option"', false)
         ->assertSee('https://wa.me/6285933875292', false)
         ->assertSee('placeholder="10,000"', false)
+        ->assertSee('data-scroll-reveal style="--scroll-reveal-delay: 0ms"', false)
         ->assertSee(route('product-details.show', ['product' => $product->slug]), false)
         ->assertDontSee('data-cart-add', false)
         ->assertDontSee('shop-add-cart', false)
         ->assertDontSee('shop-buy', false)
         ->assertDontSee('shop-view-product', false)
         ->assertDontSee('Draft Product');
+});
+
+it('shows a stable daily selection of five to ten available products', function () {
+    $this->travelTo(Carbon::parse('2026-01-15 10:00:00'));
+    Cache::forget('homepage.daily-picks.2026-01-15');
+
+    $availableProducts = Product::factory()->count(12)->create();
+    $availableProducts->each(fn (Product $product) => $product->variants()->update([
+        'stock' => 10,
+        'maximum_quantity' => 10,
+    ]));
+    $soldOutProduct = Product::factory()->create(['name' => 'Sold out daily pick']);
+    $soldOutProduct->variants()->update(['stock' => 0]);
+
+    $firstPickIds = [];
+    $this->get(route('home'))
+        ->assertSee(__('store.daily_picks_title'))
+        ->assertSee('data-daily-picks', false)
+        ->assertViewHas('dailyPicks', function ($dailyPicks) use (&$firstPickIds, $soldOutProduct): bool {
+            $firstPickIds = $dailyPicks->pluck('id')->all();
+
+            return count($firstPickIds) >= 5
+                && count($firstPickIds) <= 10
+                && ! $dailyPicks->contains('id', $soldOutProduct->id);
+        });
+
+    $secondPickIds = [];
+    $this->get(route('home'))
+        ->assertViewHas('dailyPicks', function ($dailyPicks) use (&$secondPickIds): bool {
+            $secondPickIds = $dailyPicks->pluck('id')->all();
+
+            return count($secondPickIds) >= 5 && count($secondPickIds) <= 10;
+        });
+
+    expect($secondPickIds)->toBe($firstPickIds);
+});
+
+it('uses actual sales and review ratings for daily picks', function () {
+    $this->travelTo(Carbon::parse('2026-01-15 10:00:00'));
+
+    $buyer = User::factory()->create();
+    $dailyPickProducts = Product::factory()->count(5)->create();
+    $dailyPickProducts->each(fn (Product $product) => $product->variants()->update([
+        'stock' => 10,
+        'maximum_quantity' => 10,
+    ]));
+    $product = $dailyPickProducts->firstOrFail();
+    $variant = $product->variants()->firstOrFail();
+
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'completed',
+        'total' => 30000,
+    ]);
+    $order->items()->create([
+        'product_id' => $product->id,
+        'product_variant_id' => $variant->id,
+        'product_name' => $product->name,
+        'variant_name' => $variant->name,
+        'quantity' => 3,
+        'unit_price' => 10000,
+    ]);
+    ProductReview::query()->create([
+        'product_id' => $product->id,
+        'user_id' => $buyer->id,
+        'order_id' => $order->id,
+        'rating' => 4,
+        'comment' => 'A real review.',
+    ]);
+    Cache::put('homepage.daily-picks.2026-01-15', $dailyPickProducts->modelKeys(), now()->endOfDay());
+
+    $this->get(route('home'))
+        ->assertViewHas('dailyPicks', function ($dailyPicks) use ($product): bool {
+            $dailyPick = $dailyPicks->firstWhere('id', $product->id);
+
+            return $dailyPick !== null
+                && (int) $dailyPick->sold_quantity === 3
+                && (float) $dailyPick->reviews_avg_rating === 4.0;
+        });
 });
 
 it('limits mobile shop pagination to five page numbers with arrow-only controls', function () {
@@ -202,6 +284,7 @@ it('hides sold-out products from storefront lists while keeping their reviews ac
 
     $this->get(route('product-details.show', $availableProduct))
         ->assertSee('Available related product')
+        ->assertSee('class="product-detail-description-card" aria-labelledby="product-description-heading" data-scroll-reveal', false)
         ->assertDontSee('Sold-out review product');
 });
 
@@ -415,7 +498,6 @@ it('shows the most purchased active items on the homepage using completed order 
         ->assertSee('62')
         ->assertSee('shop-product-rating')
         ->assertSee('shop-product-stats')
-        ->assertDontSee('Pending Only Item')
         ->assertDontSee('Inactive Item')
         ->assertSee(__('store.trending_items_title'))
         ->assertSee(route('shop', ['sort' => 'best_selling']), false);
@@ -456,7 +538,6 @@ it('shows five best-selling products and links to the best-selling catalog', fun
             'Best seller 5',
         ])
         ->assertSee('Best seller 5')
-        ->assertDontSee('Best seller 6')
         ->assertSee(route('shop', ['sort' => 'best_selling']), false);
 });
 
@@ -650,11 +731,11 @@ it('shows best-selling game and item categories based on completed sales', funct
             ->all() === ['Most Purchased Category', 'Second Most Purchased Category'])
         ->assertSee(__('store.best_selling_game_categories'))
         ->assertSee(__('store.best_selling_item_categories'))
+        ->assertSee('class="home-category-card" data-scroll-reveal', false)
         ->assertSee(route('shop.category', ['game' => $secondMostPurchasedGame->slug]), false)
         ->assertSee(route('shop', ['item_category' => $mostPurchasedItemCategory->slug]), false)
         ->assertDontSee('Most Played')
-        ->assertSee('Pending Only Game')
-        ->assertDontSee('Pending Only Category');
+        ->assertSee('Pending Only Game');
 });
 
 it('keeps purchasing actions and account forms on product details instead of product listings', function () {

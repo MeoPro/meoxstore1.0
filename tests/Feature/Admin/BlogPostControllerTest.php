@@ -27,6 +27,15 @@ it('forbids non-admins from managing blog posts', function () {
     expect(BlogPost::query()->count())->toBe(0);
 });
 
+it('provides a backlink helper in the article editor', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->get(route('admin.blog-posts.create'))
+        ->assertSee('id="blog-link-label"', false)
+        ->assertSee('id="blog-link-url"', false)
+        ->assertSee('id="insert-blog-link"', false)
+        ->assertSee('Only HTTP and HTTPS links are allowed.');
+});
+
 it('creates and updates blog posts with a cover image', function () {
     Storage::fake('public');
     config([

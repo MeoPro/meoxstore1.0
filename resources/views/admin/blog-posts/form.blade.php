@@ -73,6 +73,24 @@
             </div>
             <div class="col-12">
                 <label class="form-label" for="body">Article content</label>
+                <fieldset class="border rounded-3 p-3 mb-2">
+                    <legend class="float-none w-auto px-2 fs-6 mb-1">Add a backlink</legend>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label mb-1" for="blog-link-label">Link text</label>
+                            <input class="form-control" id="blog-link-label" type="text" maxlength="255" autocomplete="off">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label mb-1" for="blog-link-url">URL</label>
+                            <input class="form-control" id="blog-link-url" type="text" inputmode="url" placeholder="https://example.com">
+                        </div>
+                        <div class="col-12 col-md-2 d-grid">
+                            <button class="btn btn-light border" id="insert-blog-link" type="button">Insert link</button>
+                        </div>
+                    </div>
+                    <div class="form-text">Select text in the article to use it as the link label, or enter a label above. Only HTTP and HTTPS links are allowed.</div>
+                    <div class="small mt-1" id="blog-link-feedback" role="status" aria-live="polite"></div>
+                </fieldset>
                 <textarea class="form-control font-monospace @error('body') is-invalid @enderror" id="body" name="body" rows="18" maxlength="100000" required>{{ old('body', $blogPost->body) }}</textarea>
                 <div class="form-text">Markdown is supported: use # for headings, **text** for bold, and [label](https://example.com) for links. Raw HTML is not rendered.</div>
                 @error('body')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -124,4 +142,53 @@
             </div>
         </div>
     </form>
+
+    <script>
+        (() => {
+            const body = document.getElementById('body');
+            const labelInput = document.getElementById('blog-link-label');
+            const urlInput = document.getElementById('blog-link-url');
+            const insertButton = document.getElementById('insert-blog-link');
+            const feedback = document.getElementById('blog-link-feedback');
+
+            insertButton.addEventListener('click', () => {
+                const start = body.selectionStart;
+                const end = body.selectionEnd;
+                const selectedText = body.value.slice(start, end).replace(/\s+/g, ' ').trim();
+                const label = (selectedText || labelInput.value).trim();
+                let url;
+
+                if (!label) {
+                    feedback.textContent = 'Select article text or enter a link label first.';
+                    labelInput.focus();
+                    return;
+                }
+
+                try {
+                    url = new URL(urlInput.value.trim());
+                } catch {
+                    feedback.textContent = 'Enter a valid HTTP or HTTPS URL.';
+                    urlInput.focus();
+                    return;
+                }
+
+                if (!['http:', 'https:'].includes(url.protocol)) {
+                    feedback.textContent = 'Only HTTP and HTTPS links are allowed.';
+                    urlInput.focus();
+                    return;
+                }
+
+                const escapedLabel = label
+                    .replace(/\\/g, '\\\\')
+                    .replace(/\[/g, '\\[')
+                    .replace(/\]/g, '\\]');
+                const markdownLink = `[${escapedLabel}](<${url.href}>)`;
+
+                body.setRangeText(markdownLink, start, end, 'end');
+                body.dispatchEvent(new Event('input', { bubbles: true }));
+                body.focus();
+                feedback.textContent = 'Link inserted into the article.';
+            });
+        })();
+    </script>
 @endsection
