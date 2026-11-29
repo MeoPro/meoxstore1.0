@@ -1717,6 +1717,27 @@ body.blog-storefront-page {
     }
 }
 
+[data-scroll-reveal].is-scroll-reveal-pending {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    transition: opacity 520ms ease, transform 520ms cubic-bezier(.2, .7, .2, 1);
+    transition-delay: var(--scroll-reveal-delay, 0ms);
+}
+
+[data-scroll-reveal].is-scroll-reveal-pending.is-scroll-revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-scroll-reveal].is-scroll-reveal-pending,
+    [data-scroll-reveal].is-scroll-reveal-pending.is-scroll-revealed {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+
 .product-currency-switch {
     background: #fff0f1;
     border: 1px solid #f4c7cb;

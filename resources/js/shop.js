@@ -104,6 +104,7 @@ const loadShopResults = async function(url, pushHistory) {
 
 		currentItemFilters.replaceWith(nextItemFilters);
 		currentResults.replaceWith(nextResults);
+		document.dispatchEvent(new CustomEvent('shop:results-updated'));
 		syncItemCategory(url);
 		if (pushHistory) {
 			window.history.pushState(null, '', url.toString());

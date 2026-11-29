@@ -256,7 +256,7 @@
     <div class="features home-store-advantages">
         <div class="container">
         <div class="row">
-            <div class="col-lg-3 col-md-6">
+            <div class="col-lg-3 col-md-6" data-scroll-reveal style="--scroll-reveal-delay: 0ms">
             <a href="#">
                 <div class="item">
                 <div class="image">
@@ -267,7 +267,7 @@
                 </div>
             </a>
             </div>
-            <div class="col-lg-3 col-md-6">
+            <div class="col-lg-3 col-md-6" data-scroll-reveal style="--scroll-reveal-delay: 75ms">
             <a href="#">
                 <div class="item">
                 <div class="image">
@@ -278,7 +278,7 @@
                 </div>
             </a>
             </div>
-            <div class="col-lg-3 col-md-6">
+            <div class="col-lg-3 col-md-6" data-scroll-reveal style="--scroll-reveal-delay: 150ms">
             <a href="#">
                 <div class="item">
                 <div class="image">
@@ -289,7 +289,7 @@
                 </div>
             </a>
             </div>
-            <div class="col-lg-3 col-md-6">
+            <div class="col-lg-3 col-md-6" data-scroll-reveal style="--scroll-reveal-delay: 225ms">
             <a href="#">
                 <div class="item">
                 <div class="image">
@@ -308,13 +308,13 @@
         <div class="container">
         <div class="row">
             <div class="col-lg-6">
-            <div class="section-heading">
+            <div class="section-heading" data-scroll-reveal>
                 <h6>{{ __('store.trending_items_label') }}</h6>
                 <h2>{{ __('store.trending_items_title') }}</h2>
             </div>
             </div>
             <div class="col-lg-6">
-            <div class="main-button">
+            <div class="main-button" data-scroll-reveal>
                 <a href="{{ route('shop', ['sort' => 'best_selling']) }}">{{ __('store.view_all_products') }}</a>
             </div>
             </div>
@@ -331,7 +331,7 @@
                     $stockCount = $product->variants->sum('stock');
                     $fallbackImage = asset('images/trending-0'.(($loop->index % 4) + 1).'.jpg');
                 @endphp
-                <div class="col-6 col-md-6 col-lg-3 trending-items">
+                <div class="col-6 col-md-6 col-lg-3 trending-items" data-scroll-reveal style="--scroll-reveal-delay: {{ min($loop->index, 4) * 75 }}ms">
                     <div class="item shop-product-card">
                         <div class="thumb">
                             <a href="{{ route('product-details.show', ['product' => $product->slug]) }}">

@@ -455,7 +455,7 @@ https://templatemo.com/tm-589-lugx-gaming
             @endphp
             @php($fallbackImage = asset('images/trending-0'.(($loop->index % 4) + 1).'.jpg'))
             @php($stockCount = $product->variants->sum('stock'))
-            <div class="col-6 col-md-6 col-lg-3 trending-items game-{{ $product->game_category_id }} item-{{ $product->item_category_id }} {{ $subcategoryClasses }}">
+            <div class="col-6 col-md-6 col-lg-3 trending-items game-{{ $product->game_category_id }} item-{{ $product->item_category_id }} {{ $subcategoryClasses }}" data-scroll-reveal style="--scroll-reveal-delay: {{ min($loop->index, 4) * 75 }}ms">
               <div @class(['item shop-product-card', 'is-sold-out' => $isSoldOut])>
                 <div class="thumb">
                   <a href="{{ route('product-details.show', ['product' => $product->slug, 'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency]) }}" data-shop-product-link>

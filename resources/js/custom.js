@@ -49,6 +49,34 @@ if (
 	});
 }
 
+const scrollRevealSelector = '[data-scroll-reveal]';
+if (
+	document.querySelector(scrollRevealSelector)
+	&& !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+	&& 'IntersectionObserver' in window
+) {
+	const scrollRevealObserver = new IntersectionObserver(function(entries) {
+		entries.forEach(function(entry) {
+			if (!entry.isIntersecting) {
+				return;
+			}
+
+			entry.target.classList.add('is-scroll-revealed');
+			scrollRevealObserver.unobserve(entry.target);
+		});
+	}, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
+	const observeScrollRevealElements = function() {
+		document.querySelectorAll(`${scrollRevealSelector}:not([data-scroll-reveal-observed])`).forEach(function(element) {
+			element.dataset.scrollRevealObserved = 'true';
+			element.classList.add('is-scroll-reveal-pending');
+			scrollRevealObserver.observe(element);
+		});
+	};
+
+	observeScrollRevealElements();
+	document.addEventListener('shop:results-updated', observeScrollRevealElements);
+}
+
 document.querySelectorAll('[data-home-banner-carousel]').forEach(function(carousel) {
 	const slides = Array.from(carousel.querySelectorAll('[data-home-banner-slide]'));
 	const indicators = Array.from(carousel.querySelectorAll('[data-home-banner-indicator]'));
