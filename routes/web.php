@@ -148,6 +148,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::patch('coupons/{coupon}/status', [CouponController::class, 'toggleStatus'])->name('coupons.status');
     Route::get('coupons/{coupon}/history', [CouponController::class, 'history'])->name('coupons.history');
     Route::resource('coupons', CouponController::class)->except(['show', 'destroy']);
+    Route::post('blog-posts/article-images', [BlogPostController::class, 'storeArticleImage'])
+        ->name('blog-posts.article-images.store');
     Route::resource('blog-posts', BlogPostController::class)->except(['show']);
     Route::resource('blog-categories', BlogCategoryController::class)->except(['show']);
     Route::resource('blog-sidebar-blocks', BlogSidebarBlockController::class)->except(['show']);

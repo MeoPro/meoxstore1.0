@@ -47,6 +47,7 @@ it('provides three independent rich text and SEO editors', function () {
     $html = $response->getContent();
     $requiredFragments = [
         'id="blog-post-form"',
+        'data-article-image-upload-url="',
         'name="translations[id][title]"',
         'name="translations[en][title]"',
         'name="translations[ms][title]"',
@@ -80,6 +81,46 @@ it('provides three independent rich text and SEO editors', function () {
 
     expect($missingFragments)->toBe([])
         ->and($html)->not->toContain('name="published_at"');
+});
+
+it('uploads valid pasted article images for admins and returns a public URL', function () {
+    Storage::fake('public');
+    $image = UploadedFile::fake()->createWithContent(
+        'pasted-image.png',
+        base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lscAAAAASUVORK5CYII='),
+    );
+
+    $response = $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->withHeader('Accept', 'application/json')
+        ->post(route('admin.blog-posts.article-images.store'), ['image' => $image])
+        ->assertCreated();
+
+    $imagePaths = Storage::disk('public')->allFiles('blog-article-images');
+    expect($imagePaths)->toHaveCount(1);
+    Storage::disk('public')->assertExists($imagePaths[0]);
+    expect($response->json('url'))->toBe(url(Storage::disk('public')->url($imagePaths[0])));
+});
+
+it('rejects invalid pasted article images without storing a file', function () {
+    Storage::fake('public');
+    $invalidImage = UploadedFile::fake()->create('pasted-image.pdf', 20, 'application/pdf');
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->withHeader('Accept', 'application/json')
+        ->post(route('admin.blog-posts.article-images.store'), ['image' => $invalidImage])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('image');
+
+    expect(Storage::disk('public')->allFiles('blog-article-images'))->toBe([]);
+});
+
+it('keeps pasted article image uploads behind admin authorization', function () {
+    $this->post(route('admin.blog-posts.article-images.store'))
+        ->assertRedirectToRoute('login');
+
+    $this->actingAs(User::factory()->create(['is_admin' => false]))
+        ->postJson(route('admin.blog-posts.article-images.store'))
+        ->assertForbidden();
 });
 
 it('creates one linked article per provided language with separate slugs and immediate publication', function () {

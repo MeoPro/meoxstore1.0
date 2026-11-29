@@ -20,7 +20,7 @@
         <a class="btn btn-light border" href="{{ route('admin.blog-posts.index') }}">Back to blog posts</a>
     </div>
 
-    <form id="blog-post-form" class="panel p-4" method="POST" enctype="multipart/form-data" action="{{ $isEditing ? route('admin.blog-posts.update', $blogPost) : route('admin.blog-posts.store') }}">
+    <form id="blog-post-form" class="panel p-4" method="POST" enctype="multipart/form-data" action="{{ $isEditing ? route('admin.blog-posts.update', $blogPost) : route('admin.blog-posts.store') }}" data-article-image-upload-url="{{ route('admin.blog-posts.article-images.store') }}">
         @csrf
         @if ($isEditing)
             @method('PUT')
@@ -110,7 +110,7 @@
                                 </div>
                                 <textarea class="d-none" id="body-{{ $locale }}" name="translations[{{ $locale }}][body]" data-blog-body="{{ $locale }}" maxlength="100000">{{ old('translations.'.$locale.'.body', $translation?->body) }}</textarea>
                                 @error('translations.'.$locale.'.body')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                                <div class="form-text">Links and images accept HTTP or HTTPS URLs. Nested lists use the Indent controls.</div>
+                                <div class="form-text">Pasted JPG, PNG, and WebP images are uploaded when saved (maximum 4 MB). Use the Image button for an HTTP or HTTPS image URL. Nested lists use the Indent controls.</div>
                             </div>
 
                             <div class="col-12">

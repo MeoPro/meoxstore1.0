@@ -20,6 +20,8 @@ if (form) {
     };
 
     const editors = new Map();
+    let isPreparingSubmit = false;
+    let allowNextSubmit = false;
 
     form.querySelectorAll('[data-blog-editor]').forEach((editorElement) => {
         const locale = editorElement.dataset.locale;
@@ -117,15 +119,110 @@ if (form) {
         editors.set(locale, { quill, bodyField });
     });
 
-    form.addEventListener('submit', () => {
-        editors.forEach(({ quill, bodyField }) => {
-            const content = document.createElement('div');
-            content.innerHTML = quill.root.innerHTML;
-            content.querySelectorAll('a[href]').forEach((link) => {
-                link.title = link.href;
+    const uploadPastedImages = async () => {
+        const uploadUrl = form.dataset.articleImageUploadUrl;
+        const csrfToken = form.querySelector('input[name="_token"]')?.value;
+        const uploadedUrls = new Map();
+
+        for (const { quill } of editors.values()) {
+            const images = quill.root.querySelectorAll('img[src^="data:image/"]');
+
+            for (const image of images) {
+                const dataUrl = image.getAttribute('src');
+                if (!dataUrl) {
+                    continue;
+                }
+
+                const existingUrl = uploadedUrls.get(dataUrl);
+                if (existingUrl) {
+                    image.setAttribute('src', existingUrl);
+                    continue;
+                }
+
+                if (!uploadUrl || !csrfToken) {
+                    throw new Error('The article image upload is not configured.');
+                }
+
+                const imageResponse = await fetch(dataUrl);
+                const imageBlob = await imageResponse.blob();
+                const fileExtensions = {
+                    'image/jpeg': 'jpg',
+                    'image/png': 'png',
+                    'image/webp': 'webp',
+                };
+                const extension = fileExtensions[imageBlob.type];
+                if (!extension) {
+                    throw new Error('Pasted images must be JPG, PNG, or WebP files.');
+                }
+
+                const imageFile = new File([imageBlob], `pasted-image.${extension}`, {
+                    type: imageBlob.type,
+                });
+                const formData = new FormData();
+                formData.append('image', imageFile);
+
+                const response = await fetch(uploadUrl, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: formData,
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    const validationMessage = result.errors
+                        ? Object.values(result.errors).flat()[0]
+                        : result.message;
+                    throw new Error(validationMessage || 'The pasted image could not be uploaded.');
+                }
+
+                const safeUrl = isSafeUrl(result.url);
+                if (!safeUrl) {
+                    throw new Error('The image upload returned an invalid URL.');
+                }
+
+                uploadedUrls.set(dataUrl, safeUrl);
+                image.setAttribute('src', safeUrl);
+            }
+        }
+    };
+
+    form.addEventListener('submit', async (event) => {
+        if (allowNextSubmit) {
+            allowNextSubmit = false;
+            return;
+        }
+
+        event.preventDefault();
+        if (isPreparingSubmit) {
+            return;
+        }
+
+        isPreparingSubmit = true;
+        try {
+            await uploadPastedImages();
+            editors.forEach(({ quill, bodyField }) => {
+                const content = document.createElement('div');
+                content.innerHTML = quill.root.innerHTML;
+                content.querySelectorAll('a[href]').forEach((link) => {
+                    link.title = link.href;
+                });
+                bodyField.value = content.innerHTML;
             });
-            bodyField.value = content.innerHTML;
-        });
+
+            allowNextSubmit = true;
+            if (event.submitter) {
+                form.requestSubmit(event.submitter);
+            } else {
+                form.requestSubmit();
+            }
+        } catch (error) {
+            console.error('Unable to upload pasted article images.', error);
+            window.alert(error instanceof Error ? error.message : 'The pasted image could not be uploaded.');
+        } finally {
+            isPreparingSubmit = false;
+        }
     });
 
     const slugify = (value) => value

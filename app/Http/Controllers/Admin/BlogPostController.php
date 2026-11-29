@@ -8,6 +8,7 @@ use App\Models\BlogPost;
 use App\Services\BlogPostHtmlSanitizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -16,9 +17,26 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class BlogPostController extends Controller
 {
+    public function storeArticleImage(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+        $imagePath = $validated['image']->store('blog-article-images', 'public');
+
+        if (! is_string($imagePath)) {
+            throw new RuntimeException('Unable to store the pasted article image.');
+        }
+
+        return response()->json([
+            'url' => url(Storage::disk('public')->url($imagePath)),
+        ], 201);
+    }
+
     public function index(Request $request): View
     {
         $search = $request->query('search');
