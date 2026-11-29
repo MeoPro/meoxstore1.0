@@ -1824,6 +1824,10 @@ it('shows product details with active variants and safely rendered description',
         ->assertSee('data-idr="Rp 40.000"', false)
         ->assertSee(__('store.buy_now_mobile'))
         ->assertDontSee('class="product-detail-discount"', false)
+        ->assertSee(
+            'class="product-detail-review-count" aria-label="'.e(__('store.review_count', ['count' => 0])).'"><span class="product-detail-review-count-desktop">('.e(__('store.review_count', ['count' => 0])).')</span><span class="product-detail-review-count-mobile">0</span></span>',
+            false,
+        )
         ->assertSee('class="row g-4 align-items-center"', false)
         ->assertSee('class="product-detail-rating-star"', false)
         ->assertSee('aria-current="page">Kitsune Fruit</li>', false)

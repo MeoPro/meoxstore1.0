@@ -46,6 +46,7 @@
     .product-detail-rating { align-items: center; color: #344054; display: flex; flex: 0 0 auto; font-size: 14px; gap: 6px; }
     .product-detail-rating-star { color: #f3a712; font-size: 18px; line-height: 1; }
     .product-detail-review-count { color: #778499; font-size: 13px; }
+    .product-detail-review-count-mobile { display: none; }
     .product-detail-account-features { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 18px; list-style: none; margin: 0; padding: 0; }
     .product-detail-highlights .product-detail-account-features { margin: 0; }
     .single-product .product-detail-account-features li { align-items: center; color: #111; display: flex; font-size: 13px; font-weight: 600; gap: 8px; }
@@ -483,7 +484,7 @@
         flex-direction: column;
         gap: 0;
         left: 0;
-        margin: 0;
+        margin: 0 !important;
         max-height: calc(100dvh - 56px);
         overflow-y: auto;
         padding: 8px 24px 16px;
@@ -593,24 +594,29 @@
       }
       .product-detail-page .product-detail-breadcrumb ol { gap: 4px; }
       .product-detail-page .product-detail-breadcrumb li:first-child,
-      .product-detail-page .product-detail-breadcrumb li:last-child { display: none; }
+      .product-detail-page .product-detail-breadcrumb li:nth-child(n+4) { display: none; }
       .product-detail-page .product-detail-breadcrumb li { color: #5b6472; }
       .product-detail-page .product-detail-breadcrumb li + li::before {
         color: #5b6472;
         content: "/";
         margin-right: 4px;
       }
+      .product-detail-page .product-detail-breadcrumb li:nth-child(2)::before {
+        content: none;
+        margin: 0;
+      }
+      .product-detail-page .product-detail-breadcrumb li:nth-child(n+4)::before { content: none; }
       .product-detail-page .product-detail-breadcrumb a { color: #5b6472; }
       .product-detail-page .product-detail-highlights { display: none; }
       .product-detail-page .product-detail-panel > .row > .col-md-7 {
         column-gap: 8px;
         display: grid;
         grid-template-areas:
-          "title title title"
-          "rating sold stock"
-          "currency currency currency"
-          "price price price";
-        grid-template-columns: max-content minmax(0, 1fr) max-content;
+          "title"
+          "summary"
+          "currency"
+          "price";
+        grid-template-columns: minmax(0, 1fr);
         order: 3;
         row-gap: 8px;
       }
@@ -639,7 +645,16 @@
         margin: 0;
         order: 3;
       }
-      .product-detail-page .product-detail-summary { display: contents; }
+      .product-detail-page .product-detail-summary {
+        align-items: center;
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 8px;
+        grid-area: summary;
+        margin: 0;
+        min-width: 0;
+        order: 4;
+      }
       .product-detail-page .product-detail-rating {
         color: #5b6472;
         font-size: 13px;
@@ -652,6 +667,8 @@
       .product-detail-page .product-detail-rating > span:nth-child(2) { color: #111827; font-weight: 700; }
       .product-detail-page .product-detail-rating-star { color: #f59e0b; font-size: 15px; }
       .product-detail-page .product-detail-review-count { color: #5b6472; font-size: 13px; }
+      .product-detail-page .product-detail-review-count-desktop { display: none; }
+      .product-detail-page .product-detail-review-count-mobile { display: inline; }
       .product-detail-page .product-detail-sold,
       .product-detail-page .product-detail-stock {
         align-items: center;
@@ -676,7 +693,7 @@
         content: "";
         flex: 0 0 3px;
         height: 3px;
-        margin-right: 8px;
+        margin-right: 4px;
       }
       .product-detail-page .product-detail-currency {
         grid-area: currency;
@@ -715,10 +732,11 @@
       .product-detail-page .product-detail-price-row {
         align-items: center;
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px 12px;
+        flex-wrap: nowrap;
+        gap: 8px;
         grid-area: price;
         margin-top: 0;
+        min-width: 0;
         order: 8;
       }
       .product-detail-page .product-detail-price {
@@ -728,6 +746,8 @@
         letter-spacing: -.02em;
         line-height: 1.2;
         margin: 0 !important;
+        order: 0;
+        white-space: nowrap;
       }
       .product-detail-page .product-detail-discount {
         align-items: center;
@@ -735,10 +755,13 @@
         border-radius: 999px;
         color: #1d4fb8;
         display: inline-flex;
+        flex: 0 0 auto;
         font-size: 12px;
         font-weight: 600;
         line-height: 1.2;
+        order: 1;
         padding: 4px 10px;
+        white-space: nowrap;
       }
       .product-detail-mobile-benefits {
         align-items: start;
@@ -874,6 +897,8 @@
       .product-detail-page .product-detail-stock { font-size: 11px; }
       .product-detail-page .product-detail-sold::before,
       .product-detail-page .product-detail-stock::before { margin-right: 4px; }
+      .product-detail-page .product-detail-price { font-size: 26px; }
+      .product-detail-page .product-detail-discount { font-size: 11px; padding: 4px 8px; }
     }
   </style>
 </head>
@@ -1023,7 +1048,7 @@
                     <div class="product-detail-rating" aria-label="Rating {{ number_format($averageRating, 1) }} dari 5">
                       <span class="product-detail-rating-star" aria-hidden="true">★</span>
                       <span>{{ number_format($averageRating, 1) }}</span>
-                      <span class="product-detail-review-count">({{ __('store.review_count', ['count' => $reviewCount]) }})</span>
+                      <span class="product-detail-review-count" aria-label="{{ __('store.review_count', ['count' => $reviewCount]) }}"><span class="product-detail-review-count-desktop">({{ __('store.review_count', ['count' => $reviewCount]) }})</span><span class="product-detail-review-count-mobile">{{ number_format($reviewCount) }}</span></span>
                     </div>
                     <span class="product-detail-sold">{{ __('store.sold_count', ['count' => number_format($soldCount)]) }}</span>
                     <div

@@ -70,6 +70,12 @@
             .cart-continue-shopping { display: inline-block; margin-top: 20px; }
             .cart-action-bar { display: block; }
             body.has-cart-action-bar { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+            body.has-cart-action-bar .storefront-whatsapp-float {
+                bottom: calc(68px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
+                height: 48px;
+                right: 20px;
+                width: 48px;
+            }
         }
         @media (max-width: 650px) {
             .cart-item { align-items: start; gap: 10px; }
@@ -85,6 +91,10 @@
             .cart-action-total strong { font-size: 18px; }
             .cart-action-bar .btn-checkout { min-height: 44px; min-width: 132px; padding: 0 14px; }
             body.has-cart-action-bar { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+            body.has-cart-action-bar .storefront-whatsapp-float {
+                bottom: calc(60px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
+                right: 12px;
+            }
         }
     </style>
 </head>
