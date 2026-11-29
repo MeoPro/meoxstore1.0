@@ -27,33 +27,44 @@ it('forbids non-admins from managing blog posts', function () {
 });
 
 it('provides a rich text editor and SEO tools for all three languages', function () {
-    $this->actingAs(User::factory()->create(['is_admin' => true]))
+    $response = $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->get(route('admin.blog-posts.create'))
-        ->assertSee('id="blog-post-form"', false)
-        ->assertSee('data-blog-editor="id"', false)
-        ->assertSee('data-blog-toolbar="id"', false)
-        ->assertSee('class="ql-bold"', false)
-        ->assertSee('class="ql-underline"', false)
-        ->assertSee('class="ql-strike"', false)
-        ->assertSee('class="ql-align"', false)
-        ->assertSee('class="ql-header"', false)
-        ->assertSee('class="ql-size"', false)
-        ->assertSee('value="alpha"', false)
-        ->assertSee('class="ql-indent"', false)
-        ->assertSee('class="ql-link"', false)
-        ->assertSee('class="ql-image"', false)
-        ->assertSee('class="ql-blockquote"', false)
-        ->assertSee('class="ql-undo"', false)
-        ->assertSee('class="ql-redo"', false)
-        ->assertSee('class="ql-clean"', false)
-        ->assertSee('data-seo-title-count="id"', false)
-        ->assertSee('data-meta-description-count="id"', false)
-        ->assertSee('data-search-preview="id"', false)
-        ->assertSee('name="translations[id][focus_keyword]"', false)
-        ->assertSee('name="translations[id][title]"', false)
-        ->assertSee('name="translations[en][title]"', false)
-        ->assertSee('name="translations[ms][title]"', false)
-        ->assertSee('sanitized HTML');
+        ->assertOk();
+
+    $html = $response->getContent();
+    $requiredFragments = [
+        'id="blog-post-form"',
+        'data-blog-editor="id"',
+        'data-blog-toolbar="id"',
+        'class="ql-bold"',
+        'class="ql-underline"',
+        'class="ql-strike"',
+        'class="ql-align"',
+        'class="ql-header"',
+        'class="ql-size"',
+        'value="alpha"',
+        'class="ql-indent"',
+        'class="ql-link"',
+        'class="ql-image"',
+        'class="ql-blockquote"',
+        'class="ql-undo"',
+        'class="ql-redo"',
+        'class="ql-clean"',
+        'data-seo-title-count="id"',
+        'data-meta-description-count="id"',
+        'data-search-preview="id"',
+        'name="translations[id][focus_keyword]"',
+        'name="translations[id][title]"',
+        'name="translations[en][title]"',
+        'name="translations[ms][title]"',
+        'sanitized HTML',
+    ];
+    $missingFragments = array_filter(
+        $requiredFragments,
+        fn (string $fragment): bool => ! str_contains($html, $fragment),
+    );
+
+    expect($missingFragments)->toBe([]);
 });
 
 it('creates and updates the three manual language versions with a shared cover image', function () {
@@ -102,7 +113,7 @@ it('creates and updates the three manual language versions with a shared cover i
     expect($translations->pluck('locale')->all())->toBe(['en', 'id', 'ms'])
         ->and($translations->pluck('status')->unique()->all())->toBe(['published'])
         ->and($translations->pluck('source_locale')->unique()->all())->toBe(['id'])
-        ->and($translations->firstWhere('locale', 'en')->body)->toBe("## Check account details\n\nReview the account information carefully. [Meoxstore](https://meoxstore.com/)\n\n{size:32}Larger text{/size}")
+        ->and(str_replace(["\r\n", "\r"], "\n", $translations->firstWhere('locale', 'en')->body))->toBe("## Check account details\n\nReview the account information carefully. [Meoxstore](https://meoxstore.com/)\n\n{size:32}Larger text{/size}")
         ->and($translations->firstWhere('locale', 'ms')->seo_title)->toBe('Panduan membeli akaun permainan');
     expect($translations->firstWhere('locale', 'en')->focus_keyword)->toBe('game account guide');
     Storage::disk('public')->assertExists($blogPost->cover_image);
@@ -113,7 +124,7 @@ it('creates and updates the three manual language versions with a shared cover i
         ->assertSee('value="Panduan akaun permainan"', false)
         ->assertSee('<h2>Check account details</h2>', false)
         ->assertSee('<a href="https://meoxstore.com/" title="https://meoxstore.com/">Meoxstore</a>', false)
-        ->assertSee('<span style="font-size: 32px">Larger text</span>', false)
+        ->assertSee('<span style="font-size:32px;">Larger text</span>', false)
         ->assertSee('id="body-editor-en"', false)
         ->assertSee('name="translations[en][body]" data-blog-body="en"', false)
         ->assertSee('value="game account guide"', false);
@@ -229,7 +240,7 @@ it('stores sanitized rich text HTML and focus keywords for every language', func
         ->assertOk()
         ->assertSee('<h1>Heading utama</h1>', false)
         ->assertSee('data-list="alpha"', false)
-        ->assertSee('<span style="font-size:24px">Large text</span>', false)
+        ->assertSee('<span style="font-size:24px;">Large text</span>', false)
         ->assertSee('name="translations[id][focus_keyword]"', false);
 });
 

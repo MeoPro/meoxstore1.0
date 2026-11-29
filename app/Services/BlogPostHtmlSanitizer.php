@@ -19,7 +19,11 @@ class BlogPostHtmlSanitizer
             'blockquote[class|style],a[href|title],img[src|alt|width|height|class|style],'.
             'span[class|style],pre,code',
         );
-        $config->set('CSS.AllowedProperties', ['font-size', 'text-align', 'list-style-type']);
+        $config->set('CSS.AllowedProperties', array_fill_keys([
+            'font-size',
+            'text-align',
+            'list-style-type',
+        ], true));
         $config->set('Attr.AllowedClasses', array_fill_keys([
             'ql-align-center',
             'ql-align-right',
@@ -31,13 +35,18 @@ class BlogPostHtmlSanitizer
             'http' => true,
             'https' => true,
         ]);
+        $config->getHTMLDefinition(true)->addAttribute(
+            'li',
+            'data-list',
+            'Enum#ordered,bullet,alpha,checked,unchecked',
+        );
 
         $this->purifier = new HTMLPurifier($config);
     }
 
     public function sanitize(string $html): string
     {
-        return $this->purifier->purify($html);
+        return str_replace(["\r\n", "\r"], "\n", $this->purifier->purify($html));
     }
 
     public function forEditor(string $content): string

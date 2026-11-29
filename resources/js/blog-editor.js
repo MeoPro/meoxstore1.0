@@ -56,11 +56,6 @@ if (form) {
                 toolbar: {
                     container: toolbar,
                     handlers: {
-                        alpha() {
-                            const currentList = this.quill.getFormat().list;
-
-                            this.quill.format('list', currentList === 'alpha' ? false : 'alpha', 'user');
-                        },
                         image() {
                             const url = window.prompt('Enter an HTTP or HTTPS image URL:');
                             const safeUrl = url ? isSafeUrl(url) : null;
@@ -123,7 +118,12 @@ if (form) {
 
     form.addEventListener('submit', () => {
         editors.forEach(({ quill, bodyField }) => {
-            bodyField.value = quill.root.innerHTML;
+            const content = document.createElement('div');
+            content.innerHTML = quill.root.innerHTML;
+            content.querySelectorAll('a[href]').forEach((link) => {
+                link.title = link.href;
+            });
+            bodyField.value = content.innerHTML;
         });
     });
 

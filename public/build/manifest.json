@@ -13,7 +13,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CX-DnbH7.css",
+    "file": "assets/app-BcZ51mUA.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -49,7 +49,7 @@
     ]
   },
   "resources/css/templatemo-stand-blog.css": {
-    "file": "assets/templatemo-stand-blog-Ch3kpOjZ.css",
+    "file": "assets/templatemo-stand-blog-Dmm8XHom.css",
     "src": "resources/css/templatemo-stand-blog.css",
     "isEntry": true,
     "name": "templatemo-stand-blog",
@@ -62,6 +62,15 @@
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
+  },
+  "resources/js/blog-editor.js": {
+    "file": "assets/blog-editor-CI5MeXMY.js",
+    "name": "blog-editor",
+    "src": "resources/js/blog-editor.js",
+    "isEntry": true,
+    "css": [
+      "assets/blog-editor-Bl_UMOml.css"
+    ]
   },
   "resources/js/blog.js": {
     "file": "assets/blog-DLZLKu0c.js",

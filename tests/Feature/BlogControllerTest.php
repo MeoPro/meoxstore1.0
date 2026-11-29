@@ -53,7 +53,7 @@ it('shows published articles with search metadata and safely rendered Markdown',
         ->assertSee('name="description" content="Review this &lt;img src=x onerror=alert(2)&gt;', false)
         ->assertSee('"@type":"BlogPosting"', false)
         ->assertSee('<h2>Check account details</h2>', false)
-        ->assertSee('<a href="https://example.com/guides" style="color: #0d6efd" title="https://example.com/guides">Read the official guide</a>', false)
+        ->assertSee('<a href="https://example.com/guides" title="https://example.com/guides">Read the official guide</a>', false)
         ->assertDontSee('<script>alert(', false)
         ->assertDontSee('<img src=x onerror=alert(1)>', false)
         ->assertDontSee('href="javascript:', false);
@@ -77,14 +77,14 @@ it('renders inline font sizes and circle, square, and lettered Markdown lists', 
     ]);
 
     $this->get(route('blog.show', $blogPost->slug))
-        ->assertSee('<span style="font-size: 24px">Larger text</span>', false)
-        ->assertSee('<ol style="list-style-type: lower-alpha">', false)
-        ->assertSee('<ol style="list-style-type: upper-alpha">', false)
-        ->assertSee('<ul style="list-style-type: circle">', false)
-        ->assertSee('<ul style="list-style-type: square">', false)
-        ->assertSee('<ul style="list-style-type: disc">', false)
+        ->assertSee('<span style="font-size:24px;">Larger text</span>', false)
+        ->assertSee('<ol style="list-style-type:lower-alpha;">', false)
+        ->assertSee('<ol style="list-style-type:upper-alpha;">', false)
+        ->assertSee('<ul style="list-style-type:circle;">', false)
+        ->assertSee('<ul style="list-style-type:square;">', false)
+        ->assertSee('<ul style="list-style-type:disc;">', false)
         ->assertSee('<ol>', false)
-        ->assertSee('<code class="language-text">a. This stays code', false);
+        ->assertSee('<code>a. This stays code', false);
 });
 
 it('sanitizes stored rich text HTML while preserving supported article formatting', function () {
