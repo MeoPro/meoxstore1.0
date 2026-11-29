@@ -325,13 +325,15 @@ it('keeps guest cart items and checks out them together after sign in', function
         ->assertSee('class="cart-summary"', false)
         ->assertSee('class="cart-action-bar"', false)
         ->assertSee('data-viewport-action-bar', false)
-        ->assertSee('body.has-cart-action-bar .storefront-whatsapp-float', false)
-        ->assertSee('bottom: calc(68px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))', false)
-        ->assertSee('bottom: calc(60px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))', false)
+        ->assertSee('class="cart-mobile-topbar d-md-none"', false)
+        ->assertSee('aria-controls="cart-mobile-menu" data-cart-mobile-menu-toggle', false)
+        ->assertSee('.cart-page.has-cart-action-bar .storefront-whatsapp-float', false)
+        ->assertSee('bottom: calc(88px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))', false)
         ->assertSee('form="cart-checkout-form"', false)
         ->assertSee('data-cart-select-all', false)
         ->assertSee('class="cart-item-details"', false)
         ->assertSee('<summary>'.__('store.purchase_details').'</summary>', false)
+        ->assertSee('data-mobile-checkout', false)
         ->assertSee('data-selected-total', false)
         ->assertSee('data-selected-total-copy', false);
     $paymentSetting = PaymentSetting::query()->create([
@@ -364,6 +366,28 @@ it('keeps guest cart items and checks out them together after sign in', function
         ->and($order->items)->toHaveCount(2)
         ->and($firstVariant->fresh()->stock)->toBe(3)
         ->and($secondVariant->fresh()->stock)->toBe(3);
+});
+
+it('disables mobile cart checkout when selected order details are incomplete', function () {
+    $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'status' => 'active',
+    ]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 5, 'maximum_quantity' => 5]);
+
+    $response = $this->withSession([
+        'cart' => [$variant->id => 1],
+    ])->get(route('cart.index'))
+        ->assertOk()
+        ->assertSee('data-purchase-details-complete="false"', false)
+        ->assertSee('data-cart-details-save disabled', false)
+        ->assertSee('data-mobile-checkout disabled', false)
+        ->assertSee('Isi data order')
+        ->assertSee('Wajib');
+
+    expect(preg_match_all('/<button\b[^>]*data-checkout-button\b[^>]*disabled[^>]*>/', $response->getContent()))->toBe(1);
 });
 
 it('removes only selected cart items and their saved details', function () {
