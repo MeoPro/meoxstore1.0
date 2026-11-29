@@ -57,6 +57,8 @@ return [
     'price_currency' => 'Price currency',
     'currency' => 'Currency',
     'our_shop_title' => 'Our Shop',
+    'shop_category_seo_title' => 'Buy :categories at the lowest price in :period',
+    'product_seo_title' => ':product at the lowest price in :period',
     'no_products' => 'No products available',
     'variants' => 'variants',
     'view_product' => 'View :product',

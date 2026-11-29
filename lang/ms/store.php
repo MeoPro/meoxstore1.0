@@ -57,6 +57,8 @@ return [
     'price_currency' => 'Mata wang harga',
     'currency' => 'Mata wang',
     'our_shop_title' => 'Kedai Kami',
+    'shop_category_seo_title' => 'Beli :categories pada harga termurah :period',
+    'product_seo_title' => ':product pada harga termurah :period',
     'no_products' => 'Tiada produk tersedia',
     'variants' => 'varian',
     'view_product' => 'Lihat :product',

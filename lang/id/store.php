@@ -57,6 +57,8 @@ return [
     'price_currency' => 'Mata uang harga',
     'currency' => 'Mata uang',
     'our_shop_title' => 'Toko Kami',
+    'shop_category_seo_title' => 'Beli :categories Termurah :period',
+    'product_seo_title' => ':product Termurah :period',
     'no_products' => 'Produk belum tersedia',
     'variants' => 'varian',
     'view_product' => 'Lihat :product',

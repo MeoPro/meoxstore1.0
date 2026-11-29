@@ -67,8 +67,10 @@ it('shows active products with game category, image, and starting price', functi
 });
 
 it('includes selected item and game categories in the shop page title', function () {
+    $this->travelTo(Carbon::parse('2026-11-15 12:00:00'));
+
     $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
-    $itemCategory = ItemCategory::factory()->create(['name' => 'Joki']);
+    $itemCategory = ItemCategory::factory()->create(['name' => 'Akun']);
     Product::factory()->create([
         'game_category_id' => $gameCategory->id,
         'item_category_id' => $itemCategory->id,
@@ -79,7 +81,7 @@ it('includes selected item and game categories in the shop page title', function
         'game' => $gameCategory->slug,
         'item_category' => $itemCategory->slug,
     ]))
-        ->assertSee('<title>'.$itemCategory->localizedName().' Blox Fruit | Meoxstore</title>', false);
+        ->assertSee('<title>Beli Akun Blox Fruit Termurah November 2026 | Meoxstore</title>', false);
 });
 
 it('shows a stable daily selection of five to ten available products', function () {
@@ -856,6 +858,8 @@ it('shows other item categories on product details and links to that shop filter
 });
 
 it('includes the game category in the product page title', function () {
+    $this->travelTo(Carbon::parse('2026-11-15 12:00:00'));
+
     $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
     $product = Product::factory()->create([
         'game_category_id' => $gameCategory->id,
@@ -864,7 +868,7 @@ it('includes the game category in the product page title', function () {
     ]);
 
     $this->get(route('product-details.show', $product))
-        ->assertSee('<title>100 Level Blox Fruit | Meoxstore</title>', false);
+        ->assertSee('<title>100 Level Blox Fruit Termurah November 2026 | Meoxstore</title>', false);
 });
 
 it('filters shop products by selected game and renders server-side item category links', function () {

@@ -17,7 +17,12 @@
         $selectedItemCategory?->localizedName(),
         $selectedGameCategory?->name,
     ]);
-    $shopPageTitle = $shopTitleParts === [] ? __('store.our_shop_title') : implode(' ', $shopTitleParts);
+    $shopPageTitle = $shopTitleParts === []
+        ? __('store.our_shop_title')
+        : __('store.shop_category_seo_title', [
+            'categories' => implode(' ', $shopTitleParts),
+            'period' => now()->locale(app()->getLocale())->translatedFormat('F Y'),
+        ]);
 @endphp
 
   <head>

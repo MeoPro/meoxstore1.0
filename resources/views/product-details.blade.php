@@ -8,6 +8,11 @@
     if ($gameCategoryName !== null && mb_stripos($productPageTitle, $gameCategoryName) === false) {
         $productPageTitle .= ' '.$gameCategoryName;
     }
+
+    $productPageTitle = __('store.product_seo_title', [
+        'product' => $productPageTitle,
+        'period' => now()->locale(app()->getLocale())->translatedFormat('F Y'),
+    ]);
   @endphp
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
