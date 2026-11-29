@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
-    private const QUEUE_STATUSES = ['pending', 'payment_submitted'];
+    private const QUEUE_STATUSES = ['pending'];
 
     private const STATUS_TRANSITIONS = [
         'pending' => ['cancelled'],
@@ -54,7 +54,7 @@ class OrderController extends Controller
         $statuses = match ($list) {
             'queue' => self::QUEUE_STATUSES,
             'cancelled' => ['cancelled'],
-            default => ['payment_confirmed', 'completed'],
+            default => ['payment_submitted', 'payment_confirmed', 'completed'],
         };
         $title = match ($list) {
             'queue' => 'In Queue Orders',
@@ -64,7 +64,7 @@ class OrderController extends Controller
         $description = match ($list) {
             'queue' => 'Review payments and orders that still need attention.',
             'cancelled' => 'Review storefront orders that were cancelled.',
-            default => 'Review paid and completed storefront orders.',
+            default => 'Review submitted payments, paid orders, and completed storefront orders.',
         };
 
         $orders = Order::query()
@@ -99,7 +99,9 @@ class OrderController extends Controller
             'order' => $order->load(['user:id,name,email', 'items.product.gameCategory', 'messages']),
             'proofMimeType' => $proofMimeType,
             'ordersBackRoute' => match ($order->status) {
-                'pending', 'payment_submitted', 'payment_confirmed' => 'admin.orders.queue',
+                'pending' => 'admin.orders.queue',
+                'payment_submitted' => 'admin.orders.index',
+                'payment_confirmed' => 'admin.orders.index',
                 'cancelled' => 'admin.orders.cancelled',
                 default => 'admin.orders.index',
             },

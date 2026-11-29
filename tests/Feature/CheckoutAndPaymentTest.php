@@ -773,13 +773,16 @@ it('uses buyer timezones in admin order lists while preserving local order detai
         ->get(route('orders.show', $order))
         ->assertSee('datetime="2026-01-15T01:30:00+00:00" data-local-time', false)
         ->assertSee('15 Jan 2026, 01:30 UTC')
+        ->assertDontSee('data-payment-countdown', false)
         ->assertDontSee('data-timezone=', false);
 
     $this->actingAs($admin)
-        ->get(route('admin.orders.queue'))
+        ->get(route('admin.orders.index'))
         ->assertSee('datetime="2026-01-15T09:30:00+08:00"', false)
         ->assertSee('Jan 15, 2026 09:30 MYT')
-        ->assertSee('aria-label="Flag of Malaysia"', false)
+        ->assertSee('aria-label="Flag of Malaysia"', false);
+
+    $this->get(route('admin.orders.queue'))
         ->assertSee('datetime="2026-01-15T08:30:00+07:00"', false)
         ->assertSee('Jan 15, 2026 08:30 WIB')
         ->assertSee('aria-label="Flag of Indonesia"', false)

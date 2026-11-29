@@ -14,7 +14,7 @@ use InvalidArgumentException;
 
 class Order extends Model
 {
-    public const ADMIN_ACTION_STATUSES = ['payment_confirmed'];
+    public const ADMIN_ACTION_STATUSES = ['payment_submitted', 'payment_confirmed'];
 
     public const PAYMENT_WINDOW_HOURS = 6;
 

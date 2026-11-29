@@ -61,7 +61,7 @@
                 <label class="form-label mb-1" for="bulk-order-status">Change selected orders to</label>
                 <select class="form-select form-select-sm" id="bulk-order-status" name="status" required>
                     <option value="" selected disabled>Choose status</option>
-                    @foreach (['payment_confirmed', 'completed', 'cancelled'] as $status)
+                    @foreach ($statusTransitions['pending'] as $status)
                         <option value="{{ $status }}">{{ __('store.status_'.$status) }}</option>
                     @endforeach
                 </select>
@@ -147,7 +147,7 @@
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="status" value="payment_confirmed">
-                                            <input type="hidden" name="return_to" value="queue">
+                                            <input type="hidden" name="return_to" value="index">
                                             <button class="btn btn-sm btn-accent text-nowrap" type="submit">{{ __('store.accept_order') }}</button>
                                         </form>
                                     @endif

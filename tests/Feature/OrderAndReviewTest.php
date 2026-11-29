@@ -155,6 +155,7 @@ it('reserves stock for a customer order and counts sales only after completion',
     $this->actingAs($admin)
         ->get(route('admin.orders.show', $order))
         ->assertOk()
+        ->assertSee('href="'.route('admin.orders.index').'"', false)
         ->assertSee(route('admin.orders.payment-proof', $order))
         ->assertSee('class="order-proof-pdf"', false);
     $proofResponse = $this->get(route('admin.orders.payment-proof', $order))
@@ -162,19 +163,23 @@ it('reserves stock for a customer order and counts sales only after completion',
         ->assertHeader('Content-Type', 'application/pdf');
     expect($proofResponse->headers->get('content-disposition'))->toStartWith('inline;');
     Mail::fake();
-    $this->get(route('admin.orders.queue'))
+    $this->get(route('admin.orders.index'))
         ->assertSee(__('store.accept_order'))
         ->assertSee('value="payment_confirmed"', false)
         ->assertSee('data-order-url="'.route('admin.orders.show', $order).'"', false);
+    $this->get(route('admin.orders.queue'))
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $order).'"', false);
     $this->patch(route('admin.orders.status', $order), [
         'status' => 'payment_confirmed',
-        'return_to' => 'queue',
-    ])->assertRedirect(route('admin.orders.queue'));
+        'return_to' => 'index',
+    ])->assertRedirect(route('admin.orders.index'));
     expect($order->fresh()->status)->toBe('payment_confirmed');
-    $this->get(route('admin.orders.queue'))
+    $this->get(route('admin.orders.index'))
         ->assertSee('<input type="hidden" name="status" value="completed">', false)
         ->assertSee('action="'.route('admin.orders.status', $order).'"', false)
         ->assertSee('name="return_to" value="index"', false);
+    $this->get(route('admin.orders.show', $order))
+        ->assertSee('href="'.route('admin.orders.index').'"', false);
     Mail::assertQueued(BuyerOrderUpdate::class, fn (BuyerOrderUpdate $mail): bool => $mail->order->is($order)
         && $mail->type === BuyerOrderUpdateType::PaymentConfirmed
         && $mail->hasTo($buyer->email));
@@ -219,7 +224,7 @@ it('stores admin delivery information encrypted and emails it to the buyer when 
     Mail::fake();
 
     $this->actingAs($admin)
-        ->get(route('admin.orders.queue'))
+        ->get(route('admin.orders.index'))
         ->assertSee(__('store.accept_order'));
 
     $this->patch(route('admin.orders.delivery-details', $order), [
@@ -236,8 +241,8 @@ it('stores admin delivery information encrypted and emails it to the buyer when 
 
     $this->patch(route('admin.orders.status', $order), [
         'status' => 'payment_confirmed',
-        'return_to' => 'queue',
-    ])->assertRedirect(route('admin.orders.queue'));
+        'return_to' => 'index',
+    ])->assertRedirect(route('admin.orders.index'));
 
     $this->get(route('admin.orders.show', $order))
         ->assertSee(route('admin.orders.delivery-details', $order), false)
@@ -629,7 +634,7 @@ it('cancels an expired order and restores stock when a buyer submits payment pro
 
     $this->actingAs($buyer)
         ->post(route('orders.payment-proof', $order), [
-            'payment_proof' => UploadedFile::fake()->image('proof.jpg'),
+            'payment_proof' => UploadedFile::fake()->create('proof.jpg', 1, 'image/jpeg'),
         ])
         ->assertSessionHasErrors('payment_proof');
 

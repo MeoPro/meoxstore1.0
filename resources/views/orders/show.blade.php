@@ -210,7 +210,9 @@
         <section class="order-card">
             <h2>{{ __('store.order_items') }}</h2>
             @foreach ($order->items as $item)
-                @php($productDescription = $item->product_description ?: $item->product?->description)
+                @php
+                    $productDescription = $item->product_description ?: $item->product?->description;
+                @endphp
                 <div class="order-item">
                     <div class="align-items-center d-flex gap-3">
                         @if ($item->product?->image)
@@ -249,7 +251,9 @@
                 </details>
                 @foreach ($reviewableProducts as $product)
                     @if ($reviewedProducts->has($product->id))
-                        @php($review = $reviewedProducts->get($product->id))
+                        @php
+                            $review = $reviewedProducts->get($product->id);
+                        @endphp
                         <div class="order-review">
                             <h3 class="h6">{{ $product->localizedName() }}</h3>
                             <div class="text-warning" aria-label="{{ __('store.rating_out_of_five', ['rating' => $review->rating]) }}">{{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}</div>
@@ -259,7 +263,9 @@
                         </div>
                     @endif
                 @endforeach
-                @php($productsAwaitingReview = $reviewableProducts->reject(fn ($product) => $reviewedProducts->has($product->id))->values())
+                @php
+                    $productsAwaitingReview = $reviewableProducts->reject(fn ($product) => $reviewedProducts->has($product->id))->values();
+                @endphp
                 @if ($productsAwaitingReview->isNotEmpty())
                     <div class="alert mt-3" data-order-review-status role="status" aria-live="polite" hidden></div>
                     <form method="POST" action="{{ route('orders.reviews.batch', $order) }}" data-order-review-form data-error-text="{{ __('store.review_submission_failed') }}" data-submitting-text="{{ __('store.review_submitting') }}">
@@ -404,7 +410,8 @@
                         </form>
                     @endif
                 </section>
-            @elseif ($order->status === 'payment_submitted')
+            @endif
+            @if ($order->status === 'payment_submitted')
                 <section class="order-card"><p class="alert alert-info mb-0">{{ __('store.status_payment_submitted') }}</p></section>
             @endif
             @if ($order->status !== 'pending')

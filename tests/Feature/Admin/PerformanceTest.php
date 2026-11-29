@@ -96,7 +96,7 @@ it('forbids non-admin users from viewing sales performance', function () {
         ->assertForbidden();
 });
 
-it('shows an alert on Orders for paid storefront orders awaiting fulfillment', function () {
+it('shows an alert on Orders for submitted payments awaiting confirmation and paid orders awaiting fulfillment', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $buyer = User::factory()->create();
     $createOrder = function (string $status, string $source = 'storefront') use ($buyer): Order {
@@ -118,6 +118,12 @@ it('shows an alert on Orders for paid storefront orders awaiting fulfillment', f
     $order = $createOrder('pending');
     $this->get(route('admin.performance.index'))
         ->assertDontSee('data-order-action-alert', false);
+
+    $order->update(['status' => 'payment_submitted']);
+    $submittedResponse = $this->get(route('admin.performance.index'));
+    $submittedResponse
+        ->assertSee('data-order-action-alert', false)
+        ->assertSee(route('admin.orders.index'));
 
     $order->update(['status' => 'payment_confirmed']);
     $response = $this->get(route('admin.performance.index'));

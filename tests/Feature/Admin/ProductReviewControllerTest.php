@@ -124,7 +124,7 @@ it('requires admin permissions and validates reply image uploads', function () {
     expect($review->fresh()->admin_reply)->toBeNull();
 });
 
-it('shows unpaid orders and submitted proofs in In Queue while paid orders move to Orders', function () {
+it('shows unpaid orders in In Queue and submitted payment proofs in Orders', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $pendingOrder = Order::query()->create(['status' => 'pending', 'total' => '1000.00']);
     $submittedOrder = Order::query()->create(['status' => 'payment_submitted', 'total' => '2000.00']);
@@ -136,24 +136,33 @@ it('shows unpaid orders and submitted proofs in In Queue while paid orders move 
         ->get(route('admin.orders.queue'))
         ->assertSee('In Queue Orders')
         ->assertSee('#'.$pendingOrder->id)
-        ->assertSee('#'.$submittedOrder->id)
+        ->assertSee('value="cancelled"', false)
+        ->assertDontSee('value="payment_confirmed"', false)
+        ->assertDontSee('value="completed"', false)
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $submittedOrder).'"', false)
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $confirmedOrder).'"', false)
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $completedOrder).'"', false)
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $cancelledOrder).'"', false)
-        ->assertViewHas('orders', fn ($orders): bool => $orders->count() === 2
-            && $orders->contains(fn ($order): bool => $order->is($submittedOrder))
+        ->assertViewHas('orders', fn ($orders): bool => $orders->count() === 1
             && $orders->contains(fn ($order): bool => $order->is($pendingOrder)));
 
     $this->get(route('admin.orders.index'))
+        ->assertSee('#'.$submittedOrder->id)
+        ->assertSee(__('store.accept_order'))
+        ->assertSee('name="return_to" value="index"', false)
         ->assertSee('#'.$confirmedOrder->id)
         ->assertSee('#'.$completedOrder->id)
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $pendingOrder).'"', false)
-        ->assertDontSee('data-order-url="'.route('admin.orders.show', $submittedOrder).'"', false);
+        ->assertViewHas('orders', fn ($orders): bool => $orders->count() === 3
+            && $orders->contains(fn ($order): bool => $order->is($submittedOrder))
+            && $orders->contains(fn ($order): bool => $order->is($confirmedOrder))
+            && $orders->contains(fn ($order): bool => $order->is($completedOrder)));
 });
 
-it('separates paid, unpaid, completed, and cancelled storefront orders from cashier sales', function () {
+it('separates unpaid, submitted, paid, completed, and cancelled storefront orders from cashier sales', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $pendingOrder = Order::query()->create(['status' => 'pending', 'total' => '1000.00']);
+    $submittedOrder = Order::query()->create(['status' => 'payment_submitted', 'total' => '1250.00']);
     $confirmedOrder = Order::query()->create(['status' => 'payment_confirmed', 'total' => '1500.00']);
     $completedOrder = Order::query()->create(['status' => 'completed', 'total' => '2000.00']);
     $cancelledOrder = Order::query()->create(['status' => 'cancelled', 'total' => '3000.00']);
@@ -166,6 +175,7 @@ it('separates paid, unpaid, completed, and cancelled storefront orders from cash
     $this->actingAs($admin)
         ->get(route('admin.orders.index'))
         ->assertSee('Orders')
+        ->assertSee('data-order-url="'.route('admin.orders.show', $submittedOrder).'"', false)
         ->assertSee('data-order-url="'.route('admin.orders.show', $confirmedOrder).'"', false)
         ->assertSee('data-order-url="'.route('admin.orders.show', $completedOrder).'"', false)
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $pendingOrder).'"', false)
@@ -175,6 +185,7 @@ it('separates paid, unpaid, completed, and cancelled storefront orders from cash
 
     $this->get(route('admin.orders.queue'))
         ->assertSee('data-order-url="'.route('admin.orders.show', $pendingOrder).'"', false)
+        ->assertDontSee('data-order-url="'.route('admin.orders.show', $submittedOrder).'"', false)
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $confirmedOrder).'"', false)
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $completedOrder).'"', false)
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $cashierOrder).'"', false);
