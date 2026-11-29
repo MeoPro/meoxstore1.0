@@ -223,6 +223,9 @@ header .navbar {
 .navbar-collapse {
 	text-align: center;
 }
+.blog-storefront-page .navbar-collapse {
+	visibility: visible;
+}
 .navbar .navbar-nav .nav-item {
 	margin: 0px 15px;
 }
