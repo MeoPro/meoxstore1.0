@@ -1,6 +1,4 @@
 @php
-    $showPostDetails = $showPostDetails ?? false;
-    $defaultBlogPostUrl = $defaultBlogPostUrl ?? route('blog.posts');
     $isBlogHome = request()->routeIs('blog.index');
     $isBlogContent = request()->routeIs('blog.posts', 'blog.show', 'blog.categories.show');
 @endphp
@@ -31,11 +29,6 @@
                             @endif
                         </a>
                     </li>
-                    @if ($showPostDetails)
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ $defaultBlogPostUrl }}">Post Details</a>
-                        </li>
-                    @endif
                     <li @class(['nav-item', 'active' => request()->routeIs('contact')])>
                         <a class="nav-link" href="{{ route('contact') }}">Contact Us</a>
                     </li>

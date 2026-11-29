@@ -36,13 +36,16 @@ it('shows published articles with search metadata and safely rendered Markdown',
     $this->get(route('blog.posts'))
         ->assertOk()
         ->assertSee('A published game guide')
+        ->assertSee('<div class="col-lg-6 blog-listing-card-column">', false)
+        ->assertSee('<div class="blog-post blog-listing-card">', false)
+        ->assertDontSee('Post Details')
         ->assertDontSee('A private draft')
         ->assertDontSee('A scheduled article')
         ->assertSee('&lt;img src=x onerror=alert(1)&gt;', false)
         ->assertSee(asset('images/blog-thumb-01.jpg'), false)
         ->assertDontSee('<img src=x onerror=alert(1)>', false);
 
-    $this->get(route('blog.show', 'published-game-guide'))
+    $this->get(route('blog.show', ['locale' => 'id', 'blogPost' => 'published-game-guide']))
         ->assertOk()
         ->assertSee('<nav class="navbar navbar-expand-lg" aria-label="Blog navigation">', false)
         ->assertSee('<a class="navbar-brand" href="'.route('blog.index').'">', false)
@@ -83,7 +86,7 @@ it('renders inline font sizes and circle, square, and lettered Markdown lists', 
         'published_at' => now(),
     ]);
 
-    $this->get(route('blog.show', $blogPost->slug))
+    $this->get(route('blog.show', ['locale' => $blogPost->locale, 'blogPost' => $blogPost->slug]))
         ->assertSee('<span style="font-size:24px;">Larger text</span>', false)
         ->assertSee('<ol style="list-style-type:lower-alpha;">', false)
         ->assertSee('<ol style="list-style-type:upper-alpha;">', false)
@@ -102,7 +105,7 @@ it('sanitizes stored rich text HTML while preserving supported article formattin
         'published_at' => now(),
     ]);
 
-    $this->get(route('blog.show', $blogPost->slug))
+    $this->get(route('blog.show', ['locale' => $blogPost->locale, 'blogPost' => $blogPost->slug]))
         ->assertOk()
         ->assertSee('<h1>Article heading</h1>', false)
         ->assertSee('<strong>Important</strong>', false)
@@ -124,7 +127,7 @@ it('links plain text URLs in articles without changing existing links or code', 
         'published_at' => now(),
     ]);
 
-    $response = $this->get(route('blog.show', $blogPost->slug));
+    $response = $this->get(route('blog.show', ['locale' => $blogPost->locale, 'blogPost' => $blogPost->slug]));
 
     $response
         ->assertSee('<a href="https://meoxstore.com">https://meoxstore.com</a>', false)
@@ -184,15 +187,15 @@ it('hides drafts and future articles and lists public articles in the sitemap', 
         'published_at' => now()->addDay(),
     ]);
 
-    $this->get(route('blog.show', $draftPost->slug))->assertNotFound();
-    $this->get(route('blog.show', $futurePost->slug))->assertNotFound();
+    $this->get(route('blog.show', ['locale' => $draftPost->locale, 'blogPost' => $draftPost->slug]))->assertNotFound();
+    $this->get(route('blog.show', ['locale' => $futurePost->locale, 'blogPost' => $futurePost->slug]))->assertNotFound();
 
     $this->get(route('sitemap'))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
-        ->assertSee(route('blog.show', $publishedPost->slug), false)
-        ->assertDontSee(route('blog.show', $draftPost->slug), false)
-        ->assertDontSee(route('blog.show', $futurePost->slug), false);
+        ->assertSee(route('blog.show', ['locale' => $publishedPost->locale, 'blogPost' => $publishedPost->slug]), false)
+        ->assertDontSee(route('blog.show', ['locale' => $draftPost->locale, 'blogPost' => $draftPost->slug]), false)
+        ->assertDontSee(route('blog.show', ['locale' => $futurePost->locale, 'blogPost' => $futurePost->slug]), false);
 
     $this->get(route('robots'))
         ->assertOk()
@@ -284,7 +287,7 @@ it('shows published articles on the blog homepage and links to the entries list'
 
     $response = $this->get(route('blog.index'))
         ->assertSee('class="owl-banner owl-carousel"', false)
-        ->assertSee(route('blog.show', $newestPost->slug), false)
+        ->assertSee(route('blog.show', ['locale' => $newestPost->locale, 'blogPost' => $newestPost->slug]), false)
         ->assertSee(route('blog.posts'), false)
         ->assertSee(route('locale.update'), false)
         ->assertDontSee('Post Details')
@@ -354,14 +357,25 @@ it('keeps articles separate when the selected language changes and exposes accou
         ->assertDontSee($legacyPost->title);
 
     $this->withSession(['locale' => 'en'])
-        ->get(route('blog.show', $sourcePost->slug))
+        ->get(route('blog.show', ['locale' => $sourcePost->locale, 'blogPost' => $sourcePost->slug]))
         ->assertOk()
         ->assertSee('Panduan akun game')
-        ->assertSee('<link rel="canonical" href="'.route('blog.show', $sourcePost->slug).'"', false);
+        ->assertSee('<link rel="canonical" href="'.route('blog.show', ['locale' => $sourcePost->locale, 'blogPost' => $sourcePost->slug]).'"', false);
 
     $this->withSession(['locale' => 'en'])
-        ->get(route('blog.show', $legacyPost->slug))
-        ->assertSee($legacyPost->title);
+        ->get(route('blog.legacy.show', $legacyPost->slug))
+        ->assertMovedPermanently()
+        ->assertRedirect(route('blog.show', ['locale' => 'id', 'blogPost' => $legacyPost->slug]));
+
+    $this->get(route('blog.legacy.show', $englishPost->slug))
+        ->assertMovedPermanently()
+        ->assertRedirect(route('blog.show', ['locale' => 'id', 'blogPost' => $sourcePost->slug]));
+
+    $this->get(route('blog.show', ['locale' => 'id', 'blogPost' => $englishPost->slug]))
+        ->assertNotFound();
+
+    $this->get('/fr/blog/'.$englishPost->slug)
+        ->assertNotFound();
 
     $this->actingAs(User::factory()->create())
         ->get(route('blog.index'))
@@ -370,8 +384,11 @@ it('keeps articles separate when the selected language changes and exposes accou
         ->assertSee(route('locale.update'), false)
         ->assertDontSee('Post Details');
 
-    $this->get(route('blog.show', $englishPost->slug))
+    $this->withSession(['locale' => 'id'])
+        ->get(route('blog.show', ['locale' => 'en', 'blogPost' => $englishPost->slug]))
         ->assertSee('Game account guide')
+        ->assertSee('Back to all articles')
+        ->assertDontSee('Kembali ke semua artikel')
         ->assertSee('action="'.route('logout').'"', false);
 });
 
@@ -487,7 +504,7 @@ it('renders active sidebar blocks in configured order on blog lists and articles
         ->assertDontSee('Available sidebar game')
         ->assertDontSee('Available sidebar item');
 
-    $this->get(route('blog.show', $post->slug))
+    $this->get(route('blog.show', ['locale' => $post->locale, 'blogPost' => $post->slug]))
         ->assertSee('Poster promotion')
         ->assertDontSee('Featured catalog item')
         ->assertSee($category->name);
@@ -533,25 +550,25 @@ it('renders locale-specific SEO metadata, canonical URLs, and published hreflang
         'status' => 'draft',
     ]);
 
-    $this->get(route('blog.show', $indonesianPost->slug))
+    $this->get(route('blog.show', ['locale' => $indonesianPost->locale, 'blogPost' => $indonesianPost->slug]))
         ->assertOk()
         ->assertSee('<html lang="id">', false)
         ->assertSee('<title>SEO Indonesia | Meoxstore</title>', false)
         ->assertSee('<meta name="description" content="Deskripsi untuk pembaca Indonesia.">', false)
-        ->assertSee('<link rel="canonical" href="'.route('blog.show', $indonesianPost->slug).'">', false)
-        ->assertSee('<link rel="alternate" hreflang="id-ID" href="'.route('blog.show', $indonesianPost->slug).'">', false)
-        ->assertSee('<link rel="alternate" hreflang="en" href="'.route('blog.show', $englishPost->slug).'">', false)
+        ->assertSee('<link rel="canonical" href="'.route('blog.show', ['locale' => $indonesianPost->locale, 'blogPost' => $indonesianPost->slug]).'">', false)
+        ->assertSee('<link rel="alternate" hreflang="id-ID" href="'.route('blog.show', ['locale' => $indonesianPost->locale, 'blogPost' => $indonesianPost->slug]).'">', false)
+        ->assertSee('<link rel="alternate" hreflang="en" href="'.route('blog.show', ['locale' => $englishPost->locale, 'blogPost' => $englishPost->slug]).'">', false)
         ->assertDontSee('hreflang="ms-MY"', false);
 
-    $this->get(route('blog.show', $englishPost->slug))
+    $this->get(route('blog.show', ['locale' => $englishPost->locale, 'blogPost' => $englishPost->slug]))
         ->assertOk()
         ->assertSee('<html lang="en">', false)
         ->assertSee('<title>English SEO title | Meoxstore</title>', false)
         ->assertSee('<meta name="description" content="A description for English readers.">', false)
-        ->assertSee('<link rel="canonical" href="'.route('blog.show', $englishPost->slug).'">', false);
+        ->assertSee('<link rel="canonical" href="'.route('blog.show', ['locale' => $englishPost->locale, 'blogPost' => $englishPost->slug]).'">', false);
 
     $this->get(route('sitemap'))
-        ->assertSee(route('blog.show', $indonesianPost->slug), false)
-        ->assertSee(route('blog.show', $englishPost->slug), false)
-        ->assertDontSee(route('blog.show', $malayPost->slug), false);
+        ->assertSee(route('blog.show', ['locale' => $indonesianPost->locale, 'blogPost' => $indonesianPost->slug]), false)
+        ->assertSee(route('blog.show', ['locale' => $englishPost->locale, 'blogPost' => $englishPost->slug]), false)
+        ->assertDontSee(route('blog.show', ['locale' => $malayPost->locale, 'blogPost' => $malayPost->slug]), false);
 });

@@ -27,16 +27,19 @@ class RegisteredUserController extends Controller
     {
         $request->merge([
             'email' => Str::lower(trim((string) $request->input('email', ''))),
+            'username' => Str::lower(trim((string) $request->input('username', ''))),
         ]);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'max:32', 'alpha_dash:ascii', 'unique:users,username'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
         $user = User::query()->create([
             'name' => $validated['name'],
+            'username' => $validated['username'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
         ]);

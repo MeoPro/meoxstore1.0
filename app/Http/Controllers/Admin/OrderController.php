@@ -197,6 +197,35 @@ class OrderController extends Controller
         };
     }
 
+    public function markFullyRefunded(Order $order): RedirectResponse
+    {
+        abort_unless(
+            $order->source === 'storefront'
+                && in_array($order->status, ['payment_confirmed', 'completed'], true),
+            422,
+            'Only paid storefront orders can be marked fully refunded.',
+        );
+
+        DB::transaction(function () use ($order): void {
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            abort_unless(
+                $lockedOrder->source === 'storefront'
+                    && in_array($lockedOrder->status, ['payment_confirmed', 'completed'], true),
+                422,
+                'Only paid storefront orders can be marked fully refunded.',
+            );
+
+            abort_if($lockedOrder->fully_refunded_at !== null, 409, 'This order is already marked fully refunded.');
+
+            $lockedOrder->update(['fully_refunded_at' => now()]);
+        });
+
+        return redirect()
+            ->route('admin.orders.show', $order)
+            ->with('success', 'Order marked fully refunded and excluded from customer rankings.');
+    }
+
     public function bulkUpdateStatus(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -255,6 +284,8 @@ class OrderController extends Controller
 
     private function applyStatusTransition(Order $order, string $nextStatus): void
     {
+        abort_if($order->fully_refunded_at !== null, 422, 'A fully refunded order cannot be changed.');
+
         if ($nextStatus === 'cancelled') {
             $this->cancelOrder->handle($order);
 

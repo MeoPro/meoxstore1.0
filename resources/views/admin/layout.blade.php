@@ -645,6 +645,12 @@
                 <a href="{{ route('admin.performance.index') }}" class="{{ request()->routeIs('admin.performance.*') ? 'active' : '' }}">
                     <x-admin-icon name="dashboard" class="admin-nav-icon" /><span class="admin-nav-text">Performance</span>
                 </a>
+                <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                    <x-admin-icon name="users" class="admin-nav-icon" /><span class="admin-nav-text">Users</span>
+                </a>
+                <a href="{{ route('admin.leaderboard.index') }}" class="{{ request()->routeIs('admin.leaderboard.*') ? 'active' : '' }}">
+                    <x-admin-icon name="trophy" class="admin-nav-icon" /><span class="admin-nav-text">Leaderboard</span>
+                </a>
             </div>
             <div class="admin-nav-group">
                 <p class="admin-nav-label">Store</p>

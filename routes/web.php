@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\GameCategoryController;
 use App\Http\Controllers\Admin\GoogleBusinessProfileController;
 use App\Http\Controllers\Admin\HomeBannerController;
 use App\Http\Controllers\Admin\ItemCategoryController;
+use App\Http\Controllers\Admin\LeaderboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PaymentSettingsController;
 use App\Http\Controllers\Admin\PerformanceController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Admin\ProductCurrencyRateController;
 use App\Http\Controllers\Admin\ProductReviewController as AdminProductReviewController;
 use App\Http\Controllers\Admin\SocialLinkController;
 use App\Http\Controllers\Admin\SystemStatusController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BlogController;
@@ -44,7 +46,10 @@ Route::get('/blog', [BlogController::class, 'home'])->name('blog.index');
 Route::get('/blog/posts', [BlogController::class, 'index'])->name('blog.posts');
 Route::get('/blog/category/{blogCategory:slug}', [BlogController::class, 'category'])->name('blog.categories.show');
 Route::view('/blog/about-us', 'about')->name('about');
-Route::get('/blog/{blogPost:slug}', [BlogController::class, 'show'])->name('blog.show');
+Route::get('/{locale}/blog/{blogPost:slug}', [BlogController::class, 'show'])
+    ->where('locale', 'id|en|ms')
+    ->name('blog.show');
+Route::get('/blog/{blogPost:slug}', [BlogController::class, 'redirectLegacy'])->name('blog.legacy.show');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/robots.txt', function (): Response {
     return response(
@@ -137,6 +142,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ->middleware('throttle:2,1')
         ->name('system-status.process-queue');
     Route::get('performance', PerformanceController::class)->name('performance.index');
+    Route::get('users', [UserController::class, 'index'])->name('users.index');
+    Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
+    Route::patch('users/{user}/username', [UserController::class, 'updateUsername'])->name('users.username.update');
+    Route::patch('users/{user}/status', [UserController::class, 'updateStatus'])->name('users.status');
+    Route::get('leaderboard', [LeaderboardController::class, 'index'])->name('leaderboard.index');
+    Route::put('leaderboard/rewards', [LeaderboardController::class, 'storeReward'])->name('leaderboard.rewards.store');
+    Route::delete('leaderboard/rewards/{reward}', [LeaderboardController::class, 'destroyReward'])->name('leaderboard.rewards.destroy');
+    Route::post('leaderboard/rewards/generate-history', [LeaderboardController::class, 'generateHistory'])
+        ->name('leaderboard.rewards.generate-history');
+    Route::patch('leaderboard/history/{history}/status', [LeaderboardController::class, 'updateHistoryStatus'])
+        ->name('leaderboard.history.status');
     Route::get('cashier', [CashierController::class, 'index'])->name('cashier.index');
     Route::post('cashier', [CashierController::class, 'store'])->name('cashier.store');
     Route::get('cashier/history', [CashierController::class, 'history'])->name('cashier.history');
@@ -173,6 +189,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ->name('orders.messages.destroy');
     Route::get('orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
     Route::patch('orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.status');
+    Route::post('orders/{order}/fully-refunded', [AdminOrderController::class, 'markFullyRefunded'])
+        ->name('orders.fully-refunded');
     Route::patch('orders/{order}/delivery-details', [AdminOrderController::class, 'updateDeliveryDetails'])
         ->name('orders.delivery-details');
     Route::get('orders/{order}/payment-proof', [AdminOrderController::class, 'paymentProof'])->name('orders.payment-proof');

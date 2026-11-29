@@ -68,7 +68,7 @@ https://templatemo.com/tm-551-stand-blog
                   <div class="meta-category">
                     <span>{{ $blogCategory?->name ?? __('store.blog') }}</span>
                   </div>
-                  <a href="{{ route('blog.show', $blogPost->slug) }}"><h4>{{ $blogPost->title }}</h4></a>
+                  <a href="{{ route('blog.show', ['locale' => $blogPost->locale, 'blogPost' => $blogPost->slug]) }}"><h4>{{ $blogPost->title }}</h4></a>
                   <ul class="post-info">
                     <li><a href="{{ route('blog.index') }}">Meoxstore</a></li>
                     <li><time datetime="{{ $blogPost->published_at->toAtomString() }}">{{ $blogPost->published_at->format('M j, Y') }}</time></li>
@@ -144,7 +144,7 @@ https://templatemo.com/tm-551-stand-blog
                       </div>
                       <div class="down-content">
                         <span>{{ $blogCategory?->name ?? __('store.blog') }}</span>
-                        <a href="{{ route('blog.show', $blogPost->slug) }}"><h4>{{ $blogPost->title }}</h4></a>
+                        <a href="{{ route('blog.show', ['locale' => $blogPost->locale, 'blogPost' => $blogPost->slug]) }}"><h4>{{ $blogPost->title }}</h4></a>
                         <ul class="post-info">
                           <li><a href="{{ route('blog.index') }}">Meoxstore</a></li>
                           <li><time datetime="{{ $blogPost->published_at->toAtomString() }}">{{ $blogPost->published_at->format('M j, Y') }}</time></li>
@@ -172,8 +172,8 @@ https://templatemo.com/tm-551-stand-blog
                             <div class="col-6">
                               <ul class="post-share">
                                 <li><i class="fa fa-share-alt" aria-hidden="true"></i></li>
-                                <li><a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(route('blog.show', $blogPost->slug)) }}" target="_blank" rel="noopener noreferrer">Facebook</a>,</li>
-                                <li><a href="https://twitter.com/intent/tweet?url={{ urlencode(route('blog.show', $blogPost->slug)) }}&amp;text={{ urlencode($blogPost->title) }}" target="_blank" rel="noopener noreferrer">Twitter</a></li>
+                                <li><a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(route('blog.show', ['locale' => $blogPost->locale, 'blogPost' => $blogPost->slug])) }}" target="_blank" rel="noopener noreferrer">Facebook</a>,</li>
+                                <li><a href="https://twitter.com/intent/tweet?url={{ urlencode(route('blog.show', ['locale' => $blogPost->locale, 'blogPost' => $blogPost->slug])) }}&amp;text={{ urlencode($blogPost->title) }}" target="_blank" rel="noopener noreferrer">Twitter</a></li>
                               </ul>
                             </div>
                           </div>
@@ -212,7 +212,7 @@ https://templatemo.com/tm-551-stand-blog
                     <div class="content">
                       <ul>
                         @forelse ($recentBlogPosts as $recentBlogPost)
-                          <li><a href="{{ route('blog.show', $recentBlogPost->slug) }}">
+                          <li><a href="{{ route('blog.show', ['locale' => $recentBlogPost->locale, 'blogPost' => $recentBlogPost->slug]) }}">
                             <h5>{{ $recentBlogPost->title }}</h5>
                             <time datetime="{{ $recentBlogPost->published_at->toAtomString() }}">{{ $recentBlogPost->published_at->format('M j, Y') }}</time>
                           </a></li>

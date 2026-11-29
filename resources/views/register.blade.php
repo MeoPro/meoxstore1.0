@@ -50,6 +50,11 @@
             @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
         <div class="mb-3">
+            <label class="form-label" for="username">{{ __('store.username') }}</label>
+            <input class="form-control @error('username') is-invalid @enderror" id="username" name="username" value="{{ old('username') }}" autocomplete="username" maxlength="32" pattern="[A-Za-z0-9_-]+" required>
+            @error('username')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        </div>
+        <div class="mb-3">
             <label class="form-label" for="email">{{ __('store.email') }}</label>
             <input class="form-control @error('email') is-invalid @enderror" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" maxlength="255" required>
             @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror

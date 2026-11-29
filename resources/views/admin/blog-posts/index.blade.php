@@ -77,7 +77,7 @@
                             <td>
                                 <div class="d-flex justify-content-end gap-2">
                                     @if ($blogPost->isPubliclyAvailable())
-                                        <a class="btn btn-sm btn-outline-secondary" href="{{ route('blog.show', $blogPost->slug) }}" target="_blank" rel="noopener">View</a>
+                                        <a class="btn btn-sm btn-outline-secondary" href="{{ route('blog.show', ['locale' => $blogPost->locale, 'blogPost' => $blogPost->slug]) }}" target="_blank" rel="noopener">View</a>
                                     @endif
                                     <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.blog-posts.edit', $blogPost) }}">Edit</a>
                                     <form method="POST" action="{{ route('admin.blog-posts.destroy', $blogPost) }}" onsubmit="return confirm('Delete this article?')">

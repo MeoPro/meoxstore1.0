@@ -38,7 +38,7 @@ https://templatemo.com/tm-551-stand-blog
 
   <body class="blog-storefront-page">
     @php($defaultBlogPost = $featuredPosts->first())
-    @php($defaultBlogPostUrl = $defaultBlogPost ? route('blog.show', $defaultBlogPost->slug) : route('blog.posts'))
+    @php($defaultBlogPostUrl = $defaultBlogPost ? route('blog.show', ['locale' => $defaultBlogPost->locale, 'blogPost' => $defaultBlogPost->slug]) : route('blog.posts'))
 
     <!-- ***** Preloader Start ***** -->
     <div id="preloader">
@@ -51,10 +51,7 @@ https://templatemo.com/tm-551-stand-blog
     <!-- ***** Preloader End ***** -->
 
     <!-- Header -->
-    @include('blog._navigation', [
-        'showPostDetails' => true,
-        'defaultBlogPostUrl' => $defaultBlogPostUrl,
-    ])
+    @include('blog._navigation')
 
     <!-- Page Content -->
     <!-- Banner Starts Here -->
@@ -107,8 +104,8 @@ https://templatemo.com/tm-551-stand-blog
                 @forelse ($blogPosts as $blogPost)
                   @php($blogCategory = $blogPost->categories->first())
                   @php($blogExcerpt = $blogPost->excerpt ?: \Illuminate\Support\Str::limit(strip_tags($blogPost->body), 180))
-                  <div class="col-lg-6">
-                    <div class="blog-post">
+                  <div class="col-lg-6 blog-listing-card-column">
+                    <div class="blog-post blog-listing-card">
                       <div class="blog-thumb">
                         @if ($blogPost->cover_image)
                           <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($blogPost->cover_image) }}" alt="{{ $blogPost->title }}" data-blog-cover data-fallback-src="{{ asset('images/blog-thumb-01.jpg') }}" loading="lazy">
@@ -118,7 +115,7 @@ https://templatemo.com/tm-551-stand-blog
                       </div>
                       <div class="down-content">
                         <span>{{ $blogCategory?->name ?? __('store.blog') }}</span>
-                        <a href="{{ route('blog.show', $blogPost->slug) }}"><h4>{{ $blogPost->title }}</h4></a>
+                        <a href="{{ route('blog.show', ['locale' => $blogPost->locale, 'blogPost' => $blogPost->slug]) }}"><h4>{{ $blogPost->title }}</h4></a>
                         <ul class="post-info">
                           <li><a href="{{ route('blog.index') }}">Meoxstore</a></li>
                           <li><time datetime="{{ $blogPost->published_at->toAtomString() }}">{{ $blogPost->published_at->format('M j, Y') }}</time></li>
@@ -191,7 +188,7 @@ https://templatemo.com/tm-551-stand-blog
                     <div class="content">
                       <ul>
                         @forelse ($recentBlogPosts as $recentBlogPost)
-                          <li><a href="{{ route('blog.show', $recentBlogPost->slug) }}">
+                          <li><a href="{{ route('blog.show', ['locale' => $recentBlogPost->locale, 'blogPost' => $recentBlogPost->slug]) }}">
                             <h5>{{ $recentBlogPost->title }}</h5>
                             <time datetime="{{ $recentBlogPost->published_at->toAtomString() }}">{{ $recentBlogPost->published_at->format('M j, Y') }}</time>
                           </a></li>

@@ -285,6 +285,7 @@ return [
     'account_settings' => 'Pengaturan akun',
     'save_profile' => 'Simpan profil',
     'name' => 'Nama',
+    'username' => 'Username',
     'email' => 'Alamat email',
     'change_password' => 'Ubah kata sandi',
     'current_password' => 'Kata sandi saat ini',

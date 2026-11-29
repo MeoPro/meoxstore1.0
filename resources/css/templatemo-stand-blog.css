@@ -568,6 +568,94 @@ header .navbar {
 	margin-bottom: 30px;
 }
 
+.blog-listing-card-column {
+	display: flex;
+}
+
+.blog-posts .blog-listing-card {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	width: 100%;
+}
+
+.blog-listing-card .blog-thumb {
+	flex: 0 0 auto;
+	overflow: hidden;
+}
+
+.blog-listing-card .blog-thumb img {
+	display: block;
+	height: 240px;
+	object-fit: cover;
+}
+
+.blog-listing-card .down-content {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.blog-listing-card .down-content > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.blog-listing-card .down-content > a {
+	display: block;
+	min-width: 0;
+}
+
+.blog-listing-card .down-content h4 {
+	display: -webkit-box;
+	line-height: 1.3;
+	min-height: 2.6em;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.blog-listing-card .down-content > p {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+}
+
+.blog-listing-card .post-info {
+	max-height: 1.5em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.blog-listing-card .post-options {
+	margin-top: auto;
+}
+
+.blog-listing-card .post-tags {
+	display: flex;
+	flex-wrap: nowrap;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.blog-listing-card .post-tags li:first-child {
+	flex: 0 0 auto;
+}
+
+.blog-listing-card .post-tags li:not(:first-child) {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .blog-posts .blog-thumb img {
 	width: 100%;
 	overflow: hidden;

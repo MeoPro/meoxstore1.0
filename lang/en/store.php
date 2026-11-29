@@ -285,6 +285,7 @@ return [
     'account_settings' => 'Account settings',
     'save_profile' => 'Save profile',
     'name' => 'Name',
+    'username' => 'Username',
     'email' => 'Email address',
     'change_password' => 'Change password',
     'current_password' => 'Current password',

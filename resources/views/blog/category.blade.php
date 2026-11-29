@@ -62,7 +62,7 @@
                         @if ($blogPosts->isNotEmpty())
                             <div class="row g-4">
                                 @foreach ($blogPosts as $blogPost)
-                                    <div class="col-12 col-md-6">
+                                    <div class="col-12 col-md-6 blog-listing-card-column">
                                         @include('blog._post-card', ['blogPost' => $blogPost])
                                     </div>
                                 @endforeach

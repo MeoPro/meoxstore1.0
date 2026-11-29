@@ -8,7 +8,7 @@
     @endforeach
     @foreach ($blogPosts as $blogPost)
         <url>
-            <loc>{{ route('blog.show', $blogPost->slug) }}</loc>
+            <loc>{{ route('blog.show', ['locale' => $blogPost->locale, 'blogPost' => $blogPost->slug]) }}</loc>
             <lastmod>{{ $blogPost->updated_at->toAtomString() }}</lastmod>
         </url>
     @endforeach

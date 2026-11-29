@@ -167,7 +167,7 @@ it('creates one linked article per provided language with separate slugs and imm
         'en' => ['title' => 'Game account guide', 'body' => '<h1>English guide</h1>'],
         'ms' => ['title' => 'Panduan akaun game', 'body' => '<h1>Panduan Malaysia</h1>'],
     ] as $locale => $expected) {
-        $this->get(route('blog.show', $posts->get($locale)->slug))
+        $this->get(route('blog.show', ['locale' => $locale, 'blogPost' => $posts->get($locale)->slug]))
             ->assertOk()
             ->assertSee($expected['title'])
             ->assertSee($expected['body'], false);

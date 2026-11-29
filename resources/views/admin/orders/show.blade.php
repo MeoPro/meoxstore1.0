@@ -51,6 +51,9 @@
             </div>
             <div class="order-heading-actions">
                 <span class="order-detail-status">{{ __('store.status_'.$order->status) }}</span>
+                @if ($order->fully_refunded_at)
+                    <span class="badge text-bg-danger">Fully refunded</span>
+                @endif
                 <a class="btn btn-light border" href="{{ route($ordersBackRoute) }}">Back to orders</a>
             </div>
         </div>
@@ -316,7 +319,7 @@
             <strong>Total</strong>
             <strong>Rp {{ number_format((float) $order->total, 0, ',', '.') }}</strong>
         </div>
-        @if (in_array($order->status, ['pending', 'payment_submitted', 'payment_confirmed'], true))
+        @if ($order->fully_refunded_at === null && in_array($order->status, ['pending', 'payment_submitted', 'payment_confirmed'], true))
             <form class="d-flex flex-wrap gap-2 mt-4" method="POST" action="{{ route('admin.orders.status', $order) }}">
                 @csrf
                 @method('PATCH')
@@ -328,6 +331,19 @@
                 @endif
                 <button class="btn btn-outline-danger" type="submit" name="status" value="cancelled" onclick="return confirm('Cancel order and return its stock?')">Cancel order</button>
             </form>
+        @endif
+        @if ($order->source === 'storefront' && in_array($order->status, ['payment_confirmed', 'completed'], true))
+            @if ($order->fully_refunded_at)
+                <p class="small text-danger mt-3 mb-0">
+                    Fully refunded {{ $order->fully_refunded_at->format('M j, Y H:i') }}. This order is excluded from customer rankings.
+                </p>
+            @else
+                <form class="border-top mt-4 pt-3" method="POST" action="{{ route('admin.orders.fully-refunded', $order) }}" onsubmit="return confirm('Only continue after the full refund has actually been completed. This will exclude the order from customer rankings.')">
+                    @csrf
+                    <p class="small text-muted mb-2">Record a full refund only after it has been completed outside this app.</p>
+                    <button class="btn btn-outline-danger" type="submit">Mark full refund completed</button>
+                </form>
+            @endif
         @endif
         @if (in_array($order->status, ['payment_submitted', 'payment_confirmed', 'completed'], true) || $order->messages->isNotEmpty())
             @include('components.order-conversation', [

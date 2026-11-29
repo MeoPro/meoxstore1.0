@@ -20,6 +20,7 @@ it('renders the sign in page', function () {
 it('registers a customer account for checkout and reviews', function () {
     $this->post(route('register.store'), [
         'name' => 'New Customer',
+        'username' => 'new-customer',
         'email' => 'NEW-CUSTOMER@example.test',
         'password' => 'secure-password',
         'password_confirmation' => 'secure-password',
@@ -28,11 +29,33 @@ it('registers a customer account for checkout and reviews', function () {
     $this->assertAuthenticated();
     $this->assertDatabaseHas('users', [
         'name' => 'New Customer',
+        'username' => 'new-customer',
         'email' => 'new-customer@example.test',
         'is_admin' => false,
     ]);
 
     $this->get(route('admin.products.index'))->assertForbidden();
+});
+
+it('requires a unique username during registration', function () {
+    User::factory()->create(['username' => 'taken-name']);
+
+    $this->from(route('register'))
+        ->post(route('register.store'), [
+            'name' => 'Another Customer',
+            'username' => 'TAKEN-NAME',
+            'email' => 'another@example.test',
+            'password' => 'secure-password',
+            'password_confirmation' => 'secure-password',
+        ])
+        ->assertInvalid(['username']);
+
+    $this->post(route('register.store'), [
+        'name' => 'Missing Username',
+        'email' => 'missing-username@example.test',
+        'password' => 'secure-password',
+        'password_confirmation' => 'secure-password',
+    ])->assertInvalid(['username']);
 });
 
 it('authenticates a user and redirects to the home page', function () {
@@ -66,6 +89,20 @@ it('rejects invalid credentials without authenticating the user', function () {
     $this->post(route('login.store'), [
         'email' => 'member@example.test',
         'password' => 'incorrect-password',
+    ])->assertInvalid(['email']);
+
+    $this->assertGuest();
+});
+
+it('does not allow a suspended account to sign in', function () {
+    User::factory()->create([
+        'email' => 'suspended@example.test',
+        'status' => 'suspended',
+    ]);
+
+    $this->post(route('login.store'), [
+        'email' => 'suspended@example.test',
+        'password' => 'password',
     ])->assertInvalid(['email']);
 
     $this->assertGuest();

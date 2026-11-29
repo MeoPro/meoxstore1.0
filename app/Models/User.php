@@ -21,10 +21,12 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'username',
         'email',
         'phone',
         'password',
         'is_admin',
+        'status',
     ];
 
     /**
@@ -59,5 +61,10 @@ class User extends Authenticatable
     public function productReviews(): HasMany
     {
         return $this->hasMany(ProductReview::class);
+    }
+
+    public function leaderboardRewardHistories(): HasMany
+    {
+        return $this->hasMany(LeaderboardRewardHistory::class);
     }
 }

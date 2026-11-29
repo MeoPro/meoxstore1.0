@@ -136,7 +136,7 @@
                                             @error('translations.'.$locale.'.meta_description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                         </div>
                                         <div class="col-12">
-                                            <div class="blog-search-preview" data-search-preview="{{ $locale }}" data-url-pattern="{{ route('blog.show', '__slug__') }}">
+                                            <div class="blog-search-preview" data-search-preview="{{ $locale }}" data-url-pattern="{{ route('blog.show', ['locale' => $locale, 'blogPost' => '__slug__']) }}">
                                                 <div class="small text-secondary mb-2">Google search preview</div>
                                                 <div class="blog-search-preview-url" data-preview-url="{{ $locale }}"></div>
                                                 <div class="blog-search-preview-title" data-preview-title="{{ $locale }}"></div>

@@ -10,7 +10,7 @@ class SetStorefrontLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->session()->get('locale', 'id');
+        $locale = $request->route('locale') ?? $request->session()->get('locale', 'id');
 
         if (! in_array($locale, ['en', 'id', 'ms'], true)) {
             $locale = 'id';

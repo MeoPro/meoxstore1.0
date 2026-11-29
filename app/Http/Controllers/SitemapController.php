@@ -21,7 +21,7 @@ class SitemapController extends Controller
         $blogPosts = BlogPost::published()
             ->latest('published_at')
             ->limit(50000)
-            ->get(['slug', 'published_at', 'updated_at']);
+            ->get(['locale', 'slug', 'published_at', 'updated_at']);
 
         $blogCategories = BlogCategory::active()
             ->whereHas('blogPosts', fn ($query) => $query->published())

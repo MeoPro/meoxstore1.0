@@ -285,6 +285,7 @@ return [
     'account_settings' => 'Tetapan akaun',
     'save_profile' => 'Simpan profil',
     'name' => 'Nama',
+    'username' => 'Nama pengguna',
     'email' => 'Alamat e-mel',
     'change_password' => 'Tukar kata laluan',
     'current_password' => 'Kata laluan semasa',

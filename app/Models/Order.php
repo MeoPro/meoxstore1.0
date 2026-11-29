@@ -32,6 +32,7 @@ class Order extends Model
         'delivery_details',
         'payment_confirmed_at',
         'completed_at',
+        'fully_refunded_at',
         'customer_completed_at',
         'coupon_id',
         'coupon_code',
@@ -54,6 +55,7 @@ class Order extends Model
             'delivery_details' => 'encrypted:array',
             'payment_confirmed_at' => 'datetime',
             'completed_at' => 'datetime',
+            'fully_refunded_at' => 'datetime',
             'customer_completed_at' => 'datetime',
         ];
     }

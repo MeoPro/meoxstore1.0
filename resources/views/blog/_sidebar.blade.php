@@ -17,7 +17,7 @@
                     <ul>
                         @foreach ($recentBlogPosts as $recentBlogPost)
                             <li>
-                                <a href="{{ route('blog.show', $recentBlogPost->slug) }}">
+                                <a href="{{ route('blog.show', ['locale' => $recentBlogPost->locale, 'blogPost' => $recentBlogPost->slug]) }}">
                                     <h5>{{ $recentBlogPost->title }}</h5>
                                     <span><time datetime="{{ $recentBlogPost->published_at->toAtomString() }}">{{ $recentBlogPost->published_at->format('M j, Y') }}</time></span>
                                 </a>
