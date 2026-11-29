@@ -53,7 +53,7 @@ it('shows published articles with search metadata and safely rendered Markdown',
         ->assertSee('name="description" content="Review this &lt;img src=x onerror=alert(2)&gt;', false)
         ->assertSee('"@type":"BlogPosting"', false)
         ->assertSee('<h2>Check account details</h2>', false)
-        ->assertSee('<a href="https://example.com/guides">Read the official guide</a>', false)
+        ->assertSee('<a href="https://example.com/guides" style="color: #0d6efd" title="https://example.com/guides">Read the official guide</a>', false)
         ->assertDontSee('<script>alert(', false)
         ->assertDontSee('<img src=x onerror=alert(1)>', false)
         ->assertDontSee('href="javascript:', false);

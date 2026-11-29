@@ -281,6 +281,8 @@ it('opens purchase details before collecting quantity and seller notes on produc
         ->assertSee('.single-product .product-detail-buy .product-detail-add-cart { background: #fff; border: 1px solid #ee626b; color: #ee626b; }', false)
         ->assertSee('.single-product .product-detail-buy button { align-items: center; background: #ee626b;', false)
         ->assertSee('.purchase-sheet-actions .purchase-sheet-add-cart { background: #fff; border: 1px solid #ee626b; color: #ee626b; }', false)
+        ->assertSee('body.purchase-sheet-scroll-locked {', false)
+        ->assertSee('overscroll-behavior: contain;', false)
         ->assertSee('.single-product form .purchase-sheet-close { align-items: center; background: transparent; background-color: transparent;', false)
         ->assertSee('<form class="product-purchase-form col-12 col-md-5"', false)
         ->assertSee('class="purchase-sheet purchase-details-panel product-purchase-card"', false)
@@ -1039,14 +1041,27 @@ it('requires guest checkout contact details and creates a guest-accessible payme
         ->get(route('checkout.show'))
         ->assertSee('name="customer_email"', false)
         ->assertSee('name="customer_phone"', false)
+        ->assertSee('.checkout-contact-section { grid-column: 1; grid-row: 1; }', false)
+        ->assertSee('.checkout-contact-fields .form-control { min-height: 40px; }', false)
+        ->assertSee("document.querySelector('[data-checkout-focus-error]')", false)
         ->assertSee('Guest Bank')
-        ->assertSee(__('store.checkout_contact_note'));
+        ->assertSee(__('store.checkout_contact_note'))
+        ->assertSeeInOrder([
+            '<section class="checkout-section checkout-contact-section">',
+            'name="customer_email"',
+            '<section class="checkout-section checkout-review-section">',
+        ], false);
 
     $this->post(route('checkout.store'), ['payment_method_id' => $paymentSetting->id])
         ->assertInvalid([
             'customer_email' => __('store.checkout_contact_required'),
             'customer_phone' => __('store.checkout_contact_required'),
         ]);
+    $this->get(route('checkout.show'))
+        ->assertSee('id="customer-email-error"', false)
+        ->assertSee('id="customer-email" name="customer_email"', false)
+        ->assertSee('aria-invalid="true"', false)
+        ->assertSee('data-checkout-focus-error', false);
     expect(Order::query()->count())->toBe(0);
 
     $this->post(route('checkout.store'), [

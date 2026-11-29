@@ -37,9 +37,10 @@
             .home-trending-items .shop-product-card .down-content { display: flex; flex: 0 0 auto; flex-direction: column; padding: 12px; }
             .home-trending-items .shop-product-card .down-content .category { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
             .home-trending-items .shop-product-card .down-content h4 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px !important; line-height: 1.3; max-height: 2.6em; min-height: 2.6em; overflow: hidden; text-overflow: ellipsis; }
-            .home-trending-items .shop-product-price { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 12px; }
-            .home-trending-items .shop-product-price-current { color: #0071f8; font-size: 18px; font-weight: 700; }
-            .home-trending-items .shop-product-price-before { color: #8790a0; font-size: 12px; text-decoration: line-through; }
+            .home-trending-items .shop-product-price { align-items: flex-start; display: flex; flex-direction: column; gap: 0; margin-top: 12px; min-height: 2.5em; }
+            .home-trending-items .shop-product-price-current { color: #0071f8; font-size: 18px; font-weight: 700; line-height: 1.3; }
+            .home-trending-items .shop-product-price-before { color: #8790a0; font-size: 12px; line-height: 1.2; text-decoration: line-through; }
+            .home-trending-items .shop-product-price-before--placeholder { visibility: hidden; }
             .home-trending-items .shop-product-stats { align-items: flex-start; color: #727b89; display: flex; flex-direction: column; font-size: 12px; gap: 3px; margin-top: 8px; padding-top: 0; }
             .home-trending-items .shop-product-rating-line { align-items: center; display: flex; gap: 8px; justify-content: space-between; width: 100%; }
             .home-trending-items .shop-product-rating { align-items: center; color: #edae22; display: inline-flex; gap: 4px; white-space: nowrap; }

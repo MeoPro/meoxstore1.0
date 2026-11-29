@@ -13,7 +13,7 @@
         <a class="btn btn-light border" href="{{ route('admin.blog-posts.index') }}">Back to blog posts</a>
     </div>
 
-    <form class="panel p-4" method="POST" enctype="multipart/form-data" action="{{ $isEditing ? route('admin.blog-posts.update', $blogPost) : route('admin.blog-posts.store') }}">
+    <form id="blog-post-form" class="panel p-4" method="POST" enctype="multipart/form-data" action="{{ $isEditing ? route('admin.blog-posts.update', $blogPost) : route('admin.blog-posts.store') }}">
         @csrf
         @if ($isEditing)
             @method('PUT')
@@ -44,17 +44,26 @@
             </div>
             <div class="col-12">
                 <label class="form-label">Article content and formatting</label>
+                <style>
+                    .blog-wysiwyg-editor { min-height: 18rem; overflow-wrap: anywhere; }
+                    .blog-wysiwyg-editor h1 { font-size: 2rem; line-height: 1.2; }
+                    .blog-wysiwyg-editor h2 { font-size: 1.5rem; line-height: 1.25; }
+                    .blog-wysiwyg-editor h3 { font-size: 1.25rem; line-height: 1.3; }
+                    .blog-wysiwyg-editor a { background: transparent !important; color: #0d6efd !important; text-decoration: underline; }
+                    .blog-wysiwyg-editor blockquote { border-left: 3px solid #d1d5db; color: #6b7280; margin-left: 0; padding-left: 1rem; }
+                    .blog-wysiwyg-editor[hidden] { display: none !important; }
+                </style>
                 <fieldset class="border rounded-3 p-3 mb-2">
                     <legend class="float-none w-auto px-2 fs-6 mb-1">Text formatting</legend>
                     <div id="blog-format-toolbar" class="d-flex flex-wrap gap-2" role="toolbar" aria-label="Article text formatting">
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-wrap="**" aria-label="Bold" title="Bold"><strong>B</strong> Bold</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-wrap="*" aria-label="Italic" title="Italic"><em>I</em> Italic</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-wrap="~~" aria-label="Strikethrough" title="Strikethrough"><s>S</s></button>
-                        <button class="btn btn-sm btn-light border" style="font-size: 1.65rem; line-height: 1.1; font-weight: 700;" type="button" data-markdown-block="# " aria-label="Heading 1" title="Heading 1 preview">H1</button>
-                        <button class="btn btn-sm btn-light border" style="font-size: 1.4rem; line-height: 1.1; font-weight: 700;" type="button" data-markdown-block="## " aria-label="Heading 2" title="Heading 2 preview">H2</button>
-                        <button class="btn btn-sm btn-light border" style="font-size: 1.2rem; line-height: 1.1; font-weight: 700;" type="button" data-markdown-block="### " aria-label="Heading 3" title="Heading 3 preview">H3</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="" aria-label="Normal paragraph" title="Normal paragraph">Normal</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="> " aria-label="Quote" title="Quote">Quote</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-command="bold" aria-label="Bold" title="Bold"><strong>B</strong> Bold</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-command="italic" aria-label="Italic" title="Italic"><em>I</em> Italic</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-command="strikeThrough" aria-label="Strikethrough" title="Strikethrough"><s>S</s></button>
+                        <button class="btn btn-sm btn-light border" style="font-size: 2rem; line-height: 1.2; font-weight: 700;" type="button" data-editor-block="h1" aria-label="Heading 1" title="Heading 1 preview">H1</button>
+                        <button class="btn btn-sm btn-light border" style="font-size: 1.5rem; line-height: 1.25; font-weight: 700;" type="button" data-editor-block="h2" aria-label="Heading 2" title="Heading 2 preview">H2</button>
+                        <button class="btn btn-sm btn-light border" style="font-size: 1.25rem; line-height: 1.3; font-weight: 700;" type="button" data-editor-block="h3" aria-label="Heading 3" title="Heading 3 preview">H3</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-block="p" aria-label="Normal paragraph" title="Normal paragraph">Normal</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-block="blockquote" aria-label="Quote" title="Quote">Quote</button>
                     </div>
                     <div class="row g-2 align-items-end mt-2">
                         <div class="col-12 col-sm-4">
@@ -76,14 +85,14 @@
                     <div class="form-text">Focus a language's article body before formatting. Select text on one line to change its size. The H1–H3 buttons show their approximate published size.</div>
                     <div class="small mt-1" id="blog-font-size-feedback" role="status" aria-live="polite"></div>
                     <div class="d-flex flex-wrap gap-2 mt-2" role="group" aria-label="List styles">
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="disc" aria-label="Filled circle bullets" title="Filled circle bullets">● Bullets</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="circle" aria-label="Hollow circle bullets" title="Hollow circle bullets">○ Circles</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="square" aria-label="Square bullets" title="Square bullets">▪ Squares</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="decimal" aria-label="Numbered list" title="Numbered list">1. Numbers</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="lower-alpha" aria-label="Lowercase letter list" title="Lowercase letters">a. Letters</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="upper-alpha" aria-label="Uppercase letter list" title="Uppercase letters">A. Letters</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-list="disc" aria-label="Filled circle bullets" title="Filled circle bullets">● Bullets</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-list="circle" aria-label="Hollow circle bullets" title="Hollow circle bullets">○ Circles</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-list="square" aria-label="Square bullets" title="Square bullets">▪ Squares</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-list="decimal" aria-label="Numbered list" title="Numbered list">1. Numbers</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-list="lower-alpha" aria-label="Lowercase letter list" title="Lowercase letters">a. Letters</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-editor-list="upper-alpha" aria-label="Uppercase letter list" title="Uppercase letters">A. Letters</button>
                     </div>
-                    <div class="form-text">Select one or more lines to make a list. Font size applies to selected text; H1–H3 apply to the current line.</div>
+                    <div class="form-text">Formatting is shown directly in the editor and saved as Markdown.</div>
                 </fieldset>
                 <fieldset class="border rounded-3 p-3 mb-2">
                     <legend class="float-none w-auto px-2 fs-6 mb-1">Insert a link or backlink</legend>
@@ -100,9 +109,15 @@
                             <button class="btn btn-light border" id="insert-blog-link" type="button">Insert link</button>
                         </div>
                     </div>
-                    <div class="form-text">Focus a language's article body and select text, then insert a link on that text. Otherwise enter a link label above. Only HTTP and HTTPS links are allowed.</div>
+                    <div class="form-text">Select text in the editor, enter a URL, and insert a link on that text. Otherwise enter a link label above. Links appear blue; hover over one to see its URL. Only HTTP and HTTPS links are allowed.</div>
                     <div class="small mt-1" id="blog-link-feedback" role="status" aria-live="polite"></div>
                 </fieldset>
+                <noscript>
+                    <style>
+                        [data-blog-body] { display: block !important; }
+                        [data-blog-editor] { display: none !important; }
+                    </style>
+                </noscript>
                 <div class="row g-3">
                     @foreach (['id' => 'Bahasa Indonesia', 'en' => 'English', 'ms' => 'Bahasa Melayu'] as $locale => $languageLabel)
                         @php($languageVersion = $languageVersions[$locale])
@@ -122,9 +137,9 @@
                                         @error("translations.$locale.excerpt")<div class="invalid-feedback">{{ $message }}</div>@enderror
                                     </div>
                                     <div class="col-12">
-                                        <label class="form-label" for="body-{{ $locale }}">Article body</label>
-                                        <textarea class="form-control font-monospace @error("translations.$locale.body") is-invalid @enderror" id="body-{{ $locale }}" name="translations[{{ $locale }}][body]" data-blog-body rows="12" maxlength="100000" required>{{ old('translations.'.$locale.'.body', $languageVersion->body) }}</textarea>
-                                        <div class="form-text">Formatting controls insert Markdown or supported font-size markers. You can also type Markdown directly; raw HTML is not rendered.</div>
+                                        <label class="form-label" id="body-label-{{ $locale }}">Article body</label>
+                                        <textarea class="form-control font-monospace @error("translations.$locale.body") is-invalid @enderror" id="body-{{ $locale }}" name="translations[{{ $locale }}][body]" data-blog-body data-locale="{{ $locale }}" rows="12" maxlength="100000" hidden>{{ old('translations.'.$locale.'.body', $languageVersion->body) }}</textarea>
+                                        <div class="form-control blog-wysiwyg-editor @error("translations.$locale.body") is-invalid @enderror" id="body-editor-{{ $locale }}" data-blog-editor data-locale="{{ $locale }}" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="body-label-{{ $locale }}" lang="{{ $locale }}">{!! $languageBodies[$locale] !!}</div>
                                         @error("translations.$locale.body")<div class="invalid-feedback">{{ $message }}</div>@enderror
                                     </div>
                                     <div class="col-12">
@@ -179,8 +194,11 @@
 
     <script>
         (() => {
+            const form = document.getElementById('blog-post-form');
             const bodies = [...document.querySelectorAll('[data-blog-body]')];
-            let activeBody = bodies[0] ?? null;
+            const editors = [...document.querySelectorAll('[data-blog-editor]')];
+            let activeEditor = editors[0] ?? null;
+            let savedRange = null;
             const labelInput = document.getElementById('blog-link-label');
             const urlInput = document.getElementById('blog-link-url');
             const insertButton = document.getElementById('insert-blog-link');
@@ -190,6 +208,85 @@
             const fontSizeFeedback = document.getElementById('blog-font-size-feedback');
             const applyFontSizeButton = document.getElementById('apply-blog-font-size');
 
+            const bodyForEditor = (editor) => bodies.find((body) => body.dataset.locale === editor.dataset.locale);
+
+            editors.forEach((editor) => {
+                editor.hidden = false;
+                bodyForEditor(editor).hidden = true;
+                bodyForEditor(editor).required = false;
+                editor.querySelectorAll('a').forEach((link) => {
+                    link.style.color = '#0d6efd';
+                    link.title = link.href;
+                });
+                editor.addEventListener('focus', () => {
+                    activeEditor = editor;
+                });
+                editor.addEventListener('keyup', saveSelection);
+                editor.addEventListener('mouseup', saveSelection);
+                editor.addEventListener('input', saveSelection);
+                editor.addEventListener('click', (event) => {
+                    if (event.target instanceof Element && event.target.closest('a')) {
+                        event.preventDefault();
+                    }
+                });
+            });
+
+            document.addEventListener('selectionchange', saveSelection);
+
+            function saveSelection() {
+                const selection = window.getSelection();
+
+                if (!activeEditor || !selection || selection.rangeCount === 0) {
+                    return;
+                }
+
+                const range = selection.getRangeAt(0);
+
+                if (activeEditor.contains(range.commonAncestorContainer)) {
+                    savedRange = range.cloneRange();
+                }
+            }
+
+            const restoreSelection = () => {
+                if (!activeEditor) {
+                    return null;
+                }
+
+                activeEditor.focus();
+                const selection = window.getSelection();
+
+                if (savedRange && activeEditor.contains(savedRange.commonAncestorContainer)) {
+                    selection.removeAllRanges();
+                    selection.addRange(savedRange);
+                }
+
+                if (selection.rangeCount > 0 && activeEditor.contains(selection.anchorNode)) {
+                    return selection.getRangeAt(0);
+                }
+
+                const range = document.createRange();
+                range.selectNodeContents(activeEditor);
+                range.collapse(false);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                savedRange = range.cloneRange();
+
+                return range;
+            };
+
+            const focusAfterRange = (range) => {
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                savedRange = range.cloneRange();
+                activeEditor.focus();
+            };
+
+            document.querySelectorAll('[data-editor-command], [data-editor-block], [data-editor-list], #apply-blog-font-size, #insert-blog-link')
+                .forEach((button) => {
+                    button.addEventListener('mousedown', (event) => event.preventDefault());
+                });
+
             const updateFontSizePreview = () => {
                 fontSizePreview.style.fontSize = `${fontSizeSelect.value}px`;
             };
@@ -197,86 +294,96 @@
             updateFontSizePreview();
             fontSizeSelect.addEventListener('change', updateFontSizePreview);
 
-            bodies.forEach((body) => {
-                body.addEventListener('focus', () => {
-                    activeBody = body;
-                });
-            });
-
-            const notifyBodyChanged = () => {
-                if (!activeBody) {
-                    return;
-                }
-
-                activeBody.dispatchEvent(new Event('input', { bubbles: true }));
-                activeBody.focus();
-            };
-
-            document.querySelectorAll('[data-markdown-wrap]').forEach((button) => {
+            document.querySelectorAll('[data-editor-command]').forEach((button) => {
                 button.addEventListener('click', () => {
-                    if (!activeBody) {
+                    if (!restoreSelection()) {
                         return;
                     }
 
-                    const start = activeBody.selectionStart;
-                    const end = activeBody.selectionEnd;
-                    const selectedText = activeBody.value.slice(start, end);
-                    const text = selectedText || 'text';
-                    const marker = button.dataset.markdownWrap;
-
-                    activeBody.setRangeText(`${marker}${text}${marker}`, start, end, 'select');
-                    activeBody.setSelectionRange(start + marker.length, start + marker.length + text.length);
-                    notifyBodyChanged();
+                    document.execCommand(button.dataset.editorCommand, false);
+                    saveSelection();
                 });
             });
 
-            document.querySelectorAll('[data-markdown-block]').forEach((button) => {
+            document.querySelectorAll('[data-editor-block]').forEach((button) => {
                 button.addEventListener('click', () => {
-                    if (!activeBody) {
+                    if (!restoreSelection()) {
                         return;
                     }
 
-                    const value = activeBody.value;
-                    const start = activeBody.selectionStart;
-                    const end = activeBody.selectionEnd;
-                    const previousNewline = value.lastIndexOf('\n', start - 1);
-                    const nextNewline = value.indexOf('\n', end);
-                    const lineStart = previousNewline === -1 ? 0 : previousNewline + 1;
-                    const lineEnd = nextNewline === -1 ? value.length : nextNewline;
-                    const prefix = button.dataset.markdownBlock;
-                    const formattedLines = value.slice(lineStart, lineEnd)
-                        .split('\n')
-                        .map((line) => `${prefix}${line.replace(/^ {0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+|[A-Za-z]+\.\s+)/, '')}`)
-                        .join('\n');
+                    document.execCommand('formatBlock', false, `<${button.dataset.editorBlock}>`);
+                    saveSelection();
+                });
+            });
 
-                    activeBody.setRangeText(formattedLines, lineStart, lineEnd, 'select');
-                    activeBody.setSelectionRange(lineStart, lineStart + formattedLines.length);
-                    notifyBodyChanged();
+            document.querySelectorAll('[data-editor-list]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const range = restoreSelection();
+
+                    if (!range) {
+                        return;
+                    }
+
+                    const listStyle = button.dataset.editorList;
+                    const isOrdered = ['decimal', 'lower-alpha', 'upper-alpha'].includes(listStyle);
+                    const targetTag = isOrdered ? 'ol' : 'ul';
+                    const command = isOrdered ? 'insertOrderedList' : 'insertUnorderedList';
+                    let container = range.startContainer;
+
+                    if (container.nodeType !== Node.ELEMENT_NODE) {
+                        container = container.parentElement;
+                    }
+
+                    const existingList = container?.closest('ol, ul');
+
+                    if (!existingList || existingList.tagName.toLowerCase() !== targetTag) {
+                        document.execCommand(command, false);
+                    }
+
+                    const currentRange = window.getSelection().getRangeAt(0);
+                    container = currentRange.startContainer;
+
+                    if (container.nodeType !== Node.ELEMENT_NODE) {
+                        container = container.parentElement;
+                    }
+
+                    const list = container?.closest(targetTag);
+
+                    if (list) {
+                        list.style.listStyleType = listStyle;
+                    }
+
+                    saveSelection();
                 });
             });
 
             applyFontSizeButton.addEventListener('click', () => {
-                if (!activeBody) {
+                const range = restoreSelection();
+
+                if (!range) {
                     return;
                 }
 
-                const start = activeBody.selectionStart;
-                const end = activeBody.selectionEnd;
-                const selectedText = activeBody.value.slice(start, end);
+                const selectedText = range.toString();
 
                 if (selectedText.includes('\n')) {
                     fontSizeFeedback.textContent = 'Select text on a single line to change its size.';
                     return;
                 }
 
-                const text = selectedText || 'text';
-                const openingTag = `{size:${fontSizeSelect.value}}`;
-                const closingTag = '{/size}';
+                const styledText = document.createElement('span');
+                styledText.style.fontSize = `${fontSizeSelect.value}px`;
 
-                activeBody.setRangeText(`${openingTag}${text}${closingTag}`, start, end, 'select');
-                activeBody.setSelectionRange(start + openingTag.length, start + openingTag.length + text.length);
+                if (range.collapsed) {
+                    styledText.textContent = 'text';
+                } else {
+                    styledText.appendChild(range.extractContents());
+                }
+
+                range.insertNode(styledText);
+                range.selectNodeContents(styledText);
+                focusAfterRange(range);
                 fontSizeFeedback.textContent = '';
-                notifyBodyChanged();
             });
 
             const alphabeticLabel = (index, uppercase) => {
@@ -290,72 +397,15 @@
                 return uppercase ? label.toUpperCase() : label;
             };
 
-            document.querySelectorAll('[data-markdown-list]').forEach((button) => {
-                button.addEventListener('click', () => {
-                    if (!activeBody) {
-                        return;
-                    }
-
-                    const value = activeBody.value;
-                    const start = activeBody.selectionStart;
-                    const end = activeBody.selectionEnd;
-                    const previousNewline = value.lastIndexOf('\n', start - 1);
-                    const nextNewline = value.indexOf('\n', end);
-                    const lineStart = previousNewline === -1 ? 0 : previousNewline + 1;
-                    const lineEnd = nextNewline === -1 ? value.length : nextNewline;
-                    const listStyle = button.dataset.markdownList;
-                    let listIndex = 0;
-                    const formattedLines = value.slice(lineStart, lineEnd)
-                        .split('\n')
-                        .map((line) => {
-                            const content = line.replace(/^ {0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+|[A-Za-z]+\.\s+)/, '');
-
-                            if (content.trim() === '') {
-                                return '';
-                            }
-
-                            let prefix;
-
-                            switch (listStyle) {
-                                case 'circle':
-                                    prefix = '+ ';
-                                    break;
-                                case 'square':
-                                    prefix = '* ';
-                                    break;
-                                case 'decimal':
-                                    prefix = '1. ';
-                                    break;
-                                case 'lower-alpha':
-                                    prefix = `${alphabeticLabel(listIndex, false)}. `;
-                                    break;
-                                case 'upper-alpha':
-                                    prefix = `${alphabeticLabel(listIndex, true)}. `;
-                                    break;
-                                default:
-                                    prefix = '- ';
-                            }
-
-                            listIndex += 1;
-                            return `${prefix}${content}`;
-                        })
-                        .join('\n');
-
-                    activeBody.setRangeText(formattedLines, lineStart, lineEnd, 'select');
-                    activeBody.setSelectionRange(lineStart, lineStart + formattedLines.length);
-                    notifyBodyChanged();
-                });
-            });
-
             insertButton.addEventListener('click', () => {
-                if (!activeBody) {
+                const range = restoreSelection();
+
+                if (!range) {
                     feedback.textContent = 'Select a language article body first.';
                     return;
                 }
 
-                const start = activeBody.selectionStart;
-                const end = activeBody.selectionEnd;
-                const selectedText = activeBody.value.slice(start, end).replace(/\s+/g, ' ').trim();
+                const selectedText = range.toString().replace(/\s+/g, ' ').trim();
                 const label = (selectedText || labelInput.value).trim();
                 let url;
 
@@ -379,15 +429,176 @@
                     return;
                 }
 
-                const escapedLabel = label
-                    .replace(/\\/g, '\\\\')
-                    .replace(/\[/g, '\\[')
-                    .replace(/\]/g, '\\]');
-                const markdownLink = `[${escapedLabel}](<${url.href}>)`;
+                const link = document.createElement('a');
+                link.href = url.href;
+                link.title = url.href;
+                link.style.color = '#0d6efd';
 
-                activeBody.setRangeText(markdownLink, start, end, 'end');
-                notifyBodyChanged();
-                feedback.textContent = 'Link inserted into the article.';
+                if (range.collapsed) {
+                    link.textContent = label;
+                } else {
+                    link.appendChild(range.extractContents());
+                }
+
+                range.insertNode(link);
+                range.setStartAfter(link);
+                range.collapse(true);
+                focusAfterRange(range);
+                feedback.textContent = 'Link inserted. Hover over it to see the URL.';
+            });
+
+            const escapeMarkdownText = (text) => text.replace(/([\\`*_{}\[\]()#+.!|>~-])/g, '\\$1');
+
+            const serializeInline = (node) => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    return escapeMarkdownText(node.nodeValue);
+                }
+
+                if (node.nodeType !== Node.ELEMENT_NODE) {
+                    return '';
+                }
+
+                const tag = node.tagName.toLowerCase();
+                const children = [...node.childNodes].map(serializeInline).join('');
+
+                if (tag === 'br') {
+                    return '  \n';
+                }
+
+                if (tag === 'strong' || tag === 'b') {
+                    return `**${children}**`;
+                }
+
+                if (tag === 'em' || tag === 'i') {
+                    return `*${children}*`;
+                }
+
+                if (tag === 's' || tag === 'del' || tag === 'strike') {
+                    return `~~${children}~~`;
+                }
+
+                if (tag === 'code') {
+                    return `\`${node.textContent.replace(/`/g, '\\`')}\``;
+                }
+
+                if (tag === 'a') {
+                    let url;
+
+                    try {
+                        url = new URL(node.getAttribute('href'), window.location.origin);
+                    } catch {
+                        return children;
+                    }
+
+                    if (!['http:', 'https:'].includes(url.protocol)) {
+                        return children;
+                    }
+
+                    return `[${children}](<${url.href}>)`;
+                }
+
+                if (tag === 'span') {
+                    const fontSize = Number.parseInt(node.style.fontSize, 10);
+
+                    if ([12, 14, 16, 18, 20, 24, 28, 32, 36, 48].includes(fontSize)) {
+                        return `{size:${fontSize}}${children}{/size}`;
+                    }
+                }
+
+                return children;
+            };
+
+            const serializeList = (list) => {
+                const isOrdered = list.tagName.toLowerCase() === 'ol';
+                const listStyle = list.style.listStyleType || (isOrdered ? 'decimal' : 'disc');
+
+                return [...list.children]
+                    .filter((item) => item.tagName.toLowerCase() === 'li')
+                    .map((item, index) => {
+                        let content = '';
+                        const nestedLists = [];
+
+                        [...item.childNodes].forEach((child) => {
+                            if (child.nodeType === Node.ELEMENT_NODE && ['ol', 'ul'].includes(child.tagName.toLowerCase())) {
+                                nestedLists.push(serializeList(child));
+                            } else {
+                                content += serializeInline(child);
+                            }
+                        });
+
+                        let prefix = '- ';
+
+                        if (isOrdered) {
+                            prefix = listStyle === 'lower-alpha'
+                                ? `${alphabeticLabel(index, false)}. `
+                                : listStyle === 'upper-alpha'
+                                    ? `${alphabeticLabel(index, true)}. `
+                                    : `${index + 1}. `;
+                        } else if (listStyle === 'circle') {
+                            prefix = '+ ';
+                        } else if (listStyle === 'square') {
+                            prefix = '* ';
+                        }
+
+                        const nestedContent = nestedLists
+                            .map((nestedList) => nestedList.split('\n').map((line) => `  ${line}`).join('\n'))
+                            .join('\n');
+
+                        return `${prefix}${content.trim()}${nestedContent ? `\n${nestedContent}` : ''}`;
+                    })
+                    .join('\n');
+            };
+
+            const serializeBlock = (node) => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    return node.nodeValue.trim() === '' ? '' : escapeMarkdownText(node.nodeValue);
+                }
+
+                if (node.nodeType !== Node.ELEMENT_NODE) {
+                    return '';
+                }
+
+                const tag = node.tagName.toLowerCase();
+
+                if (/^h[1-6]$/.test(tag)) {
+                    return `${'#'.repeat(Number(tag[1]))} ${[...node.childNodes].map(serializeInline).join('')}`;
+                }
+
+                if (tag === 'p') {
+                    return [...node.childNodes].map(serializeInline).join('').trim();
+                }
+
+                if (tag === 'blockquote') {
+                    return [...node.childNodes]
+                        .map(serializeBlock)
+                        .join('\n')
+                        .split('\n')
+                        .map((line) => `> ${line}`)
+                        .join('\n');
+                }
+
+                if (tag === 'ul' || tag === 'ol') {
+                    return serializeList(node);
+                }
+
+                if (tag === 'pre') {
+                    return `\`\`\`\n${node.textContent.replace(/\n$/, '')}\n\`\`\``;
+                }
+
+                if (tag === 'hr') {
+                    return '---';
+                }
+
+                return [...node.childNodes].map(serializeBlock).filter(Boolean).join('\n\n');
+            };
+
+            form.addEventListener('submit', () => {
+                editors.forEach((editor) => {
+                    bodyForEditor(editor).value = [...editor.childNodes]
+                        .map(serializeBlock)
+                        .filter(Boolean)
+                        .join('\n\n');
+                });
             });
         })();
     </script>

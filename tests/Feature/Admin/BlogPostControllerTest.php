@@ -33,16 +33,18 @@ it('provides formatting and backlink tools for all three languages', function ()
         ->assertSee('id="blog-link-url"', false)
         ->assertSee('id="insert-blog-link"', false)
         ->assertSee('id="blog-format-toolbar"', false)
-        ->assertSee('data-markdown-wrap="**"', false)
-        ->assertSee('data-markdown-block="## "', false)
-        ->assertSee('data-markdown-block=""', false)
+        ->assertSee('id="blog-post-form"', false)
+        ->assertSee('data-editor-command="bold"', false)
+        ->assertSee('data-editor-block="h1"', false)
+        ->assertSee('data-editor-block="p"', false)
         ->assertSee('id="blog-font-size"', false)
         ->assertSee('id="apply-blog-font-size"', false)
-        ->assertSee('style="font-size: 1.65rem; line-height: 1.1; font-weight: 700;"', false)
-        ->assertSee('data-markdown-list="circle"', false)
-        ->assertSee('data-markdown-list="decimal"', false)
-        ->assertSee('data-markdown-list="lower-alpha"', false)
-        ->assertSee('data-markdown-list="upper-alpha"', false)
+        ->assertSee('style="font-size: 2rem; line-height: 1.2; font-weight: 700;"', false)
+        ->assertSee('data-editor-list="circle"', false)
+        ->assertSee('data-editor-list="decimal"', false)
+        ->assertSee('data-editor-list="lower-alpha"', false)
+        ->assertSee('data-editor-list="upper-alpha"', false)
+        ->assertSee('contenteditable="true"', false)
         ->assertSee('name="translations[id][title]"', false)
         ->assertSee('name="translations[en][title]"', false)
         ->assertSee('name="translations[ms][title]"', false)
@@ -67,7 +69,7 @@ it('creates and updates the three manual language versions with a shared cover i
             'en' => [
                 'title' => 'A guide to game accounts',
                 'excerpt' => 'Learn what to check before buying a game account.',
-                'body' => "## Check account details\n\nReview the account information carefully.",
+                'body' => "## Check account details\n\nReview the account information carefully. [Meoxstore](https://meoxstore.com/)\n\n{size:32}Larger text{/size}",
                 'seo_title' => 'Game account buying guide',
                 'meta_description' => 'Check a game account carefully before buying.',
             ],
@@ -94,15 +96,26 @@ it('creates and updates the three manual language versions with a shared cover i
     expect($translations->pluck('locale')->all())->toBe(['en', 'id', 'ms'])
         ->and($translations->pluck('status')->unique()->all())->toBe(['published'])
         ->and($translations->pluck('source_locale')->unique()->all())->toBe(['id'])
-        ->and($translations->firstWhere('locale', 'en')->body)->toBe("## Check account details\n\nReview the account information carefully.")
+        ->and($translations->firstWhere('locale', 'en')->body)->toBe("## Check account details\n\nReview the account information carefully. [Meoxstore](https://meoxstore.com/)\n\n{size:32}Larger text{/size}")
         ->and($translations->firstWhere('locale', 'ms')->seo_title)->toBe('Panduan membeli akaun permainan');
     Storage::disk('public')->assertExists($blogPost->cover_image);
 
-    $this->get(route('admin.blog-posts.edit', $blogPost))
+    $editResponse = $this->get(route('admin.blog-posts.edit', $blogPost))
         ->assertSee('value="Panduan akun game"', false)
         ->assertSee('value="A guide to game accounts"', false)
         ->assertSee('value="Panduan akaun permainan"', false)
-        ->assertSee('Review the account information carefully.');
+        ->assertSee('<h2>Check account details</h2>', false)
+        ->assertSee('<a href="https://meoxstore.com/" style="color: #0d6efd" title="https://meoxstore.com/">Meoxstore</a>', false)
+        ->assertSee('<span style="font-size: 32px">Larger text</span>', false)
+        ->assertSee('id="body-editor-en"', false)
+        ->assertSee('id="body-en" name="translations[en][body]" data-blog-body data-locale="en" rows="12" maxlength="100000" hidden', false);
+
+    $editHtml = $editResponse->getContent();
+    $englishEditorStart = strpos($editHtml, 'id="body-editor-en"');
+    expect($englishEditorStart)->toBeInt();
+    $englishEditorEnd = strpos($editHtml, '</div>', $englishEditorStart);
+    expect($englishEditorEnd)->toBeInt()
+        ->and(substr($editHtml, $englishEditorStart, $englishEditorEnd - $englishEditorStart))->not->toContain('{size:32}');
 
     $this->post(route('admin.blog-posts.store'), [
         'translations' => [

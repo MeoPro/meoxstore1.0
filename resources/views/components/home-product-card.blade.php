@@ -47,6 +47,8 @@
             <div class="shop-product-price">
                 @if ($product->hasDiscount())
                     <span class="shop-product-price-before">Rp {{ rtrim(rtrim(number_format($startingPriceBeforeDiscount, 2, '.', ','), '0'), '.') }}</span>
+                @else
+                    <span class="shop-product-price-before shop-product-price-before--placeholder" aria-hidden="true">&nbsp;</span>
                 @endif
                 <span class="shop-product-price-current">Rp {{ rtrim(rtrim(number_format($startingPrice, 2, '.', ','), '0'), '.') }}</span>
             </div>

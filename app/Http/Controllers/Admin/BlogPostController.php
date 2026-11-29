@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
+use App\Services\BlogPostMarkdownRenderer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -41,14 +42,17 @@ class BlogPostController extends Controller
         return view('admin.blog-posts.index', compact('blogPosts', 'search', 'status'));
     }
 
-    public function create(): View
+    public function create(Request $request, BlogPostMarkdownRenderer $markdownRenderer): View
     {
+        $languageVersions = $this->languageVersions();
+
         return view('admin.blog-posts.form', [
             'blogPost' => new BlogPost([
                 'locale' => BlogPost::LOCALES[0],
                 'source_locale' => BlogPost::LOCALES[0],
             ]),
-            'languageVersions' => $this->languageVersions(),
+            'languageVersions' => $languageVersions,
+            'languageBodies' => $this->languageBodies($request, $languageVersions, $markdownRenderer),
             'categories' => BlogCategory::active()->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
@@ -90,13 +94,15 @@ class BlogPostController extends Controller
             ->with('success', 'Blog post created in Indonesian, Malay, and English.');
     }
 
-    public function edit(BlogPost $blogPost): View
+    public function edit(Request $request, BlogPost $blogPost, BlogPostMarkdownRenderer $markdownRenderer): View
     {
         $this->ensureSourcePost($blogPost);
+        $languageVersions = $this->languageVersions($blogPost);
 
         return view('admin.blog-posts.form', [
             'blogPost' => $blogPost->load('categories'),
-            'languageVersions' => $this->languageVersions($blogPost),
+            'languageVersions' => $languageVersions,
+            'languageBodies' => $this->languageBodies($request, $languageVersions, $markdownRenderer),
             'categories' => BlogCategory::query()->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
@@ -274,6 +280,25 @@ class BlogPostController extends Controller
                 ]),
             ])
             ->all();
+    }
+
+    /**
+     * @param  array<string, BlogPost>  $languageVersions
+     * @return array<string, string>
+     */
+    private function languageBodies(
+        Request $request,
+        array $languageVersions,
+        BlogPostMarkdownRenderer $markdownRenderer,
+    ): array {
+        $languageBodies = [];
+
+        foreach ($languageVersions as $locale => $languageVersion) {
+            $body = $request->old("translations.{$locale}.body", $languageVersion->body ?? '');
+            $languageBodies[$locale] = $markdownRenderer->render(is_string($body) ? $body : '');
+        }
+
+        return $languageBodies;
     }
 
     /**

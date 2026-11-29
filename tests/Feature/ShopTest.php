@@ -39,6 +39,7 @@ it('shows active products with game category, image, and starting price', functi
         ->assertSee('Fisch')
         ->assertSee('Rod')
         ->assertSee('Rp 40,000')
+        ->assertSee('shop-product-price-before--placeholder', false)
         ->assertSee(__('store.stock_count', ['count' => '5']))
         ->assertDontSee(__('store.variants'))
         ->assertDontSee('<details class="shop-item-category-picker">', false)
@@ -498,6 +499,7 @@ it('shows the most purchased active items on the homepage using completed order 
         ->assertSee('62')
         ->assertSee('shop-product-rating')
         ->assertSee('shop-product-stats')
+        ->assertSee('shop-product-price-before--placeholder', false)
         ->assertDontSee('Inactive Item')
         ->assertSee(__('store.trending_items_title'))
         ->assertSee(route('shop', ['sort' => 'best_selling']), false);

@@ -109,9 +109,10 @@
       .shop-product-card .down-content .category { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .trending .shop-product-card .down-content { padding: 12px; }
       .trending .shop-product-card .down-content h4 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 16px !important; line-height: 1.3; max-height: 2.6em; min-height: 2.6em; overflow: hidden; text-overflow: ellipsis; }
-      .shop-product-price { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 12px; }
-      .shop-product-price-current { color: #0071f8; font-size: 18px; font-weight: 700; }
-      .shop-product-price-before { color: #8790a0; font-size: 12px; text-decoration: line-through; }
+      .shop-product-price { align-items: flex-start; display: flex; flex-direction: column; gap: 0; margin-top: 12px; min-height: 2.5em; }
+      .shop-product-price-current { color: #0071f8; font-size: 18px; font-weight: 700; line-height: 1.3; }
+      .shop-product-price-before { color: #8790a0; font-size: 12px; line-height: 1.2; text-decoration: line-through; }
+      .shop-product-price-before--placeholder { visibility: hidden; }
       .shop-product-stats { align-items: stretch; color: #727b89; display: flex; flex-direction: column; font-size: 12px; gap: 3px; margin-top: 8px; padding-top: 0; }
       .shop-product-rating-line { align-items: center; display: flex; gap: 6px; justify-content: space-between; width: 100%; }
       .shop-product-rating { align-items: center; color: #edae22; display: inline-flex; gap: 2px; white-space: nowrap; }
@@ -494,6 +495,8 @@ https://templatemo.com/tm-589-lugx-gaming
                           'usd' => '$'.number_format($minimumUsdPriceBeforeDiscount, 2),
                           default => 'Rp '.rtrim(rtrim(number_format($minimumPriceBeforeDiscount, 2, '.', ','), '0'), '.'),
                       } }}</span>
+                    @else
+                      <span class="shop-product-price-before shop-product-price-before--placeholder" aria-hidden="true">&nbsp;</span>
                     @endif
                     <span
                       class="shop-product-price-current"

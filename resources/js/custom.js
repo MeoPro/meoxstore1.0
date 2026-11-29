@@ -516,6 +516,29 @@ const purchaseSheetHandle = purchaseSheet?.querySelector('[data-purchase-sheet-h
 const purchaseSheetDesktop = window.matchMedia('(min-width: 768px)');
 let purchaseSheetIsModal = false;
 let purchaseSheetDragStartY = null;
+let purchaseSheetScrollPosition = null;
+
+const lockPageScroll = function() {
+	if (purchaseSheetScrollPosition !== null) {
+		return;
+	}
+
+	purchaseSheetScrollPosition = window.scrollY;
+	document.body.style.top = `-${purchaseSheetScrollPosition}px`;
+	document.body.classList.add('purchase-sheet-scroll-locked');
+};
+
+const unlockPageScroll = function() {
+	if (purchaseSheetScrollPosition === null) {
+		return;
+	}
+
+	const scrollPosition = purchaseSheetScrollPosition;
+	purchaseSheetScrollPosition = null;
+	document.body.classList.remove('purchase-sheet-scroll-locked');
+	document.body.style.removeProperty('top');
+	window.scrollTo(0, scrollPosition);
+};
 
 const updatePurchaseSheetPresentation = function() {
 	if (!purchaseSheet) {
@@ -556,6 +579,7 @@ document.querySelectorAll('[data-open-purchase-sheet]').forEach(function(button)
 		if (!purchaseSheet.open) {
 			purchaseSheet.showModal();
 			purchaseSheetIsModal = true;
+			lockPageScroll();
 		}
 	});
 });
@@ -619,6 +643,7 @@ purchaseSheetHandle?.addEventListener('pointerup', function(event) {
 purchaseSheetHandle?.addEventListener('pointercancel', resetPurchaseSheetDrag);
 purchaseSheet?.addEventListener('close', function() {
 	purchaseSheetIsModal = false;
+	unlockPageScroll();
 	resetPurchaseSheetDrag();
 });
 

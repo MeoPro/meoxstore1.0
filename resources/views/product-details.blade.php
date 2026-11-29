@@ -105,7 +105,8 @@
     .single-product .product-detail-buy .product-detail-add-cart { background: #fff; border: 1px solid #ee626b; color: #ee626b; }
     .single-product .product-detail-buy .product-detail-add-cart:hover:not(:disabled) { background: #fff; border-color: #d94f5a; color: #d94f5a; }
     .product-detail-buy button:disabled { cursor: not-allowed; opacity: .55; }
-    .purchase-sheet { border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 40px rgba(15, 23, 42, .2); color: #182230; inset: auto 0 0; margin: 0; max-height: min(90dvh, 760px); max-width: none; overflow-y: auto; padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); position: fixed; transition: transform .18s ease-out; transform: translateY(var(--purchase-sheet-drag-offset, 0px)); width: 100%; }
+    .purchase-sheet { border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 40px rgba(15, 23, 42, .2); color: #182230; inset: auto 0 0; margin: 0; max-height: min(90dvh, 760px); max-width: none; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); position: fixed; transition: transform .18s ease-out; transform: translateY(var(--purchase-sheet-drag-offset, 0px)); width: 100%; }
+    body.purchase-sheet-scroll-locked { left: 0; overflow: hidden; position: fixed; right: 0; width: 100%; }
     .purchase-sheet.is-dragging { transition: none; }
     .purchase-sheet::backdrop { background: rgba(15, 23, 42, .52); }
     .purchase-sheet-desktop-title { display: none; }
