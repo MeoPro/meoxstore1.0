@@ -18,6 +18,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ $productPageTitle }} | Meoxstore</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
   @vite([
       'resources/css/app.css',
@@ -442,6 +443,417 @@
       .purchase-sheet-actions .purchase-sheet-add-cart { font-size: 20px; padding: 0; }
       .product-detail-page .product-detail-buy-actions[data-mobile-purchase-bar] { display: none; }
     }
+    @media (max-width: 767.98px) {
+      body.product-detail-page {
+        --accent: #1d5fe0;
+        background: #fff;
+        color: #111827;
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      body.product-detail-page .header-area,
+      body.product-detail-page .header-area.header-has-storefront-rating {
+        background: #fff !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        height: 56px !important;
+        left: 0;
+        overflow: visible;
+        position: fixed !important;
+        right: 0;
+        top: 0 !important;
+        z-index: 1090;
+      }
+      .product-detail-page .header-area .storefront-rating-banner { display: none !important; }
+      .product-detail-page .header-area > .container,
+      .product-detail-page .header-area > .container > .row,
+      .product-detail-page .header-area > .container > .row > .col-12,
+      .product-detail-page .header-area .main-nav { display: contents !important; }
+      .product-detail-page .header-area .main-nav .logo,
+      .product-detail-page .header-area .main-nav > .menu-trigger { display: none !important; }
+      .product-detail-page .header-area .main-nav > .nav {
+        align-items: stretch;
+        background: #fff;
+        border: 1px solid #eef0f3;
+        border-radius: 0 0 16px 16px;
+        box-shadow: 0 8px 20px rgba(17, 24, 39, .08);
+        display: none;
+        flex-direction: column;
+        gap: 0;
+        left: 0;
+        margin: 0;
+        max-height: calc(100dvh - 56px);
+        overflow-y: auto;
+        padding: 8px 24px 16px;
+        position: fixed;
+        right: 0;
+        top: 56px;
+        width: 100%;
+        z-index: 1095;
+      }
+      .product-detail-page .header-area .main-nav > .nav > li {
+        border-bottom: 1px solid #eef0f3;
+        min-height: 44px;
+        width: 100%;
+      }
+      .product-detail-page .header-area .main-nav > .nav > li:last-child { border-bottom: 0; }
+      .product-detail-page .header-area .main-nav > .nav > li > a {
+        align-items: center;
+        color: #111827 !important;
+        display: flex;
+        font-family: Inter, system-ui, sans-serif;
+        font-size: 14px;
+        justify-content: flex-start;
+        min-height: 44px;
+        padding: 10px 0;
+        text-align: left;
+      }
+      .product-mobile-topbar {
+        align-items: center;
+        background: #fff;
+        border-bottom: 1px solid #eef0f3;
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        height: 56px;
+        left: 0;
+        padding: 0 24px;
+        position: fixed;
+        right: 0;
+        top: 0;
+        z-index: 1100;
+      }
+      .product-mobile-topbar a,
+      .product-mobile-menu-trigger {
+        align-items: center;
+        background: transparent;
+        border: 0;
+        border-radius: 12px;
+        color: #111827;
+        display: inline-flex;
+        height: 44px;
+        justify-content: center;
+        padding: 0;
+        width: 44px;
+      }
+      .product-mobile-topbar a:focus-visible,
+      .product-mobile-menu-trigger:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .product-mobile-topbar a svg { height: 20px; width: 20px; }
+      .product-mobile-topbar-title {
+        color: #111827;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.2;
+        text-align: center;
+      }
+      .product-mobile-menu-trigger { cursor: pointer; position: relative; }
+      .product-mobile-menu-icon,
+      .product-mobile-menu-icon::before,
+      .product-mobile-menu-icon::after {
+        background: #111827;
+        border-radius: 2px;
+        content: "";
+        height: 2px;
+        position: absolute;
+        transition: transform .18s ease, background-color .18s ease;
+        width: 20px;
+      }
+      .product-mobile-menu-icon::before { top: -6px; }
+      .product-mobile-menu-icon::after { top: 6px; }
+      .product-mobile-menu-trigger.active .product-mobile-menu-icon { background: transparent; }
+      .product-mobile-menu-trigger.active .product-mobile-menu-icon::before { transform: translateY(6px) rotate(45deg); }
+      .product-mobile-menu-trigger.active .product-mobile-menu-icon::after { transform: translateY(-6px) rotate(-45deg); }
+      .product-detail-page .single-product.section,
+      .product-detail-page .header-area.header-has-storefront-rating ~ .single-product.section {
+        margin-top: 56px !important;
+        padding-top: 16px;
+      }
+      .product-detail-page .single-product > .container {
+        padding: 0 24px 112px;
+      }
+      .product-detail-page .product-detail-breadcrumb {
+        color: #5b6472;
+        font-size: 12px;
+        line-height: 1.4;
+        margin: 0 0 16px;
+        order: 0;
+        width: 100%;
+      }
+      .product-detail-page .product-detail-breadcrumb ol { gap: 4px; }
+      .product-detail-page .product-detail-breadcrumb li:first-child,
+      .product-detail-page .product-detail-breadcrumb li:last-child { display: none; }
+      .product-detail-page .product-detail-breadcrumb li { color: #5b6472; }
+      .product-detail-page .product-detail-breadcrumb li + li::before {
+        color: #5b6472;
+        content: "/";
+        margin-right: 4px;
+      }
+      .product-detail-page .product-detail-breadcrumb a { color: #5b6472; }
+      .product-detail-page .product-detail-highlights { display: none; }
+      .product-detail-page .product-detail-panel > .row > .col-md-7 {
+        column-gap: 8px;
+        display: grid;
+        grid-template-areas:
+          "title title title"
+          "rating sold stock"
+          "currency currency currency"
+          "price price price";
+        grid-template-columns: max-content minmax(0, 1fr) max-content;
+        row-gap: 8px;
+      }
+      .product-detail-page .product-detail-image {
+        aspect-ratio: auto;
+        background: #f3f6fb;
+        border: 0;
+        border-radius: 20px;
+        height: 300px;
+        order: 1;
+        width: 100%;
+      }
+      .product-detail-page .product-detail-gallery {
+        gap: 8px;
+        margin: 8px 0 0;
+        order: 2;
+      }
+      .product-detail-page .product-detail-gallery button { border-color: #eef0f3; }
+      .product-detail-page .product-detail-title {
+        color: #111827;
+        font-size: 24px !important;
+        font-weight: 700;
+        grid-area: title;
+        letter-spacing: -.02em;
+        line-height: 1.25 !important;
+        margin: 0;
+        order: 3;
+      }
+      .product-detail-page .product-detail-summary { display: contents; }
+      .product-detail-page .product-detail-rating {
+        color: #5b6472;
+        font-size: 13px;
+        gap: 4px;
+        grid-area: rating;
+        margin: 0;
+        order: 4;
+        white-space: nowrap;
+      }
+      .product-detail-page .product-detail-rating > span:nth-child(2) { color: #111827; font-weight: 700; }
+      .product-detail-page .product-detail-rating-star { color: #f59e0b; font-size: 15px; }
+      .product-detail-page .product-detail-review-count { color: #5b6472; font-size: 13px; }
+      .product-detail-page .product-detail-sold,
+      .product-detail-page .product-detail-stock {
+        align-items: center;
+        color: #5b6472;
+        display: inline-flex;
+        font-size: 13px;
+        gap: 0;
+        margin: 0;
+        white-space: nowrap;
+      }
+      .product-detail-page .product-detail-sold { grid-area: sold; order: 5; }
+      .product-detail-page .product-detail-stock {
+        color: #15803d;
+        font-weight: 700;
+        grid-area: stock;
+        order: 6;
+      }
+      .product-detail-page .product-detail-sold::before,
+      .product-detail-page .product-detail-stock::before {
+        background: #9ca3af;
+        border-radius: 50%;
+        content: "";
+        flex: 0 0 3px;
+        height: 3px;
+        margin-right: 8px;
+      }
+      .product-detail-page .product-detail-currency {
+        grid-area: currency;
+        margin: 4px 0 0;
+        order: 7;
+      }
+      .product-detail-page .product-currency-switch {
+        align-items: center;
+        background: #f3f4f6;
+        border-radius: 999px;
+        display: inline-flex;
+        height: 40px;
+        padding: 4px;
+        position: relative;
+      }
+      .product-detail-page .product-currency-indicator { display: none !important; }
+      .single-product .product-detail-currency .product-currency-switch button {
+        background: transparent !important;
+        border: 0 !important;
+        border-radius: 999px !important;
+        box-shadow: none !important;
+        color: #5b6472 !important;
+        font-family: Inter, system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        height: 32px;
+        min-width: 56px;
+        padding: 0 12px;
+      }
+      .single-product .product-detail-currency .product-currency-switch button[aria-pressed="true"] {
+        background: #fff !important;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .08) !important;
+        color: var(--accent) !important;
+        font-weight: 700;
+      }
+      .product-detail-page .product-detail-price-row {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        grid-area: price;
+        margin-top: 0;
+        order: 8;
+      }
+      .product-detail-page .product-detail-price {
+        color: var(--accent);
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: -.02em;
+        line-height: 1.2;
+        margin: 0 !important;
+      }
+      .product-detail-page .product-detail-discount {
+        align-items: center;
+        background: #e8f0fe;
+        border-radius: 999px;
+        color: #1d4fb8;
+        display: inline-flex;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.2;
+        padding: 4px 10px;
+      }
+      .product-detail-mobile-benefits {
+        align-items: start;
+        background: #f7f8fa;
+        border-radius: 16px;
+        display: grid;
+        gap: 4px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 16px 0 0;
+        order: 9;
+        padding: 16px 8px;
+        width: 100%;
+      }
+      .product-detail-mobile-benefit {
+        align-items: center;
+        color: #5b6472;
+        display: flex;
+        flex-direction: column;
+        font-size: 11px;
+        font-weight: 500;
+        gap: 8px;
+        justify-content: flex-start;
+        line-height: 1.35;
+        min-width: 0;
+        text-align: center;
+      }
+      .product-detail-mobile-benefit svg {
+        color: var(--accent);
+        flex: 0 0 22px;
+        height: 22px;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+        width: 22px;
+      }
+      .product-detail-page .product-detail-description-card {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        margin: 24px 0 0;
+        order: 10;
+        padding: 0;
+      }
+      .product-detail-page .product-detail-description-card h5 {
+        color: #111827;
+        font-size: 16px;
+        font-weight: 600;
+        margin: 0 0 8px;
+      }
+      .product-detail-page .product-detail-description-copy:not(.is-expanded)::after {
+        background: linear-gradient(transparent, #fff);
+      }
+      .single-product .product-detail-description {
+        color: #374151;
+        font-size: 14px;
+        line-height: 22px;
+        margin: 0;
+      }
+      .product-detail-page .product-purchase-form { order: 11; }
+      .product-detail-page .product-detail-buy-actions[data-mobile-purchase-bar] {
+        align-items: center;
+        background: #fff;
+        border-top: 1px solid #eef0f3;
+        bottom: 0;
+        box-shadow: none;
+        display: grid;
+        gap: 12px;
+        grid-template-columns: 52px minmax(0, 1fr);
+        left: 0;
+        padding: 12px 24px calc(28px + env(safe-area-inset-bottom));
+        position: fixed;
+        right: 0;
+        z-index: 1050;
+      }
+      .single-product .product-detail-buy .product-detail-add-cart {
+        background: #fff;
+        border: 1.5px solid #d5dae1;
+        border-radius: 14px;
+        color: #111827;
+        height: 52px;
+        min-height: 52px;
+        padding: 0;
+        width: 52px;
+      }
+      .single-product .product-detail-buy .product-detail-add-cart:hover:not(:disabled) {
+        background: #f3f4f6;
+        border-color: #d5dae1;
+        color: #111827;
+      }
+      .single-product .product-detail-buy .product-detail-buy-now {
+        background: var(--accent);
+        border-radius: 14px;
+        box-shadow: none;
+        font-size: 16px;
+        font-weight: 600;
+        height: 52px;
+        min-height: 52px;
+        padding: 0 16px;
+        width: 100%;
+      }
+      .single-product .product-detail-buy .product-detail-buy-now:hover:not(:disabled) { background: #174fc2; }
+      .product-detail-page .storefront-whatsapp-float {
+        bottom: calc(104px + env(safe-area-inset-bottom));
+        height: 48px;
+        right: 24px;
+        width: 48px;
+        z-index: 1040;
+      }
+      .product-detail-page .purchase-sheet-actions button,
+      .product-detail-page .purchase-sheet-actions .purchase-sheet-buy-now {
+        background: var(--accent);
+        border-color: var(--accent);
+        border-radius: 14px;
+        color: #fff;
+      }
+      .product-detail-page .purchase-sheet-actions .purchase-sheet-add-cart {
+        background: #fff;
+        border: 1px solid #d5dae1;
+        color: #111827;
+      }
+      .product-detail-page .product-detail-variant[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .product-detail-page .product-reviews { margin-top: 32px; }
+    }
   </style>
 </head>
 <body class="product-detail-page storefront-page">
@@ -453,6 +865,21 @@
   </div>
 
   <x-storefront-header />
+  <nav class="product-mobile-topbar" aria-label="Navigasi produk">
+    <a href="{{ route('shop') }}" aria-label="Kembali ke toko">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M19 12H5M12 19l-7-7 7-7" />
+      </svg>
+    </a>
+    <span class="product-mobile-topbar-title">Detail Produk</span>
+    <button
+      class="menu-trigger product-mobile-menu-trigger"
+      type="button"
+      aria-label="{{ __('store.toggle_navigation') }}"
+      aria-expanded="false"
+      aria-controls="storefront-main-navigation"
+    ><span class="product-mobile-menu-icon" aria-hidden="true"></span></button>
+  </nav>
 
   @php
     $isAccountProduct = $product->is_account_listing
@@ -470,7 +897,8 @@
     $variantCount = $product->variants->count();
     $showVariantSelector = $variantCount > 1;
     $hasAvailableVariant = $product->variants->where('stock', '>', 0)->isNotEmpty();
-    $selectedIdrPrice = 'Rp '.rtrim(rtrim(number_format($product->priceInIdr((float) $selectedVariant->price, $currencyRates), 2, '.', ','), '0'), '.');
+    $selectedIdrPrice = 'Rp '.rtrim(rtrim(number_format($product->priceInIdr((float) $selectedVariant->price, $currencyRates), 2, ',', '.'), '0'), ',');
+    $discountPercent = rtrim(rtrim(number_format((float) $product->discount_percent, 2, '.', ''), '0'), '.');
     $robuxTransactionsDisabled = $product->usesRobuxPricing()
         && ! $currencyRates->bobuxTransactionsEnabled($product->bobuxType());
   @endphp
@@ -508,6 +936,30 @@
           </ul>
         </div>
       @endif
+      <section class="product-detail-mobile-benefits" aria-label="{{ __('store.product_benefits') }}">
+        <div class="product-detail-mobile-benefit">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3 19 6v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <span>{{ __('store.buyer_protection') }}</span>
+        </div>
+        <div class="product-detail-mobile-benefit">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 7v5h-5M4 17v-5h5" />
+            <path d="M5.7 9a7 7 0 0 1 11.6-2L20 9M4 15l2.7 2a7 7 0 0 0 11.6-2" />
+            <path d="M12 8.5v7m2-5.5c0-1.1-.9-2-2-2s-2 .7-2 1.7 1 1.5 2 1.8 2 .8 2 1.8-.9 1.7-2 1.7-2-.9-2-2" />
+          </svg>
+          <span>{{ __('store.money_back_guarantee') }}</span>
+        </div>
+        <div class="product-detail-mobile-benefit">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 13v-2a8 8 0 0 1 16 0v2" />
+            <path d="M4 13h3v6H6a2 2 0 0 1-2-2v-4Zm16 0h-3v6h1a2 2 0 0 0 2-2v-4ZM17 19a5 5 0 0 1-5 3h-1" />
+          </svg>
+          <span>{{ __('store.customer_service_availability') }}</span>
+        </div>
+      </section>
       <div class="row align-items-start g-4">
         <div class="col-12 col-md-7">
           <div class="product-detail-panel">
@@ -528,16 +980,6 @@
                 </div>
                 <div class="col-md-7">
                   <h1 @class(['product-detail-title', 'mt-0' => $isAccountProduct])>{{ $product->localizedName() }}</h1>
-                  <div
-                    class="product-detail-stock {{ $selectedVariant->stock < 1 ? 'is-unavailable' : '' }}"
-                    data-product-stock
-                    data-available-label="{{ __('store.stock_count', ['count' => '']) }}"
-                    data-unavailable-label="{{ __('store.stock_empty') }}"
-                    aria-live="polite"
-                  >
-                    {{ $selectedVariant->stock > 0 ? __('store.stock_count', ['count' => number_format($selectedVariant->stock)]) : __('store.stock_empty') }}
-                  </div>
-
                   <div class="product-detail-currency" data-product-currency-toggle role="group" aria-label="Pilih mata uang">
                     <div class="product-currency-switch" data-product-currency-switch>
                       <span class="product-currency-indicator" data-product-currency-indicator aria-hidden="true"></span>
@@ -546,11 +988,16 @@
                       <button class="btn btn-sm" type="button" data-product-currency="usd" aria-pressed="{{ $selectedCurrency === 'usd' ? 'true' : 'false' }}">USD</button>
                     </div>
                   </div>
-                  <div class="product-detail-price mt-2" data-product-price aria-live="polite">{{ match ($selectedCurrency) {
+                  <div class="product-detail-price-row">
+                    <div class="product-detail-price mt-2" data-product-price aria-live="polite">{{ match ($selectedCurrency) {
                       'myr' => 'RM '.number_format($product->priceInMyr((float) $selectedVariant->price, $currencyRates), 2),
                       'usd' => '$'.number_format($product->priceInUsd((float) $selectedVariant->price, $currencyRates), 2),
                       default => $selectedIdrPrice,
-                  } }}</div>
+                    } }}</div>
+                    @if ($product->hasDiscount())
+                      <span class="product-detail-discount">Diskon {{ $discountPercent }}%</span>
+                    @endif
+                  </div>
                   <div class="product-detail-summary">
                     <div class="product-detail-rating" aria-label="Rating {{ number_format($averageRating, 1) }} dari 5">
                       <span class="product-detail-rating-star" aria-hidden="true">★</span>
@@ -558,6 +1005,15 @@
                       <span class="product-detail-review-count">({{ __('store.review_count', ['count' => $reviewCount]) }})</span>
                     </div>
                     <span class="product-detail-sold">{{ __('store.sold_count', ['count' => number_format($soldCount)]) }}</span>
+                    <div
+                      class="product-detail-stock {{ $selectedVariant->stock < 1 ? 'is-unavailable' : '' }}"
+                      data-product-stock
+                      data-available-label="{{ __('store.stock_count', ['count' => '']) }}"
+                      data-unavailable-label="{{ __('store.stock_empty') }}"
+                      aria-live="polite"
+                    >
+                      {{ $selectedVariant->stock > 0 ? __('store.stock_count', ['count' => number_format($selectedVariant->stock, 0, ',', '.')]) : __('store.stock_empty') }}
+                    </div>
                   </div>
                 </div>
             </div>
