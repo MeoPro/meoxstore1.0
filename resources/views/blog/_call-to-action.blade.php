@@ -3,7 +3,7 @@
         <div class="row">
             <div class="col-lg-12">
                 <div class="main-content">
-                    <div class="row">
+                    <div class="row align-items-center">
                         <div class="col-lg-8">
                             <span>{{ __('store.blog_title') }}</span>
                             <h4>{{ __('store.blog_intro') }}</h4>

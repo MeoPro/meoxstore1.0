@@ -45,6 +45,8 @@ it('shows published articles with search metadata and safely rendered Markdown',
     $this->get(route('blog.show', 'published-game-guide'))
         ->assertOk()
         ->assertSee('<nav class="navbar navbar-expand-lg" aria-label="Blog navigation">', false)
+        ->assertSee('<a class="navbar-brand" href="'.route('blog.index').'">', false)
+        ->assertSee('<div class="row align-items-center">', false)
         ->assertSee('Blog Entries')
         ->assertDontSee('storefront-main-navigation', false)
         ->assertDontSee(route('cart.index'), false)
@@ -110,6 +112,28 @@ it('sanitizes stored rich text HTML while preserving supported article formattin
         ->assertSee('<img src="https://example.com/photo.jpg"', false)
         ->assertDontSee('<script>', false)
         ->assertDontSee('onerror=', false);
+});
+
+it('links plain text URLs in articles without changing existing links or code', function () {
+    $blogPost = BlogPost::factory()->create([
+        'slug' => 'plain-text-links',
+        'body' => '<p>Visit https://meoxstore.com and Instagram at https://instagram.com/akunbloxfruit.store for more information.</p>'.
+            '<p><a href="https://example.com/existing">https://example.com/existing</a></p>'.
+            '<p><code>https://example.com/code</code></p>',
+        'status' => 'published',
+        'published_at' => now(),
+    ]);
+
+    $response = $this->get(route('blog.show', $blogPost->slug));
+
+    $response
+        ->assertSee('<a href="https://meoxstore.com">https://meoxstore.com</a>', false)
+        ->assertSee('<a href="https://instagram.com/akunbloxfruit.store">https://instagram.com/akunbloxfruit.store</a>', false)
+        ->assertSee('<a href="https://example.com/existing">https://example.com/existing</a>', false)
+        ->assertSee('<code>https://example.com/code</code>', false)
+        ->assertDontSee('<a href="https://example.com/code">', false);
+
+    expect(substr_count($response->getContent(), 'href="https://example.com/existing"'))->toBe(1);
 });
 
 it('searches published articles by title, excerpt, and body and shows an empty search state', function () {
@@ -210,7 +234,7 @@ it('groups published articles by active category and serves category archives', 
     $hiddenPost->categories()->attach($inactiveCategory);
 
     $this->get(route('blog.index'))
-        ->assertSee('class="navbar-brand" href="'.route('home').'"', false);
+        ->assertSee('class="navbar-brand" href="'.route('blog.index').'"', false);
 
     $this->get(route('blog.posts'))
         ->assertSee('Game guides')
@@ -221,7 +245,7 @@ it('groups published articles by active category and serves category archives', 
         ->assertSee('id="navbarResponsive"', false)
         ->assertSee('aria-controls="navbarResponsive"', false)
         ->assertSee('data-bs-toggle="collapse"', false)
-        ->assertSee('class="navbar-brand" href="'.route('home').'"', false)
+        ->assertSee('class="navbar-brand" href="'.route('blog.index').'"', false)
         ->assertSee('href="'.route('blog.index').'"', false);
 
     $this->get(route('blog.categories.show', $category->slug))

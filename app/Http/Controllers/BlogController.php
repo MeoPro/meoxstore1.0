@@ -135,7 +135,7 @@ class BlogController extends Controller
 
         return view('blog.show', array_merge([
             'blogPost' => $blogPost,
-            'bodyHtml' => $contentSanitizer->forEditor($blogPost->body),
+            'bodyHtml' => $contentSanitizer->forDisplay($blogPost->body),
             'metaTitle' => $blogPost->seo_title ?: $blogPost->title,
             'metaDescription' => $metaDescription,
             'canonicalUrl' => $canonicalUrl,

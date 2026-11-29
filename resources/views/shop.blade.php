@@ -12,6 +12,12 @@
 
         return route('shop', $filters);
     };
+    $shopTitleParts = array_filter([
+        $selectedItemSubcategory?->localizedName(),
+        $selectedItemCategory?->localizedName(),
+        $selectedGameCategory?->name,
+    ]);
+    $shopPageTitle = $shopTitleParts === [] ? __('store.our_shop_title') : implode(' ', $shopTitleParts);
 @endphp
 
   <head>
@@ -20,7 +26,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-    <title>Meoxstore | {{ __('store.our_shop_title') }}</title>
+    <title>{{ $shopPageTitle }} | Meoxstore</title>
 
     <!-- Bootstrap core CSS -->
     <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">

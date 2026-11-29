@@ -259,6 +259,30 @@ header .navbar {
 .blog-storefront-page .blog-nav-logout-form {
 	margin: 0;
 }
+.blog-storefront-page > header {
+	background-color: #1e293b;
+}
+.blog-storefront-page > header .navbar .navbar-brand h2,
+.blog-storefront-page > header .navbar .navbar-nav a.nav-link,
+.blog-storefront-page > header .navbar .navbar-nav button.blog-nav-logout {
+	color: #fff!important;
+}
+.blog-storefront-page > header .navbar .navbar-nav .nav-link:hover,
+.blog-storefront-page > header .navbar .navbar-nav .nav-link.active,
+.blog-storefront-page > header .navbar .navbar-nav .active>.nav-link,
+.blog-storefront-page > header .navbar .navbar-nav button.blog-nav-logout:hover {
+	color: #f48840!important;
+}
+.blog-storefront-page > header #navbarResponsive {
+	background-color: #1e293b;
+}
+.blog-storefront-page > header .navbar .navbar-nav .nav-item {
+	border-bottom-color: rgba(255,255,255,.16);
+}
+.blog-storefront-page > header .storefront-language-dropdown summary {
+	border-color: rgba(255,255,255,.35);
+	color: #fff;
+}
 .blog-storefront-page .navbar .navbar-nav button.blog-nav-logout {
 	background: transparent;
 	border: 0;

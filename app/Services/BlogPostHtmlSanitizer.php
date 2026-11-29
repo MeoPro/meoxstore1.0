@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
+use DOMDocument;
+use DOMXPath;
 use HTMLPurifier;
 use HTMLPurifier_Config;
+use RuntimeException;
 
 class BlogPostHtmlSanitizer
 {
@@ -56,5 +59,99 @@ class BlogPostHtmlSanitizer
         }
 
         return $this->sanitize($this->markdownRenderer->render($content));
+    }
+
+    public function forDisplay(string $content): string
+    {
+        $html = $this->forEditor($content);
+        $document = new DOMDocument('1.0', 'UTF-8');
+        $previousErrorSetting = libxml_use_internal_errors(true);
+
+        try {
+            $loaded = $document->loadHTML(
+                '<?xml encoding="UTF-8"><div id="blog-content-root">'.$html.'</div>',
+                LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD,
+            );
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousErrorSetting);
+        }
+
+        if (! $loaded) {
+            throw new RuntimeException('Unable to parse sanitized blog article HTML.');
+        }
+
+        $root = $document->getElementById('blog-content-root');
+
+        if (! $root instanceof \DOMElement) {
+            throw new RuntimeException('Unable to locate sanitized blog article content.');
+        }
+
+        $textNodes = (new DOMXPath($document))->query(
+            './/text()[not(ancestor::a) and not(ancestor::code) and not(ancestor::pre)]',
+            $root,
+        );
+
+        if ($textNodes === false) {
+            throw new RuntimeException('Unable to inspect sanitized blog article text.');
+        }
+
+        foreach ($textNodes as $textNode) {
+            $text = $textNode->nodeValue;
+            preg_match_all('~https?://[^\s<>\x22\x27]+~iu', $text, $matches, PREG_OFFSET_CAPTURE);
+
+            if ($matches[0] === []) {
+                continue;
+            }
+
+            $fragment = $document->createDocumentFragment();
+            $cursor = 0;
+            $hasLinks = false;
+
+            foreach ($matches[0] as [$candidate, $offset]) {
+                $url = rtrim($candidate, '.,!?;:');
+                $urlParts = parse_url($url);
+
+                if (
+                    $url === ''
+                    || ! is_array($urlParts)
+                    || ! isset($urlParts['host'])
+                    || ! in_array(strtolower($urlParts['scheme'] ?? ''), ['http', 'https'], true)
+                ) {
+                    continue;
+                }
+
+                $fragment->appendChild($document->createTextNode(substr($text, $cursor, $offset - $cursor)));
+
+                $link = $document->createElement('a');
+                $link->setAttribute('href', $url);
+                $link->appendChild($document->createTextNode($url));
+                $fragment->appendChild($link);
+
+                $punctuation = substr($candidate, strlen($url));
+
+                if ($punctuation !== '') {
+                    $fragment->appendChild($document->createTextNode($punctuation));
+                }
+
+                $cursor = $offset + strlen($candidate);
+                $hasLinks = true;
+            }
+
+            if (! $hasLinks) {
+                continue;
+            }
+
+            $fragment->appendChild($document->createTextNode(substr($text, $cursor)));
+            $textNode->parentNode->replaceChild($fragment, $textNode);
+        }
+
+        $result = '';
+
+        foreach ($root->childNodes as $childNode) {
+            $result .= $document->saveHTML($childNode);
+        }
+
+        return $result;
     }
 }

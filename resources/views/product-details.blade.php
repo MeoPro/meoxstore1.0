@@ -1,9 +1,17 @@
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
+  @php
+    $productPageTitle = $product->localizedName();
+    $gameCategoryName = $product->gameCategory?->name;
+
+    if ($gameCategoryName !== null && mb_stripos($productPageTitle, $gameCategoryName) === false) {
+        $productPageTitle .= ' '.$gameCategoryName;
+    }
+  @endphp
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ $product->localizedName() }} | Meoxstore</title>
+  <title>{{ $productPageTitle }} | Meoxstore</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
   @vite([

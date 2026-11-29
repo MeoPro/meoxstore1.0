@@ -1398,6 +1398,13 @@ body.blog-storefront-page {
     overflow-wrap: anywhere;
 }
 
+.blog-article-page .page-heading .text-content h1 {
+    font-size: clamp(1.5rem, 3vw, 2rem) !important;
+    line-height: 1.25 !important;
+    max-width: 100%;
+    white-space: normal;
+}
+
 .blog-page .page-heading .text-content p {
     color: rgba(255, 255, 255, .9);
     margin-top: 14px;
@@ -1446,6 +1453,12 @@ body.blog-storefront-page {
 
 .blog-page .call-to-action .main-content h4 {
     line-height: 1.5;
+}
+
+@media (min-width: 993px) {
+    .blog-page .call-to-action .main-content .main-button {
+        margin-top: 0;
+    }
 }
 
 .blog-posts-header {
