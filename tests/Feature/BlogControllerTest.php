@@ -59,6 +59,34 @@ it('shows published articles with search metadata and safely rendered Markdown',
         ->assertDontSee('href="javascript:', false);
 });
 
+it('renders inline font sizes and circle, square, and lettered Markdown lists', function () {
+    $blogPost = BlogPost::factory()->create([
+        'slug' => 'formatted-markdown-guide',
+        'body' => "{size:24}Larger text{/size}\n\n".
+            "a. First lowercase item\nb. Second lowercase item\n\n".
+            "A. First uppercase item\nB. Second uppercase item\n\n".
+            "+ First circle item\n+ Second circle item\n\n".
+            "* First square item\n* Second square item\n\n".
+            "- First disc item\n- Second disc item\n\n".
+            "1. First numbered item\n2. Second numbered item\n\n".
+            "```text\n".
+            "a. This stays code\n".
+            '```',
+        'status' => 'published',
+        'published_at' => now(),
+    ]);
+
+    $this->get(route('blog.show', $blogPost->slug))
+        ->assertSee('<span style="font-size: 24px">Larger text</span>', false)
+        ->assertSee('<ol style="list-style-type: lower-alpha">', false)
+        ->assertSee('<ol style="list-style-type: upper-alpha">', false)
+        ->assertSee('<ul style="list-style-type: circle">', false)
+        ->assertSee('<ul style="list-style-type: square">', false)
+        ->assertSee('<ul style="list-style-type: disc">', false)
+        ->assertSee('<ol>', false)
+        ->assertSee('<code class="language-text">a. This stays code', false);
+});
+
 it('searches published articles by title, excerpt, and body and shows an empty search state', function () {
     $titlePost = BlogPost::factory()->create([
         'title' => 'Title-only search match',

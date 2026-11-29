@@ -50,15 +50,40 @@
                         <button class="btn btn-sm btn-light border" type="button" data-markdown-wrap="**" aria-label="Bold" title="Bold"><strong>B</strong> Bold</button>
                         <button class="btn btn-sm btn-light border" type="button" data-markdown-wrap="*" aria-label="Italic" title="Italic"><em>I</em> Italic</button>
                         <button class="btn btn-sm btn-light border" type="button" data-markdown-wrap="~~" aria-label="Strikethrough" title="Strikethrough"><s>S</s></button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="# " aria-label="Heading 1" title="Heading 1">H1</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="## " aria-label="Heading 2" title="Heading 2">H2</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="### " aria-label="Heading 3" title="Heading 3">H3</button>
+                        <button class="btn btn-sm btn-light border" style="font-size: 1.65rem; line-height: 1.1; font-weight: 700;" type="button" data-markdown-block="# " aria-label="Heading 1" title="Heading 1 preview">H1</button>
+                        <button class="btn btn-sm btn-light border" style="font-size: 1.4rem; line-height: 1.1; font-weight: 700;" type="button" data-markdown-block="## " aria-label="Heading 2" title="Heading 2 preview">H2</button>
+                        <button class="btn btn-sm btn-light border" style="font-size: 1.2rem; line-height: 1.1; font-weight: 700;" type="button" data-markdown-block="### " aria-label="Heading 3" title="Heading 3 preview">H3</button>
                         <button class="btn btn-sm btn-light border" type="button" data-markdown-block="" aria-label="Normal paragraph" title="Normal paragraph">Normal</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="- " aria-label="Bulleted list" title="Bulleted list">Bulleted list</button>
-                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="1. " aria-label="Numbered list" title="Numbered list">Numbered list</button>
                         <button class="btn btn-sm btn-light border" type="button" data-markdown-block="> " aria-label="Quote" title="Quote">Quote</button>
                     </div>
-                    <div class="form-text">Focus any language's article body, then use these controls. Select text for inline formatting; Normal removes heading, list, or quote formatting.</div>
+                    <div class="row g-2 align-items-end mt-2">
+                        <div class="col-12 col-sm-4">
+                            <label class="form-label mb-1" for="blog-font-size">Font size</label>
+                            <select class="form-select form-select-sm" id="blog-font-size">
+                                @foreach ([12, 14, 16, 18, 20, 24, 28, 32, 36, 48] as $fontSize)
+                                    <option value="{{ $fontSize }}" @selected($fontSize === 16)>{{ $fontSize }} px</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-auto">
+                            <button class="btn btn-sm btn-light border" id="apply-blog-font-size" type="button">Apply to selected text</button>
+                        </div>
+                        <div class="col-12 col-sm">
+                            <span class="form-text">Preview:</span>
+                            <span id="blog-font-size-preview" aria-live="polite">Sample text</span>
+                        </div>
+                    </div>
+                    <div class="form-text">Focus a language's article body before formatting. Select text on one line to change its size. The H1–H3 buttons show their approximate published size.</div>
+                    <div class="small mt-1" id="blog-font-size-feedback" role="status" aria-live="polite"></div>
+                    <div class="d-flex flex-wrap gap-2 mt-2" role="group" aria-label="List styles">
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="disc" aria-label="Filled circle bullets" title="Filled circle bullets">● Bullets</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="circle" aria-label="Hollow circle bullets" title="Hollow circle bullets">○ Circles</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="square" aria-label="Square bullets" title="Square bullets">▪ Squares</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="decimal" aria-label="Numbered list" title="Numbered list">1. Numbers</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="lower-alpha" aria-label="Lowercase letter list" title="Lowercase letters">a. Letters</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-list="upper-alpha" aria-label="Uppercase letter list" title="Uppercase letters">A. Letters</button>
+                    </div>
+                    <div class="form-text">Select one or more lines to make a list. Font size applies to selected text; H1–H3 apply to the current line.</div>
                 </fieldset>
                 <fieldset class="border rounded-3 p-3 mb-2">
                     <legend class="float-none w-auto px-2 fs-6 mb-1">Insert a link or backlink</legend>
@@ -99,7 +124,7 @@
                                     <div class="col-12">
                                         <label class="form-label" for="body-{{ $locale }}">Article body</label>
                                         <textarea class="form-control font-monospace @error("translations.$locale.body") is-invalid @enderror" id="body-{{ $locale }}" name="translations[{{ $locale }}][body]" data-blog-body rows="12" maxlength="100000" required>{{ old('translations.'.$locale.'.body', $languageVersion->body) }}</textarea>
-                                        <div class="form-text">Formatting controls insert Markdown. You can also type Markdown directly. Raw HTML is not rendered.</div>
+                                        <div class="form-text">Formatting controls insert Markdown or supported font-size markers. You can also type Markdown directly; raw HTML is not rendered.</div>
                                         @error("translations.$locale.body")<div class="invalid-feedback">{{ $message }}</div>@enderror
                                     </div>
                                     <div class="col-12">
@@ -160,6 +185,17 @@
             const urlInput = document.getElementById('blog-link-url');
             const insertButton = document.getElementById('insert-blog-link');
             const feedback = document.getElementById('blog-link-feedback');
+            const fontSizeSelect = document.getElementById('blog-font-size');
+            const fontSizePreview = document.getElementById('blog-font-size-preview');
+            const fontSizeFeedback = document.getElementById('blog-font-size-feedback');
+            const applyFontSizeButton = document.getElementById('apply-blog-font-size');
+
+            const updateFontSizePreview = () => {
+                fontSizePreview.style.fontSize = `${fontSizeSelect.value}px`;
+            };
+
+            updateFontSizePreview();
+            fontSizeSelect.addEventListener('change', updateFontSizePreview);
 
             bodies.forEach((body) => {
                 body.addEventListener('focus', () => {
@@ -210,7 +246,99 @@
                     const prefix = button.dataset.markdownBlock;
                     const formattedLines = value.slice(lineStart, lineEnd)
                         .split('\n')
-                        .map((line) => `${prefix}${line.replace(/^ {0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+)/, '')}`)
+                        .map((line) => `${prefix}${line.replace(/^ {0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+|[A-Za-z]+\.\s+)/, '')}`)
+                        .join('\n');
+
+                    activeBody.setRangeText(formattedLines, lineStart, lineEnd, 'select');
+                    activeBody.setSelectionRange(lineStart, lineStart + formattedLines.length);
+                    notifyBodyChanged();
+                });
+            });
+
+            applyFontSizeButton.addEventListener('click', () => {
+                if (!activeBody) {
+                    return;
+                }
+
+                const start = activeBody.selectionStart;
+                const end = activeBody.selectionEnd;
+                const selectedText = activeBody.value.slice(start, end);
+
+                if (selectedText.includes('\n')) {
+                    fontSizeFeedback.textContent = 'Select text on a single line to change its size.';
+                    return;
+                }
+
+                const text = selectedText || 'text';
+                const openingTag = `{size:${fontSizeSelect.value}}`;
+                const closingTag = '{/size}';
+
+                activeBody.setRangeText(`${openingTag}${text}${closingTag}`, start, end, 'select');
+                activeBody.setSelectionRange(start + openingTag.length, start + openingTag.length + text.length);
+                fontSizeFeedback.textContent = '';
+                notifyBodyChanged();
+            });
+
+            const alphabeticLabel = (index, uppercase) => {
+                let label = '';
+
+                do {
+                    label = String.fromCharCode((index % 26) + 97) + label;
+                    index = Math.floor(index / 26) - 1;
+                } while (index >= 0);
+
+                return uppercase ? label.toUpperCase() : label;
+            };
+
+            document.querySelectorAll('[data-markdown-list]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    if (!activeBody) {
+                        return;
+                    }
+
+                    const value = activeBody.value;
+                    const start = activeBody.selectionStart;
+                    const end = activeBody.selectionEnd;
+                    const previousNewline = value.lastIndexOf('\n', start - 1);
+                    const nextNewline = value.indexOf('\n', end);
+                    const lineStart = previousNewline === -1 ? 0 : previousNewline + 1;
+                    const lineEnd = nextNewline === -1 ? value.length : nextNewline;
+                    const listStyle = button.dataset.markdownList;
+                    let listIndex = 0;
+                    const formattedLines = value.slice(lineStart, lineEnd)
+                        .split('\n')
+                        .map((line) => {
+                            const content = line.replace(/^ {0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+|[A-Za-z]+\.\s+)/, '');
+
+                            if (content.trim() === '') {
+                                return '';
+                            }
+
+                            let prefix;
+
+                            switch (listStyle) {
+                                case 'circle':
+                                    prefix = '+ ';
+                                    break;
+                                case 'square':
+                                    prefix = '* ';
+                                    break;
+                                case 'decimal':
+                                    prefix = '1. ';
+                                    break;
+                                case 'lower-alpha':
+                                    prefix = `${alphabeticLabel(listIndex, false)}. `;
+                                    break;
+                                case 'upper-alpha':
+                                    prefix = `${alphabeticLabel(listIndex, true)}. `;
+                                    break;
+                                default:
+                                    prefix = '- ';
+                            }
+
+                            listIndex += 1;
+                            return `${prefix}${content}`;
+                        })
                         .join('\n');
 
                     activeBody.setRangeText(formattedLines, lineStart, lineEnd, 'select');
