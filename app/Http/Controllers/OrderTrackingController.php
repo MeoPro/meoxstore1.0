@@ -177,7 +177,7 @@ class OrderTrackingController extends Controller
                     'order_id' => $lockedOrder->id,
                     'rating' => $review['rating'],
                     'comment' => $review['comment'],
-                    'is_anonymous' => $review['is_anonymous'],
+                    'is_anonymous' => $userId === null || $review['is_anonymous'],
                 ]);
             }
         });

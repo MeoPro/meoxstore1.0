@@ -827,10 +827,13 @@ it('lets a guest find an order by order number and phone, complete it, and revie
         'order_id' => $order->id,
         'rating' => 5,
         'comment' => 'Fast and smooth delivery.',
+        'is_anonymous' => true,
     ]);
     $this->get(route('product-details.show', $product))
-        ->assertSee(__('store.verified_buyer'))
-        ->assertSee('Fast and smooth delivery.');
+        ->assertSee(__('store.anonymous_reviewer'))
+        ->assertDontSee(__('store.verified_buyer'))
+        ->assertSee('Fast and smooth delivery.')
+        ->assertSee(__('store.sold_count', ['count' => 1]));
 });
 
 it('accepts different ratings for multiple products in the same completed order', function () {

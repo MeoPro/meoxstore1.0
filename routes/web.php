@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\PerformanceController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCurrencyRateController;
 use App\Http\Controllers\Admin\ProductReviewController as AdminProductReviewController;
+use App\Http\Controllers\Admin\ProductSimulationController;
 use App\Http\Controllers\Admin\SocialLinkController;
 use App\Http\Controllers\Admin\SystemStatusController;
 use App\Http\Controllers\Admin\UserController;
@@ -142,6 +143,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ->middleware('throttle:2,1')
         ->name('system-status.process-queue');
     Route::get('performance', PerformanceController::class)->name('performance.index');
+    Route::get('product-simulation', [ProductSimulationController::class, 'index'])
+        ->name('product-simulation.index');
+    Route::put('product-simulation', [ProductSimulationController::class, 'update'])
+        ->name('product-simulation.update');
+    Route::post('product-simulation/demo', [ProductSimulationController::class, 'demo'])
+        ->middleware('throttle:1,5')
+        ->name('product-simulation.demo');
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::patch('users/{user}/username', [UserController::class, 'updateUsername'])->name('users.username.update');

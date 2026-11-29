@@ -1,3 +1,5 @@
+<?php
+
 use App\Models\LeaderboardReward;
 use App\Models\LeaderboardRewardHistory;
 use App\Models\Order;
