@@ -659,12 +659,12 @@
                 </a>
                 <a href="{{ route('admin.orders.index') }}" class="{{ request()->routeIs('admin.orders.index', 'admin.orders.show') ? 'active' : '' }}">
                     <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">Orders</span>
-                    @if ($hasOrdersRequiringAdminAction)
-                        <span class="admin-nav-alert" role="status" aria-label="Orders require admin action" title="Orders require admin action" data-order-action-alert>!</span>
-                    @endif
                 </a>
                 <a href="{{ route('admin.orders.queue') }}" class="{{ request()->routeIs('admin.orders.queue') ? 'active' : '' }}">
                     <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">In Queue</span>
+                    @if ($hasOrdersRequiringAdminAction)
+                        <span class="admin-nav-alert" role="status" aria-label="Orders require admin action" title="Orders require admin action" data-order-action-alert>!</span>
+                    @endif
                 </a>
                 <a href="{{ route('admin.orders.cancelled') }}" class="{{ request()->routeIs('admin.orders.cancelled') ? 'active' : '' }}">
                     <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">Cancelled</span>
@@ -939,6 +939,24 @@
                     console.error('Unable to convert uploaded images to WebP.', error);
                 }
             });
+        });
+    })();
+
+    (() => {
+        const localDateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            timeZoneName: 'short',
+        });
+
+        document.querySelectorAll('time[data-local-time]').forEach((element) => {
+            const date = new Date(element.dateTime);
+            if (!Number.isNaN(date.getTime())) {
+                element.textContent = localDateTimeFormatter.format(date);
+            }
         });
     })();
 </script>

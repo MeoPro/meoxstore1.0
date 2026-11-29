@@ -102,13 +102,17 @@
     .single-product .product-detail-buy .product-detail-add-cart i { display: inline-block; line-height: 1; margin: 0; }
     .single-product .product-detail-buy .product-detail-buy-now { box-shadow: 0 8px 18px rgba(238, 98, 107, .2); font-size: 16px; min-width: 0; padding: 10px 16px; width: 100%; }
     .product-detail-buy button:hover { background: #0071f8; }
+    .single-product .product-detail-buy .product-detail-add-cart { background: #fff; border: 1px solid #ee626b; color: #ee626b; }
+    .single-product .product-detail-buy .product-detail-add-cart:hover:not(:disabled) { background: #fff; border-color: #d94f5a; color: #d94f5a; }
     .product-detail-buy button:disabled { cursor: not-allowed; opacity: .55; }
     .purchase-sheet { border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 40px rgba(15, 23, 42, .2); color: #182230; inset: auto 0 0; margin: 0; max-height: min(90dvh, 760px); max-width: none; overflow-y: auto; padding: 20px 20px calc(22px + env(safe-area-inset-bottom)); position: fixed; transition: transform .18s ease-out; transform: translateY(var(--purchase-sheet-drag-offset, 0px)); width: 100%; }
     .purchase-sheet.is-dragging { transition: none; }
     .purchase-sheet::backdrop { background: rgba(15, 23, 42, .52); }
     .purchase-sheet-desktop-title { display: none; }
     .purchase-sheet-handle { background: #d0d5dd; border-radius: 99px; height: 6px; margin: 0 auto 20px; touch-action: none; width: 72px; }
-    .purchase-sheet-close { align-items: center; background: #f2f4f7; border: 0; border-radius: 50%; color: #344054; display: inline-flex; height: 36px; justify-content: center; position: absolute; right: 16px; top: 16px; width: 36px; z-index: 1; }
+    .single-product form .purchase-sheet-close { align-items: center; background: transparent; background-color: transparent; border: 0; border-radius: 50%; color: #344054; display: inline-flex; height: 36px; justify-content: center; padding: 0; position: absolute; right: 16px; text-transform: none; top: 16px; width: 36px; z-index: 1; }
+    .single-product form .purchase-sheet-close i { margin: 0; }
+    .single-product form .purchase-sheet-close:hover { background: transparent; background-color: transparent; color: #344054; }
     .purchase-sheet-product { align-items: center; background: #f7f8fb; border-radius: 12px; display: flex; gap: 14px; margin-bottom: 20px; padding: 14px; }
     .purchase-sheet-product img, .purchase-sheet-image-placeholder { background: #fff; border: 1px solid #e6eaf2; border-radius: 10px; flex: 0 0 84px; height: 84px; object-fit: contain; width: 84px; }
     .purchase-sheet-image-placeholder { align-items: center; color: #7c8999; display: flex; font-size: 28px; justify-content: center; }
@@ -128,7 +132,7 @@
     .purchase-sheet-subtotal strong { color: #00845a; font-size: 20px; }
     .purchase-sheet-actions { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
     .purchase-sheet-actions button { align-items: center; background: #009b69; border: 0; border-radius: 9px; color: #fff; display: inline-flex; font-size: 14px; font-weight: 700; justify-content: center; min-height: 48px; padding: 10px; }
-    .purchase-sheet-actions .purchase-sheet-add-cart { background: #fff; border: 1px solid #009b69; color: #00845a; }
+    .purchase-sheet-actions .purchase-sheet-add-cart { background: #fff; border: 1px solid #ee626b; color: #ee626b; }
     .purchase-sheet-actions button[hidden] { display: none; }
     .purchase-sheet-actions button:disabled { cursor: not-allowed; opacity: .55; }
     .product-recommendations, .product-reviews { margin-top: 56px; }
@@ -385,7 +389,6 @@
                   </div>
 
                   <div class="product-detail-currency" data-product-currency-toggle role="group" aria-label="Pilih mata uang">
-                    <span class="text-muted">Mata uang:</span>
                     <div class="product-currency-switch" data-product-currency-switch>
                       <span class="product-currency-indicator" data-product-currency-indicator aria-hidden="true"></span>
                       <button class="btn btn-sm" type="button" data-product-currency="idr" aria-pressed="{{ $selectedCurrency === 'idr' ? 'true' : 'false' }}">IDR</button>

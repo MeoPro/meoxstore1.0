@@ -10,7 +10,7 @@ class ProcessQueueWorker extends Command
 {
     protected $signature = 'app:process-queue {--single : Process at most one queued job}';
 
-    protected $description = 'Drain queued jobs until empty, or process one job when requested.';
+    protected $description = 'Process a bounded queue batch, or one job when requested.';
 
     public function handle(): int
     {
@@ -27,12 +27,10 @@ class ProcessQueueWorker extends Command
         $options = [
             'connection' => $connection,
             '--stop-when-empty' => true,
+            '--max-jobs' => $this->option('single') ? 1 : 20,
+            '--max-time' => $this->option('single') ? 20 : 300,
             '--timeout' => max(1, (int) config("queue.connections.{$connection}.retry_after", 90) - 10),
         ];
-        if ($this->option('single')) {
-            $options['--max-jobs'] = 1;
-            $options['--max-time'] = 20;
-        }
 
         $queueName = config("queue.connections.{$connection}.queue");
         if (is_string($queueName) && $queueName !== '') {

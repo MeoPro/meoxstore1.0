@@ -29,4 +29,4 @@ Schedule::command(SyncStoreAvailability::class)
 
 Schedule::command(ProcessQueueWorker::class)
     ->everyMinute()
-    ->withoutOverlapping();
+    ->withoutOverlapping(15);

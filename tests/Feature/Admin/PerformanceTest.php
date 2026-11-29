@@ -96,28 +96,45 @@ it('forbids non-admin users from viewing sales performance', function () {
         ->assertForbidden();
 });
 
-it('shows an alert beside orders while an order needs admin action', function () {
+it('shows an alert in the queue for new storefront orders that need admin action', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $buyer = User::factory()->create();
-    $createOrder = function (string $status) use ($buyer): Order {
+    $createOrder = function (string $status, string $source = 'storefront') use ($buyer): Order {
         return Order::query()->create([
             'user_id' => $buyer->id,
             'status' => $status,
+            'source' => $source,
             'total' => '10000.00',
         ]);
     };
 
-    $createOrder('pending');
     $createOrder('completed');
+    $createOrder('pending', 'telegram');
 
     $this->actingAs($admin)
         ->get(route('admin.performance.index'))
         ->assertDontSee('data-order-action-alert', false);
 
-    $order = $createOrder('payment_submitted');
-    $this->get(route('admin.performance.index'))
+    $order = $createOrder('pending');
+    $response = $this->get(route('admin.performance.index'));
+    $response
         ->assertSee('data-order-action-alert', false)
-        ->assertSee('aria-label="Orders require admin action"', false);
+        ->assertSee('aria-label="Orders require admin action"', false)
+        ->assertSee(route('admin.orders.queue'));
+
+    $html = $response->getContent();
+    $ordersLinkPosition = strpos($html, 'href="'.route('admin.orders.index').'"');
+    $ordersLinkEnd = strpos($html, '</a>', $ordersLinkPosition);
+    $queueLinkPosition = strpos($html, 'href="'.route('admin.orders.queue').'"');
+    $queueLinkEnd = strpos($html, '</a>', $queueLinkPosition);
+    $alertPosition = strpos($html, 'data-order-action-alert');
+
+    expect($ordersLinkPosition)->toBeInt();
+    expect($ordersLinkEnd)->toBeInt();
+    expect($queueLinkPosition)->toBeInt();
+    expect($queueLinkEnd)->toBeInt();
+    expect($alertPosition)->toBeGreaterThan($ordersLinkEnd);
+    expect($alertPosition)->toBeLessThan($queueLinkEnd);
 
     $order->update(['status' => 'payment_confirmed']);
     $this->get(route('admin.performance.index'))

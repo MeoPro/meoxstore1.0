@@ -7,9 +7,11 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Mail\Message;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -34,7 +36,31 @@ it('restricts the system status page and its actions to administrators', functio
         ->assertSee('Automatic processing on cPanel')
         ->assertSee('processed automatically')
         ->assertSee('run a terminal command between steps.')
-        ->assertSee('php artisan schedule:run');
+        ->assertSee('php artisan schedule:run')
+        ->assertDontSee('Failed jobs are not retried automatically');
+});
+
+it('warns administrators when failed queue jobs need inspection', function () {
+    config([
+        'queue.default' => 'database',
+        'services.telegram.bot_token' => null,
+    ]);
+
+    DB::table('failed_jobs')->insert([
+        'uuid' => (string) Str::uuid(),
+        'connection' => 'database',
+        'queue' => 'default',
+        'payload' => '{}',
+        'exception' => 'SMTP connection failed',
+        'failed_at' => now(),
+    ]);
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->get(route('admin.system-status.index'))
+        ->assertOk()
+        ->assertSee('Failed jobs are not retried automatically')
+        ->assertSee('php artisan queue:failed')
+        ->assertSee('retry only after fixing the reported error');
 });
 
 it('shows Telegram connectivity and webhook details without exposing the bot token', function () {
@@ -198,12 +224,12 @@ it('limits a manual queue run to one job', function () {
     $this->assertDatabaseCount('jobs', 1);
 });
 
-it('drains all queued jobs when run by the scheduler', function () {
+it('processes a bounded batch of queued jobs when run by the scheduler', function () {
     config(['queue.default' => 'database']);
     $cacheKey = 'system-status-scheduled-queue-worker-test';
     Cache::forget($cacheKey);
 
-    foreach (range(1, 11) as $_) {
+    foreach (range(1, 21) as $_) {
         dispatch(function () use ($cacheKey): void {
             Cache::increment($cacheKey);
         });
@@ -212,6 +238,6 @@ it('drains all queued jobs when run by the scheduler', function () {
     $this->artisan('app:process-queue')
         ->assertExitCode(0);
 
-    expect(Cache::get($cacheKey))->toBe(11);
-    $this->assertDatabaseCount('jobs', 0);
+    expect(Cache::get($cacheKey))->toBe(20);
+    $this->assertDatabaseCount('jobs', 1);
 });

@@ -90,7 +90,7 @@
                         @if ($showBulkActions)
                             <td><input class="form-check-input order-selection" form="bulk-orders-form" type="checkbox" name="ids[]" value="{{ $order->id }}" aria-label="Select order #{{ $order->id }}"></td>
                         @endif
-                        <td><span class="order-number">#{{ $order->id }}</span><br><small class="order-secondary"><time datetime="{{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->toIso8601String() }}" title="{{ $order->buyerTimezone()->getName() }}">{{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->format('M j, Y H:i P') }}</time></small></td>
+                        <td><span class="order-number">#{{ $order->id }}</span><br><small class="order-secondary"><time datetime="{{ $order->created_at->copy()->utc()->toIso8601String() }}" data-local-time>{{ $order->created_at->copy()->utc()->format('M j, Y H:i') }} UTC</time></small></td>
                         <td><span class="order-customer">{{ $order->user?->name ?? 'Guest customer' }}</span><br><small class="order-secondary">{{ $order->contact_email ?? $order->user?->email }}</small></td>
                         <td>{{ $order->items_count }}</td>
                         <td><span class="order-total">Rp {{ number_format((float) $order->total, 0, ',', '.') }}</span></td>

@@ -47,7 +47,7 @@
             <div>
                 <span class="order-detail-eyebrow">Order details</span>
                 <h1>Order #{{ $order->id }}</h1>
-                <p class="order-detail-reference">{{ $order->publicNumber() }} · {{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->format('M j, Y H:i P') }}</p>
+                <p class="order-detail-reference">{{ $order->publicNumber() }} · <time datetime="{{ $order->created_at->copy()->utc()->toIso8601String() }}" data-local-time>{{ $order->created_at->copy()->utc()->format('M j, Y H:i') }} UTC</time></p>
             </div>
             <div class="order-heading-actions">
                 <span class="order-detail-status">{{ __('store.status_'.$order->status) }}</span>
@@ -75,8 +75,8 @@
                         </div>
                     @endif
                     <div>
-                        <dt>Transaction time ({{ $order->buyerTimezone()->getName() }})</dt>
-                        <dd><time datetime="{{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->toIso8601String() }}" title="{{ $order->buyerTimezone()->getName() }}">{{ $order->created_at->copy()->setTimezone($order->buyerTimezone())->format('M j, Y H:i P') }}</time></dd>
+                        <dt>Transaction time (local)</dt>
+                        <dd><time datetime="{{ $order->created_at->copy()->utc()->toIso8601String() }}" data-local-time>{{ $order->created_at->copy()->utc()->format('M j, Y H:i') }} UTC</time></dd>
                     </div>
                 </dl>
             </section>

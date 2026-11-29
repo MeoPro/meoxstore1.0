@@ -121,6 +121,11 @@
                         </strong>
                     </div>
                 </div>
+                @if (($queueStatus['failed_jobs'] ?? 0) > 0)
+                    <p class="alert alert-warning py-2">
+                        Failed jobs are not retried automatically. Inspect them with <code>php artisan queue:failed</code> and retry only after fixing the reported error.
+                    </p>
+                @endif
                 <form method="POST" action="{{ route('admin.system-status.process-queue') }}" class="mb-4">
                     @csrf
                     <button class="btn btn-primary" type="submit" @disabled($queueStatus['connection'] === 'sync')>
@@ -139,7 +144,7 @@
                     <p class="text-muted mb-2">Add this command in cPanel → Cron Jobs and set it to run once every minute:</p>
                     <code class="d-block text-break user-select-all">{{ $cronCommand }}</code>
                     <p class="small text-muted mt-2 mb-0">
-                        Cron drains the queue until it is empty, then stops. It does not keep a permanent worker running. Long backlogs may run for an extended time; shared-hosting process limits can still interrupt a run.
+                        Each scheduled run processes up to 20 jobs or 5 minutes, then stops; the next cron run picks up remaining jobs. The current job finishes before the worker stops. It does not keep a permanent worker running.
                     </p>
                 </div>
             </section>

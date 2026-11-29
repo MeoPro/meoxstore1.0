@@ -149,16 +149,15 @@
                 @endforeach
             </div>
             <div class="order-meta">
-                @php($buyerTimezone = $order->buyerTimezone())
                 <div class="order-meta-row">
                     <span class="order-meta-label">{{ __('store.order_number') }}</span>
                     <span class="order-number-value">{{ $order->publicNumber() }}
                         <button class="copy-order-number" type="button" data-copy-order="{{ $order->publicNumber() }}" aria-label="{{ __('store.copy_order_number') }}"><i class="fa fa-copy" aria-hidden="true"></i></button>
                     </span>
                 </div>
-                <div class="order-meta-row"><span class="order-meta-label">{{ __('store.order_date') }}</span><time datetime="{{ $order->created_at->utc()->toIso8601String() }}" data-local-time data-timezone="{{ $buyerTimezone->getName() }}">{{ $order->created_at->copy()->setTimezone($buyerTimezone)->format('d M Y, H:i P') }}</time></div>
+                <div class="order-meta-row"><span class="order-meta-label">{{ __('store.order_date') }}</span><time datetime="{{ $order->created_at->copy()->utc()->toIso8601String() }}" data-local-time>{{ $order->created_at->copy()->utc()->format('d M Y, H:i') }} UTC</time></div>
                 @if ($order->customer_completed_at)
-                    <div class="order-meta-row"><span class="order-meta-label">{{ __('store.order_customer_completed_at') }}</span><time datetime="{{ $order->customer_completed_at->utc()->toIso8601String() }}" data-local-time data-timezone="{{ $buyerTimezone->getName() }}">{{ $order->customer_completed_at->copy()->setTimezone($buyerTimezone)->format('d M Y, H:i P') }}</time></div>
+                    <div class="order-meta-row"><span class="order-meta-label">{{ __('store.order_customer_completed_at') }}</span><time datetime="{{ $order->customer_completed_at->copy()->utc()->toIso8601String() }}" data-local-time>{{ $order->customer_completed_at->copy()->utc()->format('d M Y, H:i') }} UTC</time></div>
                 @endif
             </div>
             @if ($order->status === 'completed' && $order->customer_completed_at === null)

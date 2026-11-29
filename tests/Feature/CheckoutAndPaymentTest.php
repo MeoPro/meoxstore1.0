@@ -272,21 +272,23 @@ it('opens purchase details before collecting quantity and seller notes on produc
         ->assertSee('position: fixed;', false)
         ->assertSee('flex-wrap: nowrap;', false)
         ->assertSee('text-overflow: ellipsis;', false)
-        ->assertSee('.product-currency-switch.is-animated .product-currency-indicator { transition: transform', false)
-        ->assertSee('min-width: 56px;', false)
-        ->assertSee('text-transform: none;', false)
         ->assertSee('data-product-currency-switch', false)
         ->assertSee('data-product-currency-indicator', false)
+        ->assertDontSee('Mata uang:')
         ->assertSee('>IDR</button>', false)
         ->assertSee('>RM</button>', false)
         ->assertSee('>USD</button>', false)
+        ->assertSee('.single-product .product-detail-buy .product-detail-add-cart { background: #fff; border: 1px solid #ee626b; color: #ee626b; }', false)
+        ->assertSee('.single-product .product-detail-buy button { align-items: center; background: #ee626b;', false)
+        ->assertSee('.purchase-sheet-actions .purchase-sheet-add-cart { background: #fff; border: 1px solid #ee626b; color: #ee626b; }', false)
+        ->assertSee('.single-product form .purchase-sheet-close { align-items: center; background: transparent; background-color: transparent;', false)
         ->assertSee('<form class="product-purchase-form col-12 col-md-5"', false)
         ->assertSee('class="purchase-sheet purchase-details-panel product-purchase-card"', false)
         ->assertSee(__('store.purchase_details_title'))
         ->assertSee('<dialog class="purchase-sheet purchase-details-panel product-purchase-card" id="purchase-sheet" data-purchase-sheet', false)
         ->assertSee('data-purchase-sheet-handle', false)
         ->assertSee('data-close-purchase-sheet', false)
-        ->assertSee('right: 16px; top: 16px;', false)
+        ->assertSee('right: 16px; text-transform: none; top: 16px;', false)
         ->assertSee('data-open-purchase-sheet', false)
         ->assertSee('data-purchase-sheet-action="cart"', false)
         ->assertSee('data-purchase-sheet-action="buy"', false)
@@ -688,7 +690,7 @@ it('shows checkout prices in the currency selected on the product page', functio
     'US dollars' => ['usd', '$ 7,50'],
 ]);
 
-it('charges TNG in MYR from an IDR checkout and displays the buyer timezone', function () {
+it('charges TNG in MYR from an IDR checkout and stores the buyer timezone', function () {
     ProductCurrencyRate::current()->update([
         'idr_per_myr' => '1000.0000',
         'idr_per_usd' => '2000.0000',
@@ -744,10 +746,11 @@ it('charges TNG in MYR from an IDR checkout and displays the buyer timezone', fu
     ])->assertRedirect(route('orders.show', $order));
     $this->get(route('orders.show', $order))
         ->assertSee('RM 12,00')
-        ->assertSee('data-timezone="Asia/Kuala_Lumpur"', false);
+        ->assertSee('data-local-time', false)
+        ->assertDontSee('data-timezone=', false);
 });
 
-it('shows order timestamps in the buyer timezone to both buyer and admin', function () {
+it('shows order timestamps in the local timezone on buyer and admin pages', function () {
     config(['app.timezone' => 'UTC']);
     $buyer = User::factory()->create();
     $admin = User::factory()->create(['is_admin' => true]);
@@ -761,16 +764,19 @@ it('shows order timestamps in the buyer timezone to both buyer and admin', funct
 
     $this->actingAs($buyer)
         ->get(route('orders.show', $order))
-        ->assertSee('data-timezone="Asia/Kuala_Lumpur"', false)
-        ->assertSee('15 Jan 2026, 09:30 +08:00');
+        ->assertSee('datetime="2026-01-15T01:30:00+00:00" data-local-time', false)
+        ->assertSee('15 Jan 2026, 01:30 UTC')
+        ->assertDontSee('data-timezone=', false);
 
     $this->actingAs($admin)
         ->get(route('admin.orders.queue'))
-        ->assertSee('Jan 15, 2026 09:30 +08:00')
-        ->assertSee('Asia/Kuala_Lumpur');
+        ->assertSee('datetime="2026-01-15T01:30:00+00:00" data-local-time', false)
+        ->assertSee('Jan 15, 2026 01:30 UTC')
+        ->assertDontSee('Asia/Kuala_Lumpur');
 
     $this->get(route('admin.orders.show', $order))
-        ->assertSee('Jan 15, 2026 09:30 +08:00');
+        ->assertSee('Jan 15, 2026 01:30 UTC')
+        ->assertDontSee('Asia/Kuala_Lumpur');
 });
 
 it('rounds cart, checkout, order, and payment email amounts to five-cent increments', function (

@@ -49,18 +49,6 @@ document.querySelectorAll('time[data-local-time]').forEach((element) => {
     const date = new Date(element.dateTime);
 
     if (!Number.isNaN(date.getTime())) {
-        const timeZone = element.dataset.timezone;
-        const formatter = timeZone
-            ? new Intl.DateTimeFormat(undefined, {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-                timeZoneName: 'short',
-                timeZone,
-            })
-            : localDateTimeFormatter;
-        element.textContent = formatter.format(date);
+        element.textContent = localDateTimeFormatter.format(date);
     }
 });

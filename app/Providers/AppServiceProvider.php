@@ -32,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with([
                 'adminStoreSetting' => StoreSetting::current(),
                 'hasOrdersRequiringAdminAction' => Order::query()
+                    ->where('source', 'storefront')
                     ->whereIn('status', Order::ADMIN_ACTION_STATUSES)
                     ->exists(),
             ]);
