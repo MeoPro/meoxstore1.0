@@ -47,12 +47,6 @@ return [
         'post_instagram' => env('TELEGRAM_POST_INSTAGRAM'),
     ],
 
-    'google_translate' => [
-        'api_key' => env('GOOGLE_TRANSLATE_API_KEY'),
-        'project_id' => env('GOOGLE_CLOUD_PROJECT_ID'),
-        'location' => env('GOOGLE_TRANSLATE_LOCATION', 'global'),
-    ],
-
     'google_maps' => [
         'profile_url' => env('GOOGLE_MAPS_PROFILE_URL', 'https://maps.app.goo.gl/EDWrmX65TUEFuuKJ6'),
         'embed_url' => env('GOOGLE_MAPS_EMBED_URL', 'https://www.google.com/maps?q=-8.5723901%2C115.3047109&z=17&output=embed'),

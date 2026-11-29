@@ -1,7 +1,7 @@
 {
-  "_owl-B3ad9mzp.js": {
-    "file": "assets/owl-B3ad9mzp.js",
-    "name": "owl"
+  "_blog-cover-fallback-D5BqAFFa.js": {
+    "file": "assets/blog-cover-fallback-D5BqAFFa.js",
+    "name": "blog-cover-fallback"
   },
   "resources/css/animate.css": {
     "file": "assets/animate-C_GcMKiE.css",
@@ -64,21 +64,21 @@
     "isEntry": true
   },
   "resources/js/blog.js": {
-    "file": "assets/blog-DU1iF2L8.js",
+    "file": "assets/blog-DLZLKu0c.js",
     "name": "blog",
     "src": "resources/js/blog.js",
     "isEntry": true,
     "imports": [
-      "_owl-B3ad9mzp.js"
+      "_blog-cover-fallback-D5BqAFFa.js"
     ]
   },
   "resources/js/customblog.js": {
-    "file": "assets/customblog-x5Uep5_H.js",
+    "file": "assets/customblog-B6OgEWeh.js",
     "name": "customblog",
     "src": "resources/js/customblog.js",
     "isEntry": true,
     "imports": [
-      "_owl-B3ad9mzp.js"
+      "_blog-cover-fallback-D5BqAFFa.js"
     ]
   },
   "resources/js/shop.js": {

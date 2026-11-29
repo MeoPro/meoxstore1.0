@@ -8,7 +8,7 @@
     <div class="page-heading">
         <div>
             <h1>{{ $isEditing ? 'Edit blog post' : 'Write a blog post' }}</h1>
-            <p>Write in Markdown, then publish now or schedule all language versions.</p>
+            <p>Enter the Indonesian, English, and Malay versions manually, then publish or schedule them together.</p>
         </div>
         <a class="btn btn-light border" href="{{ route('admin.blog-posts.index') }}">Back to blog posts</a>
     </div>
@@ -19,46 +19,17 @@
             @method('PUT')
         @endif
 
-        @error('translation')
-            <div class="alert alert-danger" role="alert">{{ $message }}</div>
-        @enderror
-
         <div class="row g-3" style="max-width: 900px">
-            @if ($isEditing)
-                <input type="hidden" name="source_locale" value="{{ $blogPost->source_locale }}">
-                <div class="col-12">
-                    <div class="alert alert-info mb-0">
-                        This article is written in {{ strtoupper($blogPost->source_locale) }}. Saving content changes regenerates its other language versions.
-                    </div>
-                </div>
-            @else
-                <div class="col-12">
-                    <label class="form-label" for="source_locale">Article language</label>
-                    <select class="form-select @error('source_locale') is-invalid @enderror" id="source_locale" name="source_locale" required>
-                        <option value="id" @selected(old('source_locale', $blogPost->source_locale) === 'id')>Bahasa Indonesia</option>
-                        <option value="ms" @selected(old('source_locale', $blogPost->source_locale) === 'ms')>Bahasa Melayu</option>
-                        <option value="en" @selected(old('source_locale', $blogPost->source_locale) === 'en')>English</option>
-                    </select>
-                    <div class="form-text">Google Cloud Translation LLM will generate the other two language versions. All versions share the same draft or published status.</div>
-                    @error('source_locale')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-            @endif
             <div class="col-12">
-                <label class="form-label" for="title">Article title</label>
-                <input class="form-control @error('title') is-invalid @enderror" id="title" name="title" value="{{ old('title', $blogPost->title) }}" required maxlength="255" autofocus>
-                @error('title')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <div class="alert alert-info mb-0" role="status">
+                    Fill in each language version below. The cover image, categories, and publication status are shared, and no translation service is used.
+                </div>
             </div>
             <div class="col-12">
                 <label class="form-label" for="slug">URL slug</label>
                 <input class="form-control @error('slug') is-invalid @enderror" id="slug" name="slug" value="{{ old('slug', $blogPost->slug) }}" maxlength="255" pattern="[A-Za-z0-9-]*" aria-describedby="slug-help">
-                <div class="form-text" id="slug-help">Leave blank to create a readable URL from the title. Changing a published slug changes its link.</div>
+                <div class="form-text" id="slug-help">Leave blank to create a readable URL from the source-language title. Changing a published slug changes its link.</div>
                 @error('slug')<div class="invalid-feedback">{{ $message }}</div>@enderror
-            </div>
-            <div class="col-12">
-                <label class="form-label" for="excerpt">Short summary</label>
-                <textarea class="form-control @error('excerpt') is-invalid @enderror" id="excerpt" name="excerpt" rows="3" maxlength="320" required>{{ old('excerpt', $blogPost->excerpt) }}</textarea>
-                <div class="form-text">Used on the blog list and as the default search result description. Maximum 320 characters.</div>
-                @error('excerpt')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-12">
                 <label class="form-label" for="categories">Categories</label>
@@ -72,9 +43,25 @@
                 @error('categories.*')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-12">
-                <label class="form-label" for="body">Article content</label>
+                <label class="form-label">Article content and formatting</label>
                 <fieldset class="border rounded-3 p-3 mb-2">
-                    <legend class="float-none w-auto px-2 fs-6 mb-1">Add a backlink</legend>
+                    <legend class="float-none w-auto px-2 fs-6 mb-1">Text formatting</legend>
+                    <div id="blog-format-toolbar" class="d-flex flex-wrap gap-2" role="toolbar" aria-label="Article text formatting">
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-wrap="**" aria-label="Bold" title="Bold"><strong>B</strong> Bold</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-wrap="*" aria-label="Italic" title="Italic"><em>I</em> Italic</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-wrap="~~" aria-label="Strikethrough" title="Strikethrough"><s>S</s></button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="# " aria-label="Heading 1" title="Heading 1">H1</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="## " aria-label="Heading 2" title="Heading 2">H2</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="### " aria-label="Heading 3" title="Heading 3">H3</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="" aria-label="Normal paragraph" title="Normal paragraph">Normal</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="- " aria-label="Bulleted list" title="Bulleted list">Bulleted list</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="1. " aria-label="Numbered list" title="Numbered list">Numbered list</button>
+                        <button class="btn btn-sm btn-light border" type="button" data-markdown-block="> " aria-label="Quote" title="Quote">Quote</button>
+                    </div>
+                    <div class="form-text">Focus any language's article body, then use these controls. Select text for inline formatting; Normal removes heading, list, or quote formatting.</div>
+                </fieldset>
+                <fieldset class="border rounded-3 p-3 mb-2">
+                    <legend class="float-none w-auto px-2 fs-6 mb-1">Insert a link or backlink</legend>
                     <div class="row g-2 align-items-end">
                         <div class="col-12 col-md-4">
                             <label class="form-label mb-1" for="blog-link-label">Link text</label>
@@ -88,12 +75,50 @@
                             <button class="btn btn-light border" id="insert-blog-link" type="button">Insert link</button>
                         </div>
                     </div>
-                    <div class="form-text">Select text in the article to use it as the link label, or enter a label above. Only HTTP and HTTPS links are allowed.</div>
+                    <div class="form-text">Focus a language's article body and select text, then insert a link on that text. Otherwise enter a link label above. Only HTTP and HTTPS links are allowed.</div>
                     <div class="small mt-1" id="blog-link-feedback" role="status" aria-live="polite"></div>
                 </fieldset>
-                <textarea class="form-control font-monospace @error('body') is-invalid @enderror" id="body" name="body" rows="18" maxlength="100000" required>{{ old('body', $blogPost->body) }}</textarea>
-                <div class="form-text">Markdown is supported: use # for headings, **text** for bold, and [label](https://example.com) for links. Raw HTML is not rendered.</div>
-                @error('body')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <div class="row g-3">
+                    @foreach (['id' => 'Bahasa Indonesia', 'en' => 'English', 'ms' => 'Bahasa Melayu'] as $locale => $languageLabel)
+                        @php($languageVersion = $languageVersions[$locale])
+                        <div class="col-12">
+                            <fieldset class="border rounded-3 p-3" lang="{{ $locale }}">
+                                <legend class="float-none w-auto px-2 fs-6 mb-1">{{ $languageLabel }}</legend>
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label" for="title-{{ $locale }}">Article title</label>
+                                        <input class="form-control @error("translations.$locale.title") is-invalid @enderror" id="title-{{ $locale }}" name="translations[{{ $locale }}][title]" value="{{ old('translations.'.$locale.'.title', $languageVersion->title) }}" required maxlength="255" @if ($locale === 'id') autofocus @endif>
+                                        @error("translations.$locale.title")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="excerpt-{{ $locale }}">Short summary</label>
+                                        <textarea class="form-control @error("translations.$locale.excerpt") is-invalid @enderror" id="excerpt-{{ $locale }}" name="translations[{{ $locale }}][excerpt]" rows="3" maxlength="320" required>{{ old('translations.'.$locale.'.excerpt', $languageVersion->excerpt) }}</textarea>
+                                        <div class="form-text">Used on the blog list and as the default search result description. Maximum 320 characters.</div>
+                                        @error("translations.$locale.excerpt")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="body-{{ $locale }}">Article body</label>
+                                        <textarea class="form-control font-monospace @error("translations.$locale.body") is-invalid @enderror" id="body-{{ $locale }}" name="translations[{{ $locale }}][body]" data-blog-body rows="12" maxlength="100000" required>{{ old('translations.'.$locale.'.body', $languageVersion->body) }}</textarea>
+                                        <div class="form-text">Formatting controls insert Markdown. You can also type Markdown directly. Raw HTML is not rendered.</div>
+                                        @error("translations.$locale.body")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="seo-title-{{ $locale }}">SEO title</label>
+                                        <input class="form-control @error("translations.$locale.seo_title") is-invalid @enderror" id="seo-title-{{ $locale }}" name="translations[{{ $locale }}][seo_title]" value="{{ old('translations.'.$locale.'.seo_title', $languageVersion->seo_title) }}" maxlength="255">
+                                        <div class="form-text">Optional. The article title is used when this is blank.</div>
+                                        @error("translations.$locale.seo_title")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="meta-description-{{ $locale }}">Meta description</label>
+                                        <textarea class="form-control @error("translations.$locale.meta_description") is-invalid @enderror" id="meta-description-{{ $locale }}" name="translations[{{ $locale }}][meta_description]" rows="2" maxlength="320">{{ old('translations.'.$locale.'.meta_description', $languageVersion->meta_description) }}</textarea>
+                                        <div class="form-text">Optional. The short summary is used when this is blank.</div>
+                                        @error("translations.$locale.meta_description")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    </div>
+                                </div>
+                            </fieldset>
+                        </div>
+                    @endforeach
+                </div>
             </div>
             <div class="col-12">
                 <label class="form-label" for="cover_image">Cover image</label>
@@ -120,22 +145,6 @@
                 <div class="form-text">Leave blank to publish immediately. Future dates keep the article hidden until then.</div>
                 @error('published_at')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-            <div class="col-12">
-                <hr class="my-1">
-                <h2 class="h5 mb-0">Search appearance</h2>
-            </div>
-            <div class="col-12">
-                <label class="form-label" for="seo_title">SEO title</label>
-                <input class="form-control @error('seo_title') is-invalid @enderror" id="seo_title" name="seo_title" value="{{ old('seo_title', $blogPost->seo_title) }}" maxlength="255">
-                <div class="form-text">Optional. The article title is used when this is blank.</div>
-                @error('seo_title')<div class="invalid-feedback">{{ $message }}</div>@enderror
-            </div>
-            <div class="col-12">
-                <label class="form-label" for="meta_description">Meta description</label>
-                <textarea class="form-control @error('meta_description') is-invalid @enderror" id="meta_description" name="meta_description" rows="2" maxlength="320">{{ old('meta_description', $blogPost->meta_description) }}</textarea>
-                <div class="form-text">Optional. The short summary is used when this is blank.</div>
-                @error('meta_description')<div class="invalid-feedback">{{ $message }}</div>@enderror
-            </div>
             <div class="col-12 d-flex flex-wrap gap-2 pt-2">
                 <button class="btn btn-accent" type="submit">{{ $isEditing ? 'Save changes' : 'Create article' }}</button>
                 <a class="btn btn-light border" href="{{ route('admin.blog-posts.index') }}">Cancel</a>
@@ -145,16 +154,80 @@
 
     <script>
         (() => {
-            const body = document.getElementById('body');
+            const bodies = [...document.querySelectorAll('[data-blog-body]')];
+            let activeBody = bodies[0] ?? null;
             const labelInput = document.getElementById('blog-link-label');
             const urlInput = document.getElementById('blog-link-url');
             const insertButton = document.getElementById('insert-blog-link');
             const feedback = document.getElementById('blog-link-feedback');
 
+            bodies.forEach((body) => {
+                body.addEventListener('focus', () => {
+                    activeBody = body;
+                });
+            });
+
+            const notifyBodyChanged = () => {
+                if (!activeBody) {
+                    return;
+                }
+
+                activeBody.dispatchEvent(new Event('input', { bubbles: true }));
+                activeBody.focus();
+            };
+
+            document.querySelectorAll('[data-markdown-wrap]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    if (!activeBody) {
+                        return;
+                    }
+
+                    const start = activeBody.selectionStart;
+                    const end = activeBody.selectionEnd;
+                    const selectedText = activeBody.value.slice(start, end);
+                    const text = selectedText || 'text';
+                    const marker = button.dataset.markdownWrap;
+
+                    activeBody.setRangeText(`${marker}${text}${marker}`, start, end, 'select');
+                    activeBody.setSelectionRange(start + marker.length, start + marker.length + text.length);
+                    notifyBodyChanged();
+                });
+            });
+
+            document.querySelectorAll('[data-markdown-block]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    if (!activeBody) {
+                        return;
+                    }
+
+                    const value = activeBody.value;
+                    const start = activeBody.selectionStart;
+                    const end = activeBody.selectionEnd;
+                    const previousNewline = value.lastIndexOf('\n', start - 1);
+                    const nextNewline = value.indexOf('\n', end);
+                    const lineStart = previousNewline === -1 ? 0 : previousNewline + 1;
+                    const lineEnd = nextNewline === -1 ? value.length : nextNewline;
+                    const prefix = button.dataset.markdownBlock;
+                    const formattedLines = value.slice(lineStart, lineEnd)
+                        .split('\n')
+                        .map((line) => `${prefix}${line.replace(/^ {0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+)/, '')}`)
+                        .join('\n');
+
+                    activeBody.setRangeText(formattedLines, lineStart, lineEnd, 'select');
+                    activeBody.setSelectionRange(lineStart, lineStart + formattedLines.length);
+                    notifyBodyChanged();
+                });
+            });
+
             insertButton.addEventListener('click', () => {
-                const start = body.selectionStart;
-                const end = body.selectionEnd;
-                const selectedText = body.value.slice(start, end).replace(/\s+/g, ' ').trim();
+                if (!activeBody) {
+                    feedback.textContent = 'Select a language article body first.';
+                    return;
+                }
+
+                const start = activeBody.selectionStart;
+                const end = activeBody.selectionEnd;
+                const selectedText = activeBody.value.slice(start, end).replace(/\s+/g, ' ').trim();
                 const label = (selectedText || labelInput.value).trim();
                 let url;
 
@@ -184,9 +257,8 @@
                     .replace(/\]/g, '\\]');
                 const markdownLink = `[${escapedLabel}](<${url.href}>)`;
 
-                body.setRangeText(markdownLink, start, end, 'end');
-                body.dispatchEvent(new Event('input', { bubbles: true }));
-                body.focus();
+                activeBody.setRangeText(markdownLink, start, end, 'end');
+                notifyBodyChanged();
                 feedback.textContent = 'Link inserted into the article.';
             });
         })();

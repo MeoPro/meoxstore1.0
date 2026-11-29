@@ -1,4 +1,7 @@
 import './owl';
+import { initializeBlogCoverFallbacks } from './blog-cover-fallback';
+
+initializeBlogCoverFallbacks();
 
 jQuery( document ).ready(function( $ ) {
 
