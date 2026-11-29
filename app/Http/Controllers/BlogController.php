@@ -10,7 +10,6 @@ use App\Models\ItemCategory;
 use App\Services\BlogPostHtmlSanitizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -107,30 +106,9 @@ class BlogController extends Controller
         ], $this->sidebarData($blogCategory)));
     }
 
-    public function show(BlogPost $blogPost, BlogPostHtmlSanitizer $contentSanitizer): View|RedirectResponse
+    public function show(BlogPost $blogPost, BlogPostHtmlSanitizer $contentSanitizer): View
     {
-        $requestedPost = $blogPost;
-        $localizedPost = $blogPost->translations()
-            ->where('locale', app()->getLocale())
-            ->first();
-
-        if ($localizedPost?->isPubliclyAvailable()) {
-            $blogPost = $localizedPost;
-        } elseif ($blogPost->locale !== $blogPost->source_locale) {
-            $sourcePost = $blogPost->translations()
-                ->where('locale', $blogPost->source_locale)
-                ->first();
-
-            if ($sourcePost?->isPubliclyAvailable()) {
-                $blogPost = $sourcePost;
-            }
-        }
-
         abort_unless($blogPost->isPubliclyAvailable(), 404);
-
-        if ($blogPost->getKey() !== $requestedPost->getKey()) {
-            return redirect()->route('blog.show', $blogPost->slug);
-        }
 
         $blogPost->load(['categories' => fn ($query) => $query->active()]);
         $metaDescription = $blogPost->meta_description ?: $blogPost->excerpt;
@@ -138,6 +116,22 @@ class BlogController extends Controller
             ? url(Storage::disk('public')->url($blogPost->cover_image))
             : asset('images/blog-post-02.jpg');
         $canonicalUrl = route('blog.show', $blogPost->slug);
+        $hreflangCodes = [
+            'id' => 'id-ID',
+            'en' => 'en',
+            'ms' => 'ms-MY',
+        ];
+        $alternateUrls = $blogPost->translations()
+            ->published()
+            ->get(['locale', 'slug'])
+            ->filter(fn (BlogPost $translation): bool => isset($hreflangCodes[$translation->locale]))
+            ->mapWithKeys(fn (BlogPost $translation): array => [
+                $hreflangCodes[$translation->locale] => route('blog.show', $translation->slug),
+            ]);
+
+        if ($alternateUrls->count() < 2) {
+            $alternateUrls = collect();
+        }
 
         return view('blog.show', array_merge([
             'blogPost' => $blogPost,
@@ -145,6 +139,7 @@ class BlogController extends Controller
             'metaTitle' => $blogPost->seo_title ?: $blogPost->title,
             'metaDescription' => $metaDescription,
             'canonicalUrl' => $canonicalUrl,
+            'alternateUrls' => $alternateUrls,
             'coverImageUrl' => $coverImageUrl,
             'structuredData' => [
                 '@context' => 'https://schema.org',

@@ -54,6 +54,7 @@ it('shows published articles with search metadata and safely rendered Markdown',
         ->assertSee('"@type":"BlogPosting"', false)
         ->assertSee('<h2>Check account details</h2>', false)
         ->assertSee('<a href="https://example.com/guides" title="https://example.com/guides">Read the official guide</a>', false)
+        ->assertDontSee('<link rel="alternate"', false)
         ->assertDontSee('<script>alert(', false)
         ->assertDontSee('<img src=x onerror=alert(1)>', false)
         ->assertDontSee('href="javascript:', false);
@@ -279,7 +280,7 @@ it('shows published articles on the blog homepage and links to the entries list'
         ->toBeLessThan(strpos($articleList, $oldestPost->title));
 });
 
-it('switches an article to the selected language and exposes account actions in the blog navigation', function () {
+it('keeps articles separate when the selected language changes and exposes account actions', function () {
     $translationGroupId = (string) Str::uuid();
     $sourcePost = BlogPost::factory()->create([
         'title' => 'Panduan akun game',
@@ -321,13 +322,16 @@ it('switches an article to the selected language and exposes account actions in 
         ->get(route('blog.posts'))
         ->assertSee('Game account guide')
         ->assertDontSee('Panduan akaun game')
-        ->assertSee($legacyPost->title);
+        ->assertDontSee($legacyPost->title);
 
     $this->withSession(['locale' => 'en'])
         ->get(route('blog.show', $sourcePost->slug))
-        ->assertRedirectToRoute('blog.show', $englishPost->slug);
+        ->assertOk()
+        ->assertSee('Panduan akun game')
+        ->assertSee('<link rel="canonical" href="'.route('blog.show', $sourcePost->slug).'"', false);
 
-    $this->get(route('blog.show', $legacyPost->slug))
+    $this->withSession(['locale' => 'en'])
+        ->get(route('blog.show', $legacyPost->slug))
         ->assertSee($legacyPost->title);
 
     $this->actingAs(User::factory()->create())
@@ -462,4 +466,63 @@ it('renders active sidebar blocks in configured order on blog lists and articles
     $product->update(['status' => 'inactive']);
     $this->get(route('blog.posts'))
         ->assertDontSee('Product spotlight');
+});
+
+it('renders locale-specific SEO metadata, canonical URLs, and published hreflang links', function () {
+    $translationGroupId = (string) Str::uuid();
+    $publishedAt = now();
+    $indonesianPost = BlogPost::factory()->create([
+        'title' => 'Panduan akun Indonesia',
+        'slug' => 'panduan-akun-indonesia',
+        'translation_group_id' => $translationGroupId,
+        'locale' => 'id',
+        'source_locale' => 'id',
+        'seo_title' => 'SEO Indonesia',
+        'meta_description' => 'Deskripsi untuk pembaca Indonesia.',
+        'status' => 'published',
+        'published_at' => $publishedAt,
+    ]);
+    $englishPost = BlogPost::factory()->create([
+        'title' => 'English account guide',
+        'slug' => 'english-account-guide',
+        'translation_group_id' => $translationGroupId,
+        'locale' => 'en',
+        'source_locale' => 'id',
+        'seo_title' => 'English SEO title',
+        'meta_description' => 'A description for English readers.',
+        'status' => 'published',
+        'published_at' => $publishedAt,
+    ]);
+    $malayPost = BlogPost::factory()->create([
+        'title' => 'Panduan akaun Malaysia',
+        'slug' => 'panduan-akaun-malaysia',
+        'translation_group_id' => $translationGroupId,
+        'locale' => 'ms',
+        'source_locale' => 'id',
+        'seo_title' => 'SEO Bahasa Malaysia',
+        'meta_description' => 'Deskripsi untuk pembaca Malaysia.',
+        'status' => 'draft',
+    ]);
+
+    $this->get(route('blog.show', $indonesianPost->slug))
+        ->assertOk()
+        ->assertSee('<html lang="id">', false)
+        ->assertSee('<title>SEO Indonesia | Meoxstore</title>', false)
+        ->assertSee('<meta name="description" content="Deskripsi untuk pembaca Indonesia.">', false)
+        ->assertSee('<link rel="canonical" href="'.route('blog.show', $indonesianPost->slug).'">', false)
+        ->assertSee('<link rel="alternate" hreflang="id-ID" href="'.route('blog.show', $indonesianPost->slug).'">', false)
+        ->assertSee('<link rel="alternate" hreflang="en" href="'.route('blog.show', $englishPost->slug).'">', false)
+        ->assertDontSee('hreflang="ms-MY"', false);
+
+    $this->get(route('blog.show', $englishPost->slug))
+        ->assertOk()
+        ->assertSee('<html lang="en">', false)
+        ->assertSee('<title>English SEO title | Meoxstore</title>', false)
+        ->assertSee('<meta name="description" content="A description for English readers.">', false)
+        ->assertSee('<link rel="canonical" href="'.route('blog.show', $englishPost->slug).'">', false);
+
+    $this->get(route('sitemap'))
+        ->assertSee(route('blog.show', $indonesianPost->slug), false)
+        ->assertSee(route('blog.show', $englishPost->slug), false)
+        ->assertDontSee(route('blog.show', $malayPost->slug), false);
 });

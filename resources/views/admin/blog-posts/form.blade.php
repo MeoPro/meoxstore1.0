@@ -1,6 +1,13 @@
 @extends('admin.layout')
 
-@php($isEditing = $blogPost->exists)
+@php
+    $isEditing = $blogPost->exists;
+    $languages = [
+        'id' => ['label' => 'Bahasa Indonesia', 'htmlLang' => 'id'],
+        'en' => ['label' => 'English', 'htmlLang' => 'en'],
+        'ms' => ['label' => 'Bahasa Malaysia', 'htmlLang' => 'ms'],
+    ];
+@endphp
 
 @section('title', $isEditing ? 'Edit blog post' : 'Write a blog post')
 
@@ -8,7 +15,7 @@
     <div class="page-heading">
         <div>
             <h1>{{ $isEditing ? 'Edit blog post' : 'Write a blog post' }}</h1>
-            <p>Write the Indonesian, English, and Malay versions manually. Shared settings apply to every language.</p>
+            <p>Write each language independently. Leave a language empty if you are not ready to publish it.</p>
         </div>
         <a class="btn btn-light border" href="{{ route('admin.blog-posts.index') }}">Back to blog posts</a>
     </div>
@@ -22,26 +29,12 @@
         <div class="row g-3" style="max-width: 1000px">
             <div class="col-12">
                 <div class="alert alert-info mb-0" role="status">
-                    Article content is saved as sanitized HTML. Each language version has its own SEO metadata.
+                    Each language is saved as its own article URL in one translation group. Published versions go live immediately.
                 </div>
             </div>
-            <div class="col-12">
-                <label class="form-label" for="slug">URL slug</label>
-                <input class="form-control @error('slug') is-invalid @enderror" id="slug" name="slug" value="{{ old('slug', $blogPost->slug) }}" maxlength="255" pattern="[A-Za-z0-9-]*" aria-describedby="slug-help">
-                <div class="form-text" id="slug-help">Leave blank to create a readable URL from the Indonesian title. Changing a published slug changes its link.</div>
-                @error('slug')<div class="invalid-feedback">{{ $message }}</div>@enderror
-            </div>
-            <div class="col-12">
-                <label class="form-label" for="categories">Categories</label>
-                <select class="form-select @error('categories') is-invalid @enderror @error('categories.*') is-invalid @enderror" id="categories" name="categories[]" multiple size="5" aria-describedby="categories-help">
-                    @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected(in_array($category->id, old('categories', $blogPost->categories->modelKeys()), false))>{{ $category->name }}{{ $category->is_active ? '' : ' (inactive)' }}</option>
-                    @endforeach
-                </select>
-                <div class="form-text" id="categories-help">Select one or more categories. Hold Ctrl (Windows) or Command (Mac) to select several.</div>
-                @error('categories')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                @error('categories.*')<div class="invalid-feedback">{{ $message }}</div>@enderror
-            </div>
+            @error('translations')
+                <div class="col-12"><div class="alert alert-danger mb-0" role="alert">{{ $message }}</div></div>
+            @enderror
 
             <div class="col-12">
                 <h2 class="h5 mb-1">Article content and SEO</h2>
@@ -51,28 +44,34 @@
                 </noscript>
             </div>
 
-            @foreach (['id' => 'Bahasa Indonesia', 'en' => 'English', 'ms' => 'Bahasa Melayu'] as $locale => $languageLabel)
-                @php($languageVersion = $languageVersions[$locale])
+            @foreach ($languages as $locale => $language)
+                @php($translation = $translationVersions->get($locale))
                 <div class="col-12">
-                    <fieldset class="blog-language-panel border rounded-3 p-3 p-md-4" lang="{{ $locale }}">
-                        <legend class="float-none w-auto px-2 fs-6 mb-1">{{ $languageLabel }}</legend>
+                    <fieldset class="blog-language-panel border rounded-3 p-3 p-md-4" lang="{{ $language['htmlLang'] }}">
+                        <legend class="float-none w-auto px-2 fs-6 mb-1">{{ $language['label'] }}</legend>
                         <div class="row g-3">
                             <div class="col-12">
                                 <label class="form-label" for="title-{{ $locale }}">Article title</label>
-                                <input class="form-control @error("translations.$locale.title") is-invalid @enderror" id="title-{{ $locale }}" name="translations[{{ $locale }}][title]" value="{{ old('translations.'.$locale.'.title', $languageVersion->title) }}" required maxlength="255" @if ($locale === 'id') autofocus @endif>
-                                @error("translations.$locale.title")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                <input class="form-control @error('translations.'.$locale.'.title') is-invalid @enderror" id="title-{{ $locale }}" name="translations[{{ $locale }}][title]" value="{{ old('translations.'.$locale.'.title', $translation?->title) }}" maxlength="255" @if ($loop->first) autofocus @endif>
+                                @error('translations.'.$locale.'.title')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <div class="col-12">
                                 <label class="form-label" for="excerpt-{{ $locale }}">Short summary</label>
-                                <textarea class="form-control @error("translations.$locale.excerpt") is-invalid @enderror" id="excerpt-{{ $locale }}" name="translations[{{ $locale }}][excerpt]" rows="2" maxlength="320" required>{{ old('translations.'.$locale.'.excerpt', $languageVersion->excerpt) }}</textarea>
+                                <textarea class="form-control @error('translations.'.$locale.'.excerpt') is-invalid @enderror" id="excerpt-{{ $locale }}" name="translations[{{ $locale }}][excerpt]" rows="2" maxlength="320">{{ old('translations.'.$locale.'.excerpt', $translation?->excerpt) }}</textarea>
                                 <div class="form-text">Used on the blog list and as the default search result description.</div>
-                                @error("translations.$locale.excerpt")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                @error('translations.'.$locale.'.excerpt')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="slug-{{ $locale }}">URL slug</label>
+                                <input class="form-control @error('translations.'.$locale.'.slug') is-invalid @enderror" id="slug-{{ $locale }}" name="translations[{{ $locale }}][slug]" value="{{ old('translations.'.$locale.'.slug', $translation?->slug) }}" maxlength="255" pattern="[A-Za-z0-9-]*" data-slug-field="{{ $locale }}" aria-describedby="slug-help-{{ $locale }}">
+                                <div class="form-text" id="slug-help-{{ $locale }}">Leave blank to generate a unique language-specific URL.</div>
+                                @error('translations.'.$locale.'.slug')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
 
                             <div class="col-12">
                                 <label class="form-label" id="body-label-{{ $locale }}">Article body</label>
-                                <div class="blog-editor-shell @error("translations.$locale.body") is-invalid @enderror">
-                                    <div class="blog-editor-toolbar" data-blog-toolbar="{{ $locale }}" role="toolbar" aria-label="{{ $languageLabel }} article formatting">
+                                <div class="blog-editor-shell @error('translations.'.$locale.'.body') is-invalid @enderror">
+                                    <div class="blog-editor-toolbar" data-blog-toolbar="{{ $locale }}" role="toolbar" aria-label="{{ $language['label'] }} article formatting">
                                         <select class="ql-header" aria-label="Paragraph style">
                                             <option value="1">Heading 1</option>
                                             <option value="2">Heading 2</option>
@@ -107,10 +106,10 @@
                                         <button class="ql-redo" type="button" aria-label="Redo">Redo</button>
                                         <button class="ql-clean" type="button" aria-label="Remove formatting">Clear</button>
                                     </div>
-                                    <div class="blog-wysiwyg-editor" id="body-editor-{{ $locale }}" data-blog-editor="{{ $locale }}" data-locale="{{ $locale }}" role="textbox" aria-multiline="true" aria-labelledby="body-label-{{ $locale }}" lang="{{ $locale }}">{!! $languageBodies[$locale] !!}</div>
+                                    <div class="blog-wysiwyg-editor" id="body-editor-{{ $locale }}" data-blog-editor data-locale="{{ $locale }}" role="textbox" aria-multiline="true" aria-labelledby="body-label-{{ $locale }}" lang="{{ $language['htmlLang'] }}">{!! $bodyHtmlByLocale[$locale] !!}</div>
                                 </div>
-                                <textarea class="d-none" id="body-{{ $locale }}" name="translations[{{ $locale }}][body]" data-blog-body="{{ $locale }}" maxlength="100000">{{ old('translations.'.$locale.'.body', $languageVersion->body) }}</textarea>
-                                @error("translations.$locale.body")<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                <textarea class="d-none" id="body-{{ $locale }}" name="translations[{{ $locale }}][body]" data-blog-body="{{ $locale }}" maxlength="100000">{{ old('translations.'.$locale.'.body', $translation?->body) }}</textarea>
+                                @error('translations.'.$locale.'.body')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                 <div class="form-text">Links and images accept HTTP or HTTPS URLs. Nested lists use the Indent controls.</div>
                             </div>
 
@@ -120,21 +119,21 @@
                                     <div class="row g-3">
                                         <div class="col-12 col-lg-6">
                                             <label class="form-label" for="seo-title-{{ $locale }}">SEO title</label>
-                                            <input class="form-control @error("translations.$locale.seo_title") is-invalid @enderror" id="seo-title-{{ $locale }}" name="translations[{{ $locale }}][seo_title]" value="{{ old('translations.'.$locale.'.seo_title', $languageVersion->seo_title) }}" maxlength="255" data-seo-title="{{ $locale }}">
+                                            <input class="form-control @error('translations.'.$locale.'.seo_title') is-invalid @enderror" id="seo-title-{{ $locale }}" name="translations[{{ $locale }}][seo_title]" value="{{ old('translations.'.$locale.'.seo_title', $translation?->seo_title) }}" maxlength="255" data-seo-title="{{ $locale }}">
                                             <div class="form-text"><span data-seo-title-count="{{ $locale }}">0</span> / 255 characters</div>
-                                            @error("translations.$locale.seo_title")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                            @error('translations.'.$locale.'.seo_title')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                         </div>
                                         <div class="col-12 col-lg-6">
                                             <label class="form-label" for="focus-keyword-{{ $locale }}">Focus keyword</label>
-                                            <input class="form-control @error("translations.$locale.focus_keyword") is-invalid @enderror" id="focus-keyword-{{ $locale }}" name="translations[{{ $locale }}][focus_keyword]" value="{{ old('translations.'.$locale.'.focus_keyword', $languageVersion->focus_keyword) }}" maxlength="255">
-                                            <div class="form-text">A reminder for your primary search phrase; it is not shown in the article.</div>
-                                            @error("translations.$locale.focus_keyword")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                            <input class="form-control @error('translations.'.$locale.'.focus_keyword') is-invalid @enderror" id="focus-keyword-{{ $locale }}" name="translations[{{ $locale }}][focus_keyword]" value="{{ old('translations.'.$locale.'.focus_keyword', $translation?->focus_keyword) }}" maxlength="255">
+                                            <div class="form-text">A reminder for this language's primary search phrase.</div>
+                                            @error('translations.'.$locale.'.focus_keyword')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                         </div>
                                         <div class="col-12">
                                             <label class="form-label" for="meta-description-{{ $locale }}">Meta description</label>
-                                            <textarea class="form-control @error("translations.$locale.meta_description") is-invalid @enderror" id="meta-description-{{ $locale }}" name="translations[{{ $locale }}][meta_description]" rows="2" maxlength="320" data-meta-description="{{ $locale }}">{{ old('translations.'.$locale.'.meta_description', $languageVersion->meta_description) }}</textarea>
+                                            <textarea class="form-control @error('translations.'.$locale.'.meta_description') is-invalid @enderror" id="meta-description-{{ $locale }}" name="translations[{{ $locale }}][meta_description]" rows="2" maxlength="320" data-meta-description="{{ $locale }}">{{ old('translations.'.$locale.'.meta_description', $translation?->meta_description) }}</textarea>
                                             <div class="form-text"><span data-meta-description-count="{{ $locale }}">0</span> / 320 characters</div>
-                                            @error("translations.$locale.meta_description")<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                            @error('translations.'.$locale.'.meta_description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                         </div>
                                         <div class="col-12">
                                             <div class="blog-search-preview" data-search-preview="{{ $locale }}" data-url-pattern="{{ route('blog.show', '__slug__') }}">
@@ -163,26 +162,32 @@
                 <div class="form-text">Optional. JPG, PNG, or WebP; maximum 4 MB.</div>
                 @error('cover_image')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
+            <div class="col-12">
+                <label class="form-label" for="categories">Categories</label>
+                <select class="form-select @error('categories') is-invalid @enderror @error('categories.*') is-invalid @enderror" id="categories" name="categories[]" multiple size="5" aria-describedby="categories-help">
+                    @foreach ($categories as $category)
+                        <option value="{{ $category->id }}" @selected(in_array($category->id, old('categories', $blogPost->categories->modelKeys()), false))>{{ $category->name }}{{ $category->is_active ? '' : ' (inactive)' }}</option>
+                    @endforeach
+                </select>
+                <div class="form-text" id="categories-help">Select one or more categories. Hold Ctrl (Windows) or Command (Mac) to select several.</div>
+                @error('categories')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                @error('categories.*')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
             <div class="col-12 col-md-6">
                 <label class="form-label" for="status">Status</label>
                 <select class="form-select @error('status') is-invalid @enderror" id="status" name="status" required>
                     <option value="draft" @selected(old('status', $blogPost->status ?? 'draft') === 'draft')>Draft</option>
-                    <option value="published" @selected(old('status', $blogPost->status ?? 'draft') === 'published')>Published</option>
+                    <option value="published" @selected(old('status', $blogPost->status ?? 'draft') === 'published')>Published now</option>
                 </select>
+                <div class="form-text">Published articles are visible immediately.</div>
                 @error('status')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-            <div class="col-12 col-md-6">
-                <label class="form-label" for="published_at">Publish date and time</label>
-                <input class="form-control @error('published_at') is-invalid @enderror" id="published_at" name="published_at" type="datetime-local" value="{{ old('published_at', $blogPost->published_at?->format('Y-m-d\TH:i')) }}">
-                <div class="form-text">Leave blank to publish immediately. Future dates keep the article hidden until then.</div>
-                @error('published_at')<div class="invalid-feedback">{{ $message }}</div>@enderror
-            </div>
             <div class="col-12 d-flex flex-wrap gap-2 pt-2">
-                <button class="btn btn-accent" type="submit">{{ $isEditing ? 'Save changes' : 'Create article' }}</button>
+                <button class="btn btn-accent" type="submit">{{ $isEditing ? 'Save changes' : 'Create article group' }}</button>
                 <a class="btn btn-light border" href="{{ route('admin.blog-posts.index') }}">Cancel</a>
             </div>
         </div>
     </form>
 
-    @vite('resources/js/blog-editor.js')
+    @vite(['resources/js/blog-editor.js', 'resources/css/blog-typography.css'])
 @endsection

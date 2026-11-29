@@ -1,0 +1,8 @@
+@import '@fontsource-variable/inter';
+
+.blog-article-page .text-content,
+.blog-article-page .blog-article-excerpt,
+.blog-article-body,
+.blog-wysiwyg-editor .ql-editor {
+    font-family: 'Inter Variable', Inter, sans-serif;
+}

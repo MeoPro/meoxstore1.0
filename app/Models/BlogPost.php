@@ -15,7 +15,7 @@ class BlogPost extends Model
     /** @use HasFactory<BlogPostFactory> */
     use HasFactory;
 
-    public const LOCALES = ['id', 'ms', 'en'];
+    public const LOCALES = ['id', 'en', 'ms'];
 
     protected $fillable = [
         'translation_group_id',
@@ -45,6 +45,11 @@ class BlogPost extends Model
         return $this->belongsToMany(BlogCategory::class, 'blog_category_blog_post');
     }
 
+    public function translations(): HasMany
+    {
+        return $this->hasMany(self::class, 'translation_group_id', 'translation_group_id');
+    }
+
     #[Scope]
     protected function published(Builder $query): void
     {
@@ -58,18 +63,7 @@ class BlogPost extends Model
     {
         $locale ??= app()->getLocale();
 
-        $query->where(function (Builder $query) use ($locale): void {
-            $query->where('locale', $locale)
-                ->orWhere(function (Builder $query) use ($locale): void {
-                    $query->whereColumn('locale', 'source_locale')
-                        ->whereDoesntHave('translations', fn (Builder $translations) => $translations->where('locale', $locale));
-                });
-        });
-    }
-
-    public function translations(): HasMany
-    {
-        return $this->hasMany(self::class, 'translation_group_id', 'translation_group_id');
+        $query->where('locale', $locale);
     }
 
     public function isPubliclyAvailable(): bool

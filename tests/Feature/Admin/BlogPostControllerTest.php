@@ -9,6 +9,19 @@ use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
+function blogTranslation(string $title, string $excerpt, string $body, string $slug = ''): array
+{
+    return [
+        'title' => $title,
+        'slug' => $slug,
+        'excerpt' => $excerpt,
+        'body' => $body,
+        'seo_title' => $title.' | Meoxstore',
+        'meta_description' => $excerpt,
+        'focus_keyword' => null,
+    ];
+}
+
 it('redirects guests away from blog post management', function () {
     $this->get(route('admin.blog-posts.index'))
         ->assertRedirectToRoute('login');
@@ -26,7 +39,7 @@ it('forbids non-admins from managing blog posts', function () {
     expect(BlogPost::query()->count())->toBe(0);
 });
 
-it('provides a rich text editor and SEO tools for all three languages', function () {
+it('provides three independent rich text and SEO editors', function () {
     $response = $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->get(route('admin.blog-posts.create'))
         ->assertOk();
@@ -34,8 +47,13 @@ it('provides a rich text editor and SEO tools for all three languages', function
     $html = $response->getContent();
     $requiredFragments = [
         'id="blog-post-form"',
-        'data-blog-editor="id"',
+        'name="translations[id][title]"',
+        'name="translations[en][title]"',
+        'name="translations[ms][title]"',
+        'data-blog-editor',
         'data-blog-toolbar="id"',
+        'data-blog-toolbar="en"',
+        'data-blog-toolbar="ms"',
         'class="ql-bold"',
         'class="ql-underline"',
         'class="ql-strike"',
@@ -51,197 +69,186 @@ it('provides a rich text editor and SEO tools for all three languages', function
         'class="ql-redo"',
         'class="ql-clean"',
         'data-seo-title-count="id"',
-        'data-meta-description-count="id"',
-        'data-search-preview="id"',
-        'name="translations[id][focus_keyword]"',
-        'name="translations[id][title]"',
-        'name="translations[en][title]"',
-        'name="translations[ms][title]"',
-        'sanitized HTML',
+        'data-meta-description-count="en"',
+        'data-search-preview="ms"',
+        'Create article group',
     ];
     $missingFragments = array_filter(
         $requiredFragments,
         fn (string $fragment): bool => ! str_contains($html, $fragment),
     );
 
-    expect($missingFragments)->toBe([]);
+    expect($missingFragments)->toBe([])
+        ->and($html)->not->toContain('name="published_at"');
 });
 
-it('creates and updates the three manual language versions with a shared cover image', function () {
+it('creates one linked article per provided language with separate slugs and immediate publication', function () {
     Storage::fake('public');
-
-    $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin);
-
-    $this->post(route('admin.blog-posts.store'), [
-        'translations' => [
-            'id' => [
-                'title' => 'Panduan akun game',
-                'excerpt' => 'Cara memeriksa akun sebelum membeli.',
-                'body' => "## Periksa detail akun\n\nTinjau informasi akun dengan cermat.",
-                'seo_title' => 'Panduan akun game Indonesia',
-                'meta_description' => 'Periksa detail akun game sebelum membeli.',
-            ],
-            'en' => [
-                'title' => 'A guide to game accounts',
-                'excerpt' => 'Learn what to check before buying a game account.',
-                'body' => "## Check account details\n\nReview the account information carefully. [Meoxstore](https://meoxstore.com/)\n\n{size:32}Larger text{/size}",
-                'seo_title' => 'Game account buying guide',
-                'meta_description' => 'Check a game account carefully before buying.',
-                'focus_keyword' => 'game account guide',
-            ],
-            'ms' => [
-                'title' => 'Panduan akaun permainan',
-                'excerpt' => 'Perkara yang perlu diperiksa sebelum membeli akaun.',
-                'body' => "## Semak butiran akaun\n\nPeriksa maklumat akaun dengan teliti.",
-                'seo_title' => 'Panduan membeli akaun permainan',
-                'meta_description' => 'Semak akaun permainan sebelum membuat pembelian.',
-            ],
-        ],
-        'status' => 'published',
-        'cover_image' => UploadedFile::fake()->createWithContent(
-            'cover.png',
-            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lscAAAAASUVORK5CYII='),
-        ),
-    ])->assertRedirectToRoute('admin.blog-posts.index');
-
-    $blogPost = BlogPost::query()->where('title', 'Panduan akun game')->firstOrFail();
-    expect($blogPost->slug)->toBe('panduan-akun-game')
-        ->and($blogPost->status)->toBe('published')
-        ->and($blogPost->published_at)->not->toBeNull();
-    $translations = $blogPost->translations()->orderBy('locale')->get();
-    expect($translations->pluck('locale')->all())->toBe(['en', 'id', 'ms'])
-        ->and($translations->pluck('status')->unique()->all())->toBe(['published'])
-        ->and($translations->pluck('source_locale')->unique()->all())->toBe(['id'])
-        ->and(str_replace(["\r\n", "\r"], "\n", $translations->firstWhere('locale', 'en')->body))->toBe("## Check account details\n\nReview the account information carefully. [Meoxstore](https://meoxstore.com/)\n\n{size:32}Larger text{/size}")
-        ->and($translations->firstWhere('locale', 'ms')->seo_title)->toBe('Panduan membeli akaun permainan');
-    expect($translations->firstWhere('locale', 'en')->focus_keyword)->toBe('game account guide');
-    Storage::disk('public')->assertExists($blogPost->cover_image);
-
-    $editResponse = $this->get(route('admin.blog-posts.edit', $blogPost))
-        ->assertSee('value="Panduan akun game"', false)
-        ->assertSee('value="A guide to game accounts"', false)
-        ->assertSee('value="Panduan akaun permainan"', false)
-        ->assertSee('<h2>Check account details</h2>', false)
-        ->assertSee('<a href="https://meoxstore.com/" title="https://meoxstore.com/">Meoxstore</a>', false)
-        ->assertSee('<span style="font-size:32px;">Larger text</span>', false)
-        ->assertSee('id="body-editor-en"', false)
-        ->assertSee('name="translations[en][body]" data-blog-body="en"', false)
-        ->assertSee('value="game account guide"', false);
-
-    $editHtml = $editResponse->getContent();
-    $englishEditorStart = strpos($editHtml, 'id="body-editor-en"');
-    expect($englishEditorStart)->toBeInt();
-    $englishEditorEnd = strpos($editHtml, '</div>', $englishEditorStart);
-    expect($englishEditorEnd)->toBeInt()
-        ->and(substr($editHtml, $englishEditorStart, $englishEditorEnd - $englishEditorStart))->not->toContain('{size:32}');
-
-    $this->post(route('admin.blog-posts.store'), [
-        'translations' => [
-            'id' => ['title' => 'Panduan akun game', 'excerpt' => 'Ringkasan kedua.', 'body' => 'Artikel kedua.', 'seo_title' => '', 'meta_description' => ''],
-            'en' => ['title' => 'A second game account guide', 'excerpt' => 'A second summary.', 'body' => 'A second article.', 'seo_title' => '', 'meta_description' => ''],
-            'ms' => ['title' => 'Panduan akaun kedua', 'excerpt' => 'Ringkasan kedua.', 'body' => 'Artikel kedua.', 'seo_title' => '', 'meta_description' => ''],
-        ],
-        'status' => 'draft',
-    ])->assertRedirectToRoute('admin.blog-posts.index');
-
-    $duplicatePost = BlogPost::query()
-        ->where('title', 'Panduan akun game')
-        ->where('id', '!=', $blogPost->id)
-        ->firstOrFail();
-    expect($duplicatePost->slug)->toBe('panduan-akun-game-2');
-
-    $this->put(route('admin.blog-posts.update', $blogPost), [
-        'slug' => 'panduan-akun-game-aman',
-        'translations' => [
-            'id' => [
-                'title' => 'Panduan akun game yang aman',
-                'excerpt' => 'Panduan terbaru untuk pembeli.',
-                'body' => 'Periksa detail akun sebelum membeli.',
-                'seo_title' => 'Panduan aman Indonesia',
-                'meta_description' => 'Panduan terbaru untuk pembeli akun.',
-            ],
-            'en' => [
-                'title' => 'A safer guide to game accounts',
-                'excerpt' => 'Updated buying guidance.',
-                'body' => 'Review the account details before buying.',
-                'seo_title' => 'A safer game account guide',
-                'meta_description' => 'Updated guidance for game account buyers.',
-            ],
-            'ms' => [
-                'title' => 'Panduan akaun permainan yang lebih selamat',
-                'excerpt' => 'Panduan pembelian yang dikemas kini.',
-                'body' => 'Semak butiran akaun sebelum membeli.',
-                'seo_title' => 'Panduan akaun lebih selamat',
-                'meta_description' => 'Panduan terkini untuk pembeli akaun.',
-            ],
-        ],
-        'status' => 'draft',
-    ])->assertRedirectToRoute('admin.blog-posts.index');
-
-    expect($blogPost->fresh()->slug)->toBe('panduan-akun-game-aman')
-        ->and($blogPost->fresh()->status)->toBe('draft')
-        ->and($blogPost->fresh()->published_at)->toBeNull();
-    expect($blogPost->translations()->pluck('status')->unique()->all())->toBe(['draft'])
-        ->and($blogPost->translations()->where('locale', 'en')->value('title'))->toBe('A safer guide to game accounts')
-        ->and($blogPost->translations()->where('locale', 'ms')->value('title'))->toBe('Panduan akaun permainan yang lebih selamat')
-        ->and($blogPost->translations()->where('locale', 'en')->value('seo_title'))->toBe('A safer game account guide');
-    Storage::disk('public')->assertExists($blogPost->cover_image);
-});
-
-it('stores sanitized rich text HTML and focus keywords for every language', function () {
     $this->actingAs(User::factory()->create(['is_admin' => true]));
 
+    $publishTime = now()->startOfSecond();
+    $this->travelTo($publishTime);
     $translations = [
-        'id' => [
-            'title' => 'Panduan artikel',
-            'excerpt' => 'Ringkasan artikel.',
-            'body' => '<h1>Heading utama</h1><p><strong>Teks tebal</strong> <a href="javascript:alert(1)">tautan</a><script>alert(1)</script><img src="https://example.com/article.jpg" onerror="alert(1)"></p><ol><li data-list="alpha">Butir pertama</li></ol>',
-            'seo_title' => 'SEO Indonesia',
-            'meta_description' => 'Deskripsi Indonesia.',
-            'focus_keyword' => 'artikel seo',
-        ],
-        'en' => [
-            'title' => 'Article guide',
-            'excerpt' => 'Article summary.',
-            'body' => '<p><span style="font-size: 24px;">Large text</span></p>',
-            'seo_title' => 'SEO English',
-            'meta_description' => 'English description.',
-            'focus_keyword' => 'SEO article',
-        ],
-        'ms' => [
-            'title' => 'Panduan artikel Melayu',
-            'excerpt' => 'Ringkasan artikel.',
-            'body' => '<blockquote><p>Petikan artikel.</p></blockquote>',
-            'seo_title' => 'SEO Melayu',
-            'meta_description' => 'Penerangan Melayu.',
-            'focus_keyword' => 'artikel melayu',
-        ],
+        'id' => blogTranslation('Panduan akun game', 'Periksa akun sebelum membeli.', '<h1>Panduan Indonesia</h1><p>Isi <strong>penting</strong>.</p>'),
+        'en' => blogTranslation('Game account guide', 'Check an account before buying.', '<h1>English guide</h1><p>Review the account details.</p>'),
+        'ms' => blogTranslation('Panduan akaun game', 'Semak akaun sebelum membeli.', '<h1>Panduan Malaysia</h1><p>Semak butiran akaun.</p>'),
     ];
+    $translations['id']['focus_keyword'] = 'akun game';
+    $cover = UploadedFile::fake()->createWithContent(
+        'cover.png',
+        base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lscAAAAASUVORK5CYII='),
+    );
 
     $this->post(route('admin.blog-posts.store'), [
         'translations' => $translations,
+        'status' => 'published',
+        'cover_image' => $cover,
+    ])->assertRedirectToRoute('admin.blog-posts.index');
+
+    $posts = BlogPost::query()->orderBy('locale')->get()->keyBy('locale');
+    $groupIds = $posts->pluck('translation_group_id')->unique();
+
+    expect($posts)->toHaveCount(3)
+        ->and($groupIds)->toHaveCount(1)
+        ->and($posts->get('id')->slug)->toBe('panduan-akun-game-id')
+        ->and($posts->get('en')->slug)->toBe('game-account-guide-en')
+        ->and($posts->get('ms')->slug)->toBe('panduan-akaun-game-ms')
+        ->and($posts->get('id')->source_locale)->toBe('id')
+        ->and($posts->get('id')->focus_keyword)->toBe('akun game')
+        ->and($posts->every(fn (BlogPost $post): bool => $post->status === 'published'))
+        ->and($posts->every(fn (BlogPost $post): bool => $post->published_at->toDateTimeString() === $publishTime->toDateTimeString()))
+        ->and($posts->get('id')->cover_image)->not->toBeNull();
+
+    Storage::disk('public')->assertExists($posts->get('id')->cover_image);
+
+    foreach ([
+        'id' => ['title' => 'Panduan akun game', 'body' => '<h1>Panduan Indonesia</h1>'],
+        'en' => ['title' => 'Game account guide', 'body' => '<h1>English guide</h1>'],
+        'ms' => ['title' => 'Panduan akaun game', 'body' => '<h1>Panduan Malaysia</h1>'],
+    ] as $locale => $expected) {
+        $this->get(route('blog.show', $posts->get($locale)->slug))
+            ->assertOk()
+            ->assertSee($expected['title'])
+            ->assertSee($expected['body'], false);
+    }
+
+    $index = $this->get(route('admin.blog-posts.index'))
+        ->assertOk()
+        ->assertSee('Bahasa Indonesia')
+        ->assertSee('English')
+        ->assertSee('Bahasa Malaysia')
+        ->getContent();
+
+    expect(substr_count($index, '<tr>'))->toBe(2);
+
+    $this->get(route('admin.blog-posts.edit', $posts->get('id')))
+        ->assertOk()
+        ->assertSee('value="Game account guide"', false)
+        ->assertSee('<h1>English guide</h1>', false)
+        ->assertSee('value="game-account-guide-en"', false)
+        ->assertSee('name="translations[ms][body]"', false);
+});
+
+it('updates one language slug without changing the others or creating duplicate rows', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $translationGroupId = 'slug-independence-group';
+    $posts = collect([
+        'id' => BlogPost::factory()->create([
+            'translation_group_id' => $translationGroupId,
+            'source_locale' => 'id',
+            'locale' => 'id',
+            'slug' => 'game-guide-id',
+            'title' => 'Panduan game',
+        ]),
+        'en' => BlogPost::factory()->create([
+            'translation_group_id' => $translationGroupId,
+            'source_locale' => 'id',
+            'locale' => 'en',
+            'slug' => 'game-guide-en',
+            'title' => 'Game guide',
+        ]),
+        'ms' => BlogPost::factory()->create([
+            'translation_group_id' => $translationGroupId,
+            'source_locale' => 'id',
+            'locale' => 'ms',
+            'slug' => 'game-guide-ms',
+            'title' => 'Panduan permainan',
+        ]),
+    ]);
+
+    $payloadForGroup = function () use ($posts): array {
+        $translations = [];
+
+        foreach ($posts as $locale => $post) {
+            $post = $post->fresh();
+            $translations[$locale] = [
+                'title' => $post->title,
+                'slug' => $post->slug,
+                'excerpt' => $post->excerpt,
+                'body' => $post->body,
+                'seo_title' => $post->seo_title,
+                'meta_description' => $post->meta_description,
+                'focus_keyword' => $post->focus_keyword,
+            ];
+        }
+
+        return ['translations' => $translations, 'status' => 'draft'];
+    };
+
+    $idUpdate = $payloadForGroup();
+    $idUpdate['translations']['id']['slug'] = 'panduan-game-aman';
+    $this->put(route('admin.blog-posts.update', $posts->get('id')), $idUpdate)
+        ->assertRedirectToRoute('admin.blog-posts.index');
+
+    expect($posts->get('id')->fresh()->slug)->toBe('panduan-game-aman')
+        ->and($posts->get('en')->fresh()->slug)->toBe('game-guide-en')
+        ->and($posts->get('ms')->fresh()->slug)->toBe('game-guide-ms')
+        ->and(BlogPost::query()->count())->toBe(3);
+
+    $enUpdate = $payloadForGroup();
+    $enUpdate['translations']['en']['slug'] = 'safer-game-guide';
+    $this->put(route('admin.blog-posts.update', $posts->get('id')), $enUpdate)
+        ->assertRedirectToRoute('admin.blog-posts.index');
+
+    expect($posts->get('id')->fresh()->slug)->toBe('panduan-game-aman')
+        ->and($posts->get('en')->fresh()->slug)->toBe('safer-game-guide')
+        ->and($posts->get('ms')->fresh()->slug)->toBe('game-guide-ms')
+        ->and(BlogPost::query()->count())->toBe(3);
+});
+
+it('stores and reloads sanitized rich text HTML and per-language SEO fields', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $pastedHtml = '<h1>Heading utama</h1><p>Paragraf pertama.</p><p><strong>Teks tebal</strong> <em>teks miring</em> <u>garis bawah</u> <s>coret</s> <a href="https://example.com/guide">tautan aman</a></p><ol><li data-list="ordered">Nomor pertama</li></ol><ul><li data-list="bullet">Butir pertama</li></ul><p><a href="javascript:alert(1)">tautan tidak aman</a><script>alert(1)</script><img src="https://example.com/article.jpg" onerror="alert(1)"></p>';
+
+    $this->post(route('admin.blog-posts.store'), [
+        'translations' => [
+            'id' => blogTranslation('Artikel rich text', 'Ringkasan Indonesia.', $pastedHtml),
+        ],
         'status' => 'draft',
     ])->assertRedirectToRoute('admin.blog-posts.index');
 
-    $blogPost = BlogPost::query()->where('locale', 'id')->firstOrFail();
+    $blogPost = BlogPost::query()->firstOrFail();
     expect($blogPost->body)
         ->toContain('<h1>Heading utama</h1>')
+        ->toContain('<p>Paragraf pertama.</p>')
         ->toContain('<strong>Teks tebal</strong>')
-        ->toContain('data-list="alpha"')
+        ->toContain('<em>teks miring</em>')
+        ->toContain('<u>garis bawah</u>')
+        ->toContain('<s>coret</s>')
+        ->toContain('href="https://example.com/guide"')
+        ->toContain('data-list="ordered"')
+        ->toContain('data-list="bullet"')
         ->toContain('<img src="https://example.com/article.jpg"')
         ->not->toContain('<script')
         ->not->toContain('javascript:')
-        ->not->toContain('onerror=')
-        ->and($blogPost->focus_keyword)->toBe('artikel seo')
-        ->and($blogPost->translations()->where('locale', 'en')->value('focus_keyword'))->toBe('SEO article');
+        ->not->toContain('onerror=');
 
     $this->get(route('admin.blog-posts.edit', $blogPost))
         ->assertOk()
         ->assertSee('<h1>Heading utama</h1>', false)
-        ->assertSee('data-list="alpha"', false)
-        ->assertSee('<span style="font-size:24px;">Large text</span>', false)
-        ->assertSee('name="translations[id][focus_keyword]"', false);
+        ->assertSee('data-list="ordered"', false)
+        ->assertSee('name="translations[id][body]"', false)
+        ->assertSee('value="Artikel rich text | Meoxstore"', false);
 });
 
 it('rejects article content that becomes empty after HTML sanitization', function () {
@@ -249,9 +256,7 @@ it('rejects article content that becomes empty after HTML sanitization', functio
         ->from(route('admin.blog-posts.create'))
         ->post(route('admin.blog-posts.store'), [
             'translations' => [
-                'id' => ['title' => 'Panduan', 'excerpt' => 'Ringkasan.', 'body' => '<p>Isi aman.</p>', 'seo_title' => '', 'meta_description' => ''],
-                'en' => ['title' => 'Guide', 'excerpt' => 'Summary.', 'body' => '<script>alert(1)</script>', 'seo_title' => '', 'meta_description' => ''],
-                'ms' => ['title' => 'Panduan Melayu', 'excerpt' => 'Ringkasan.', 'body' => '<p>Kandungan.</p>', 'seo_title' => '', 'meta_description' => ''],
+                'en' => blogTranslation('Guide', 'Summary.', '<script>alert(1)</script>'),
             ],
             'status' => 'draft',
         ])
@@ -261,81 +266,139 @@ it('rejects article content that becomes empty after HTML sanitization', functio
     expect(BlogPost::query()->count())->toBe(0);
 });
 
-it('rejects duplicate slugs and invalid cover images without creating a post', function () {
+it('rejects duplicate slugs and invalid cover images without creating a group', function () {
     $this->actingAs(User::factory()->create(['is_admin' => true]));
     BlogPost::factory()->create(['slug' => 'account-guide']);
 
     $this->post(route('admin.blog-posts.store'), [
         'translations' => [
-            'id' => ['title' => 'Another account guide', 'excerpt' => 'A short excerpt.', 'body' => 'Some article content.', 'seo_title' => '', 'meta_description' => ''],
-            'en' => ['title' => 'Another account guide', 'excerpt' => 'A short excerpt.', 'body' => 'Some article content.', 'seo_title' => '', 'meta_description' => ''],
-            'ms' => ['title' => 'Panduan akaun lain', 'excerpt' => 'Ringkasan pendek.', 'body' => 'Kandungan artikel.', 'seo_title' => '', 'meta_description' => ''],
+            'id' => blogTranslation('Panduan akaun', 'Ringkasan pendek.', 'Isi artikel.', 'account-guide'),
         ],
-        'slug' => 'account-guide',
         'status' => 'draft',
         'cover_image' => UploadedFile::fake()->create('cover.pdf', 20, 'application/pdf'),
-    ])->assertInvalid(['slug', 'cover_image']);
+    ])->assertInvalid(['translations.id.slug', 'cover_image']);
 
     expect(BlogPost::query()->count())->toBe(1);
 });
 
-it('syncs multiple categories when a blog post is created and updated', function () {
-    $this->actingAs(User::factory()->create(['is_admin' => true]));
-    $firstCategory = BlogCategory::factory()->create();
-    $secondCategory = BlogCategory::factory()->create();
-
-    $makeTranslations = static fn (string $title): array => [
-        'id' => ['title' => $title, 'excerpt' => 'Ringkasan artikel.', 'body' => 'Isi artikel.', 'seo_title' => '', 'meta_description' => ''],
-        'en' => ['title' => 'A categorized article', 'excerpt' => 'A short article summary.', 'body' => 'Article body.', 'seo_title' => '', 'meta_description' => ''],
-        'ms' => ['title' => 'Artikel berkategori', 'excerpt' => 'Ringkasan artikel pendek.', 'body' => 'Isi artikel.', 'seo_title' => '', 'meta_description' => ''],
-    ];
-
-    $this->post(route('admin.blog-posts.store'), [
-        'translations' => $makeTranslations('Artikel berkategori'),
-        'status' => 'draft',
-        'categories' => [$firstCategory->id, $secondCategory->id],
-    ])->assertRedirectToRoute('admin.blog-posts.index');
-
-    $blogPost = BlogPost::query()->where('title', 'Artikel berkategori')->firstOrFail();
-    expect(collect($blogPost->categories->modelKeys())->sort()->values()->all())
-        ->toBe([$firstCategory->id, $secondCategory->id]);
-
-    $this->put(route('admin.blog-posts.update', $blogPost), [
-        'translations' => $makeTranslations('Artikel berkategori'),
-        'status' => 'draft',
-        'categories' => [$secondCategory->id],
-    ])->assertRedirectToRoute('admin.blog-posts.index');
-
-    expect($blogPost->fresh()->categories->modelKeys())->toBe([$secondCategory->id]);
-});
-
-it('does not save any language version when a manual translation is missing', function () {
+it('rejects the same custom slug entered for multiple languages', function () {
     $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->from(route('admin.blog-posts.create'))
         ->post(route('admin.blog-posts.store'), [
             'translations' => [
-                'id' => ['title' => 'Panduan akun game', 'excerpt' => 'Ringkasan artikel.', 'body' => 'Isi artikel.', 'seo_title' => '', 'meta_description' => ''],
-                'en' => ['title' => 'A game account guide', 'excerpt' => 'A short summary.', 'seo_title' => '', 'meta_description' => ''],
-                'ms' => ['title' => 'Panduan akaun permainan', 'excerpt' => 'Ringkasan pendek.', 'body' => 'Kandungan artikel.', 'seo_title' => '', 'meta_description' => ''],
+                'id' => blogTranslation('Panduan akun', 'Ringkasan Indonesia.', 'Isi Indonesia.', 'shared-guide'),
+                'en' => blogTranslation('Account guide', 'English summary.', 'English content.', 'shared-guide'),
             ],
-            'status' => 'published',
+            'status' => 'draft',
         ])
         ->assertRedirect(route('admin.blog-posts.create'))
-        ->assertSessionHasErrors('translations.en.body');
+        ->assertSessionHasErrors('translations');
 
     expect(BlogPost::query()->count())->toBe(0);
 });
 
-it('deletes blog posts and their cover images', function () {
+it('syncs categories across every article version when a group is updated', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $firstCategory = BlogCategory::factory()->create();
+    $secondCategory = BlogCategory::factory()->create();
+    $translations = [
+        'id' => blogTranslation('Artikel berkategori', 'Ringkasan Indonesia.', 'Isi Indonesia.'),
+        'en' => blogTranslation('Categorized article', 'English summary.', 'English content.'),
+    ];
+
+    $this->post(route('admin.blog-posts.store'), [
+        'translations' => $translations,
+        'status' => 'draft',
+        'categories' => [$firstCategory->id, $secondCategory->id],
+    ])->assertRedirectToRoute('admin.blog-posts.index');
+
+    $posts = BlogPost::query()->get();
+    expect($posts)->toHaveCount(2);
+    foreach ($posts as $post) {
+        expect(collect($post->categories->modelKeys())->sort()->values()->all())
+            ->toBe([$firstCategory->id, $secondCategory->id]);
+    }
+
+    $translations['en']['title'] = 'Categorized article updated';
+    $this->put(route('admin.blog-posts.update', $posts->first()), [
+        'translations' => $translations,
+        'status' => 'draft',
+        'categories' => [$secondCategory->id],
+    ])->assertRedirectToRoute('admin.blog-posts.index');
+
+    foreach ($posts as $post) {
+        expect($post->fresh()->categories->modelKeys())->toBe([$secondCategory->id]);
+    }
+});
+
+it('allows a group to contain only the languages that have been written', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->from(route('admin.blog-posts.create'))
+        ->post(route('admin.blog-posts.store'), [
+            'translations' => [
+                'ms' => blogTranslation('Panduan akaun permainan', 'Ringkasan ringkas.', 'Kandungan artikel.'),
+            ],
+            'status' => 'draft',
+        ])
+        ->assertRedirectToRoute('admin.blog-posts.index');
+
+    expect(BlogPost::query()->count())->toBe(1)
+        ->and(BlogPost::query()->firstOrFail()->locale)->toBe('ms')
+        ->and(BlogPost::query()->firstOrFail()->source_locale)->toBe('ms');
+});
+
+it('rejects scheduled publication dates', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->from(route('admin.blog-posts.create'))
+        ->post(route('admin.blog-posts.store'), [
+            'translations' => [
+                'id' => blogTranslation('Artikel terjadwal', 'Ringkasan.', 'Isi artikel.'),
+            ],
+            'status' => 'published',
+            'published_at' => now()->addDay(),
+        ])
+        ->assertRedirect(route('admin.blog-posts.create'))
+        ->assertInvalid(['published_at' => 'The published at field is prohibited.']);
+
+    expect(BlogPost::query()->count())->toBe(0);
+});
+
+it('rejects unsupported translation languages', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->from(route('admin.blog-posts.create'))
+        ->post(route('admin.blog-posts.store'), [
+            'translations' => [
+                'xx' => blogTranslation('An article', 'A summary.', 'Article body.'),
+            ],
+            'status' => 'draft',
+        ])
+        ->assertRedirect(route('admin.blog-posts.create'))
+        ->assertSessionHasErrors('translations');
+
+    expect(BlogPost::query()->count())->toBe(0);
+});
+
+it('deletes the complete article group and removes an unused shared cover image', function () {
     Storage::fake('public');
     $coverImage = 'blog-covers/account-guide.png';
     Storage::disk('public')->put($coverImage, 'image content');
-    $blogPost = BlogPost::factory()->create(['cover_image' => $coverImage]);
+    $translationGroupId = 'legacy-language-group';
+    $indonesianPost = BlogPost::factory()->create([
+        'cover_image' => $coverImage,
+        'translation_group_id' => $translationGroupId,
+    ]);
+    $englishPost = BlogPost::factory()->create([
+        'cover_image' => $coverImage,
+        'translation_group_id' => $translationGroupId,
+        'locale' => 'en',
+        'source_locale' => 'id',
+    ]);
 
     $this->actingAs(User::factory()->create(['is_admin' => true]))
-        ->delete(route('admin.blog-posts.destroy', $blogPost))
+        ->delete(route('admin.blog-posts.destroy', $indonesianPost))
         ->assertRedirectToRoute('admin.blog-posts.index');
 
-    $this->assertDatabaseMissing('blog_posts', ['id' => $blogPost->id]);
+    $this->assertDatabaseMissing('blog_posts', ['id' => $indonesianPost->id]);
+    $this->assertDatabaseMissing('blog_posts', ['id' => $englishPost->id]);
     Storage::disk('public')->assertMissing($coverImage);
 });

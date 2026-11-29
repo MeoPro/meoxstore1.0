@@ -106,6 +106,7 @@ if (form) {
                 },
             },
         });
+        quill.root.lang = editorElement.lang;
 
         const alphaButton = toolbar.querySelector('.ql-list[value="alpha"]');
         if (alphaButton) {
@@ -127,7 +128,6 @@ if (form) {
         });
     });
 
-    const slugField = form.querySelector('#slug');
     const slugify = (value) => value
         .normalize('NFKD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -142,6 +142,7 @@ if (form) {
             const excerpt = form.querySelector(`#excerpt-${locale}`);
             const seoTitle = form.querySelector(`[data-seo-title="${locale}"]`);
             const description = form.querySelector(`[data-meta-description="${locale}"]`);
+            const slugField = form.querySelector(`[data-slug-field="${locale}"]`);
             const previewTitle = preview.querySelector(`[data-preview-title="${locale}"]`);
             const previewDescription = preview.querySelector(`[data-preview-description="${locale}"]`);
             const previewUrl = preview.querySelector(`[data-preview-url="${locale}"]`);
@@ -149,7 +150,7 @@ if (form) {
             previewTitle.textContent = seoTitle.value.trim() || title.value.trim();
             previewDescription.textContent = description.value.trim() || excerpt.value.trim();
 
-            const slug = slugField.value.trim() || slugify(form.querySelector('#title-id').value);
+            const slug = slugField.value.trim() ? slugify(slugField.value) : `${slugify(title.value)}-${locale}`;
             previewUrl.textContent = preview.dataset.urlPattern.replace('__slug__', encodeURIComponent(slug));
         });
     };
@@ -176,9 +177,8 @@ if (form) {
         update();
     });
 
-    form.querySelectorAll('[id^="title-"], [id^="excerpt-"]').forEach((input) => {
+    form.querySelectorAll('[id^="title-"], [id^="excerpt-"], [data-slug-field]').forEach((input) => {
         input.addEventListener('input', updateSearchPreviews);
     });
-    slugField.addEventListener('input', updateSearchPreviews);
     updateSearchPreviews();
 }

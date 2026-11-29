@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -28,10 +29,14 @@ class BlogPostController extends Controller
         $blogPosts = BlogPost::query()
             ->whereColumn('locale', 'source_locale')
             ->with('categories:id,name')
+            ->with('translations:id,translation_group_id,locale,status,published_at')
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('title', 'like', '%'.$search.'%')
-                        ->orWhere('slug', 'like', '%'.$search.'%');
+                        ->orWhere('slug', 'like', '%'.$search.'%')
+                        ->orWhereHas('translations', fn (Builder $translations) => $translations
+                            ->where('title', 'like', '%'.$search.'%')
+                            ->orWhere('slug', 'like', '%'.$search.'%'));
                 });
             })
             ->when($status !== '', fn (Builder $query) => $query->where('status', $status))
@@ -44,15 +49,13 @@ class BlogPostController extends Controller
 
     public function create(Request $request, BlogPostHtmlSanitizer $contentSanitizer): View
     {
-        $languageVersions = $this->languageVersions();
+        $blogPost = new BlogPost;
+        $translationVersions = collect();
 
         return view('admin.blog-posts.form', [
-            'blogPost' => new BlogPost([
-                'locale' => BlogPost::LOCALES[0],
-                'source_locale' => BlogPost::LOCALES[0],
-            ]),
-            'languageVersions' => $languageVersions,
-            'languageBodies' => $this->languageBodies($request, $languageVersions, $contentSanitizer),
+            'blogPost' => $blogPost,
+            'translationVersions' => $translationVersions,
+            'bodyHtmlByLocale' => $this->editorBodies($request, $translationVersions, $contentSanitizer),
             'categories' => BlogCategory::active()->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
@@ -60,49 +63,39 @@ class BlogPostController extends Controller
     public function store(Request $request, BlogPostHtmlSanitizer $contentSanitizer): RedirectResponse
     {
         $validated = $this->validatedData($request);
-        $translations = $this->sanitizeTranslations($validated['translations'], $contentSanitizer);
-        $translationGroupId = (string) Str::uuid();
+        $translations = $this->sanitizeTranslations($validated['translations'], collect(), $contentSanitizer);
+        $sourceLocale = (string) array_key_first($translations);
         $coverImage = $request->hasFile('cover_image')
             ? $request->file('cover_image')->store('blog-covers', 'public')
             : null;
-        $sourceLocale = $validated['source_locale'];
-        $sourceSlug = $this->sourceSlug($validated, $translations[$sourceLocale]['title']);
 
-        DB::transaction(function () use ($validated, $translations, $translationGroupId, $coverImage, $sourceLocale, $sourceSlug): void {
-            $sharedAttributes = $this->sharedAttributes($validated);
-
-            foreach ($translations as $locale => $content) {
-                $blogPost = new BlogPost([
-                    ...$content,
-                    ...$sharedAttributes,
-                    'translation_group_id' => $translationGroupId,
-                    'locale' => $locale,
-                    'source_locale' => $sourceLocale,
-                    'cover_image' => $coverImage,
-                    'slug' => $locale === $sourceLocale
-                        ? $sourceSlug
-                        : $this->uniqueSlug($content['title'], $locale),
-                ]);
-
-                $blogPost->save();
-                $blogPost->categories()->sync($validated['categories'] ?? []);
-            }
-        });
+        $this->persistTranslations(
+            $translations,
+            $validated,
+            collect(),
+            (string) Str::uuid(),
+            $sourceLocale,
+            $coverImage,
+            null,
+        );
 
         return redirect()
             ->route('admin.blog-posts.index')
-            ->with('success', 'Blog post created in Indonesian, Malay, and English.');
+            ->with('success', 'Blog post created successfully.');
     }
 
-    public function edit(Request $request, BlogPost $blogPost, BlogPostHtmlSanitizer $contentSanitizer): View
-    {
-        $this->ensureSourcePost($blogPost);
-        $languageVersions = $this->languageVersions($blogPost);
+    public function edit(
+        Request $request,
+        BlogPost $blogPost,
+        BlogPostHtmlSanitizer $contentSanitizer,
+    ): View {
+        $translationVersions = $this->translationVersions($blogPost);
+        $blogPost = $this->sourcePost($blogPost, $translationVersions)->load('categories');
 
         return view('admin.blog-posts.form', [
-            'blogPost' => $blogPost->load('categories'),
-            'languageVersions' => $languageVersions,
-            'languageBodies' => $this->languageBodies($request, $languageVersions, $contentSanitizer),
+            'blogPost' => $blogPost,
+            'translationVersions' => $translationVersions,
+            'bodyHtmlByLocale' => $this->editorBodies($request, $translationVersions, $contentSanitizer),
             'categories' => BlogCategory::query()->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
@@ -111,57 +104,30 @@ class BlogPostController extends Controller
         Request $request,
         BlogPost $blogPost,
         BlogPostHtmlSanitizer $contentSanitizer,
-    ): RedirectResponse
-    {
-        $this->ensureSourcePost($blogPost);
-        $validated = $this->validatedData($request, $blogPost);
-        $existingTranslations = $blogPost->translations()->get()->keyBy('locale');
-        $translations = $this->sanitizeTranslations($validated['translations'], $contentSanitizer);
-
-        $previousCoverImage = $blogPost->cover_image;
+    ): RedirectResponse {
+        $translationVersions = $this->translationVersions($blogPost);
+        $sourcePost = $this->sourcePost($blogPost, $translationVersions);
+        $validated = $this->validatedData($request, $translationVersions);
+        $translations = $this->sanitizeTranslations($validated['translations'], $translationVersions, $contentSanitizer);
+        $previousCoverImages = $translationVersions->pluck('cover_image')->filter()->unique()->values();
         $coverImage = $request->hasFile('cover_image')
             ? $request->file('cover_image')->store('blog-covers', 'public')
-            : $previousCoverImage;
-        $translationGroupId = $blogPost->translation_group_id;
-        $translationIds = $existingTranslations->modelKeys();
-        $sourceSlug = $this->sourceSlug(
+            : null;
+
+        $this->persistTranslations(
+            $translations,
             $validated,
-            $translations[$blogPost->source_locale]['title'],
-            $blogPost,
+            $translationVersions,
+            $sourcePost->translation_group_id,
+            $sourcePost->locale,
+            $coverImage,
+            $sourcePost,
         );
 
-        DB::transaction(function () use (
-            $blogPost,
-            $validated,
-            $translations,
-            $existingTranslations,
-            $translationGroupId,
-            $translationIds,
-            $sourceSlug,
-            $coverImage,
-        ): void {
-            $sharedAttributes = $this->sharedAttributes($validated);
-
-            foreach ($translations as $locale => $content) {
-                $translation = $existingTranslations->get($locale) ?? new BlogPost;
-                $translation->fill([
-                    ...$content,
-                    ...$sharedAttributes,
-                    'translation_group_id' => $translationGroupId,
-                    'locale' => $locale,
-                    'source_locale' => $blogPost->source_locale,
-                    'cover_image' => $coverImage,
-                    'slug' => $locale === $blogPost->source_locale
-                        ? $sourceSlug
-                        : $this->uniqueSlug($content['title'], $locale, $translationIds),
-                ]);
-                $translation->save();
-                $translation->categories()->sync($validated['categories'] ?? []);
+        foreach ($previousCoverImages as $previousCoverImage) {
+            if (! BlogPost::query()->where('cover_image', $previousCoverImage)->exists()) {
+                Storage::disk('public')->delete($previousCoverImage);
             }
-        });
-
-        if ($previousCoverImage !== null && $coverImage !== $previousCoverImage) {
-            Storage::disk('public')->delete($previousCoverImage);
         }
 
         return redirect()
@@ -171,15 +137,20 @@ class BlogPostController extends Controller
 
     public function destroy(BlogPost $blogPost): RedirectResponse
     {
-        $this->ensureSourcePost($blogPost);
+        $translationVersions = $this->translationVersions($blogPost);
+        $coverImages = $translationVersions->pluck('cover_image')->filter()->unique()->values();
 
-        $coverImage = $blogPost->cover_image;
-        BlogPost::query()
-            ->where('translation_group_id', $blogPost->translation_group_id)
-            ->delete();
+        DB::transaction(function () use ($translationVersions): void {
+            foreach ($translationVersions as $translation) {
+                $translation->categories()->detach();
+                $translation->delete();
+            }
+        });
 
-        if ($coverImage !== null) {
-            Storage::disk('public')->delete($coverImage);
+        foreach ($coverImages as $coverImage) {
+            if (! BlogPost::query()->where('cover_image', $coverImage)->exists()) {
+                Storage::disk('public')->delete($coverImage);
+            }
         }
 
         return redirect()
@@ -190,181 +161,257 @@ class BlogPostController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function validatedData(Request $request, ?BlogPost $blogPost = null): array
+    private function validatedData(Request $request, ?Collection $existingVersions = null): array
     {
-        $request->merge(['source_locale' => $blogPost?->source_locale ?? BlogPost::LOCALES[0]]);
+        $submittedTranslations = $request->input('translations', []);
 
-        $slug = $request->input('slug');
+        if (is_array($submittedTranslations)) {
+            foreach (BlogPost::LOCALES as $locale) {
+                $slug = $submittedTranslations[$locale]['slug'] ?? null;
 
-        if (is_string($slug)) {
-            $request->merge([
-                'slug' => filled($slug) ? Str::slug($slug) : null,
+                if (is_string($slug)) {
+                    $submittedTranslations[$locale]['slug'] = filled($slug) ? Str::slug($slug) : null;
+                }
+            }
+
+            $request->merge(['translations' => $submittedTranslations]);
+        }
+
+        $rules = [
+            'translations' => ['required', 'array:'.implode(',', BlogPost::LOCALES)],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'status' => ['required', Rule::in(['draft', 'published'])],
+            'published_at' => ['prohibited'],
+            'categories' => ['sometimes', 'array'],
+            'categories.*' => ['required', 'integer', 'distinct', Rule::exists('blog_categories', 'id')],
+        ];
+
+        foreach (BlogPost::LOCALES as $locale) {
+            $localeData = is_array($submittedTranslations) ? ($submittedTranslations[$locale] ?? []) : [];
+            $hasAnyLocaleData = is_array($localeData)
+                && collect($localeData)->contains(fn (mixed $value): bool => filled($value));
+            $contentRule = $hasAnyLocaleData ? 'required' : 'nullable';
+            $prefix = 'translations.'.$locale;
+            $existingVersion = $existingVersions?->get($locale);
+            $uniqueSlug = Rule::unique('blog_posts', 'slug');
+
+            if ($existingVersion instanceof BlogPost) {
+                $uniqueSlug->ignore($existingVersion->id);
+            }
+
+            $rules[$prefix] = ['sometimes', 'array:title,slug,excerpt,body,seo_title,meta_description,focus_keyword'];
+            $rules[$prefix.'.title'] = [$contentRule, 'string', 'max:255'];
+            $rules[$prefix.'.excerpt'] = [$contentRule, 'string', 'max:320'];
+            $rules[$prefix.'.body'] = [$contentRule, 'string', 'max:100000'];
+            $rules[$prefix.'.slug'] = ['nullable', 'string', 'max:255', 'alpha_dash', $uniqueSlug];
+            $rules[$prefix.'.seo_title'] = ['nullable', 'string', 'max:255'];
+            $rules[$prefix.'.meta_description'] = ['nullable', 'string', 'max:320'];
+            $rules[$prefix.'.focus_keyword'] = ['nullable', 'string', 'max:255'];
+        }
+
+        $validated = $request->validate($rules);
+        $submittedSlugs = collect($validated['translations'])
+            ->pluck('slug')
+            ->filter(fn (mixed $slug): bool => filled($slug));
+
+        if ($submittedSlugs->unique()->count() !== $submittedSlugs->count()) {
+            throw ValidationException::withMessages([
+                'translations' => 'Each language must use a different URL slug.',
             ]);
         }
 
-        $uniqueSlug = Rule::unique('blog_posts', 'slug');
-
-        if ($blogPost !== null) {
-            $uniqueSlug->ignore($blogPost->id);
-        }
-
-        return $request->validate([
-            'translations' => ['required', 'array:'.implode(',', BlogPost::LOCALES)],
-            ...$this->translationValidationRules(),
-            'slug' => ['nullable', 'string', 'max:255', 'alpha_dash', $uniqueSlug],
-            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
-            'status' => ['required', Rule::in(['draft', 'published'])],
-            'published_at' => ['nullable', 'date'],
-            'categories' => ['sometimes', 'array'],
-            'categories.*' => ['required', 'integer', 'distinct', Rule::exists('blog_categories', 'id')],
-            'source_locale' => ['required', 'string', Rule::in([$blogPost?->source_locale ?? BlogPost::LOCALES[0]])],
-        ]);
+        return $validated;
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @param  array<string, mixed>  $submittedTranslations
+     * @param  Collection<string, BlogPost>  $existingVersions
+     * @return array<string, array<string, mixed>>
      */
-    private function translationValidationRules(): array
-    {
-        $rules = [];
-
-        foreach (BlogPost::LOCALES as $locale) {
-            $rules["translations.{$locale}"] = [
-                'required',
-                'array:title,excerpt,body,seo_title,meta_description,focus_keyword',
-            ];
-            $rules["translations.{$locale}.title"] = ['required', 'string', 'max:255'];
-            $rules["translations.{$locale}.excerpt"] = ['required', 'string', 'max:320'];
-            $rules["translations.{$locale}.body"] = ['required', 'string', 'max:100000'];
-            $rules["translations.{$locale}.seo_title"] = ['present', 'nullable', 'string', 'max:255'];
-            $rules["translations.{$locale}.meta_description"] = ['present', 'nullable', 'string', 'max:320'];
-            $rules["translations.{$locale}.focus_keyword"] = ['sometimes', 'nullable', 'string', 'max:255'];
-        }
-
-        return $rules;
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     * @return array<string, mixed>
-     */
-    private function sharedAttributes(array $validated): array
-    {
-        return [
-            'status' => $validated['status'],
-            'published_at' => $validated['status'] === 'published'
-                ? ($validated['published_at'] ?? now())
-                : null,
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     */
-    private function sourceSlug(array $validated, string $sourceTitle, ?BlogPost $blogPost = null): string
-    {
-        $slug = $validated['slug'] ?? null;
-
-        return blank($slug)
-            ? ($blogPost?->slug ?? $this->uniqueSlug($sourceTitle))
-            : $slug;
-    }
-
-    /**
-     * @return array<string, BlogPost>
-     */
-    private function languageVersions(?BlogPost $sourcePost = null): array
-    {
-        $versions = $sourcePost?->translations()->get()->keyBy('locale') ?? collect();
-
-        return collect(BlogPost::LOCALES)
-            ->mapWithKeys(fn (string $locale): array => [
-                $locale => $versions->get($locale) ?? new BlogPost([
-                    'locale' => $locale,
-                    'source_locale' => $sourcePost?->source_locale ?? BlogPost::LOCALES[0],
-                ]),
-            ])
-            ->all();
-    }
-
-    /**
-     * @param  array<string, BlogPost>  $languageVersions
-     * @return array<string, string>
-     */
-    private function languageBodies(
-        Request $request,
-        array $languageVersions,
+    private function sanitizeTranslations(
+        array $submittedTranslations,
+        Collection $existingVersions,
         BlogPostHtmlSanitizer $contentSanitizer,
     ): array {
-        $languageBodies = [];
+        $translations = [];
 
-        foreach ($languageVersions as $locale => $languageVersion) {
-            $body = $request->old("translations.{$locale}.body", $languageVersion->body ?? '');
-            $languageBodies[$locale] = $contentSanitizer->forEditor(is_string($body) ? $body : '');
-        }
+        foreach (BlogPost::LOCALES as $locale) {
+            $content = $submittedTranslations[$locale] ?? [];
 
-        return $languageBodies;
-    }
-
-    /**
-     * @param  array<string, array<string, string|null>>  $translations
-     * @return array<string, array<string, string|null>>
-     */
-    private function sanitizeTranslations(array $translations, BlogPostHtmlSanitizer $contentSanitizer): array
-    {
-        foreach ($translations as $locale => &$translation) {
-            $body = $contentSanitizer->sanitize($translation['body']);
-            $plainText = html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-            if (blank($plainText) && ! str_contains($body, '<img')) {
-                throw ValidationException::withMessages([
-                    "translations.{$locale}.body" => 'The article body must contain text or an image.',
-                ]);
+            if (! is_array($content) || blank($content['title'] ?? null)) {
+                continue;
             }
 
-            $translation['body'] = $body;
+            $existingVersion = $existingVersions->get($locale);
+            $body = $this->sanitizeBody(
+                (string) $content['body'],
+                'translations.'.$locale.'.body',
+                $contentSanitizer,
+            );
+            $slug = filled($content['slug'] ?? null)
+                ? (string) $content['slug']
+                : ($existingVersion?->slug ?? $this->uniqueSlug((string) $content['title'], $locale));
+
+            $translations[$locale] = [
+                'title' => (string) $content['title'],
+                'slug' => $slug,
+                'excerpt' => (string) $content['excerpt'],
+                'body' => $body,
+                'seo_title' => $content['seo_title'] ?? null,
+                'meta_description' => $content['meta_description'] ?? null,
+                'focus_keyword' => $content['focus_keyword'] ?? null,
+            ];
+        }
+
+        if ($translations === []) {
+            throw ValidationException::withMessages([
+                'translations' => 'Add article content in at least one language.',
+            ]);
         }
 
         return $translations;
     }
 
     /**
-     * @param  array<int, int>  $ignoreIds
+     * @param  array<string, array<string, mixed>>  $translations
+     * @param  array<string, mixed>  $validated
+     * @param  Collection<string, BlogPost>  $existingVersions
      */
-    private function uniqueSlug(string $title, ?string $locale = null, array $ignoreIds = []): string
+    private function persistTranslations(
+        array $translations,
+        array $validated,
+        Collection $existingVersions,
+        string $translationGroupId,
+        string $sourceLocale,
+        ?string $coverImage,
+        ?BlogPost $sourcePost,
+    ): void {
+        $locales = array_values(array_unique([
+            ...$existingVersions->keys()->all(),
+            ...array_keys($translations),
+        ]));
+        $publicationAttributes = $this->publicationAttributes($validated, $sourcePost);
+
+        DB::transaction(function () use (
+            $translations,
+            $validated,
+            $existingVersions,
+            $locales,
+            $translationGroupId,
+            $sourceLocale,
+            $coverImage,
+            $publicationAttributes,
+        ): void {
+            foreach ($locales as $locale) {
+                $translation = $existingVersions->get($locale) ?? new BlogPost;
+                $content = $translations[$locale] ?? null;
+
+                if ($content !== null) {
+                    $translation->fill($content);
+                }
+
+                $translation->fill([
+                    'translation_group_id' => $translationGroupId,
+                    'locale' => $locale,
+                    'source_locale' => $sourceLocale,
+                    ...$publicationAttributes,
+                    'cover_image' => $coverImage ?? $translation->cover_image,
+                ]);
+                $translation->save();
+                $translation->categories()->sync($validated['categories'] ?? []);
+            }
+        });
+    }
+
+    /**
+     * @param  Collection<string, BlogPost>  $translationVersions
+     * @return array<string, string>
+     */
+    private function editorBodies(
+        Request $request,
+        Collection $translationVersions,
+        BlogPostHtmlSanitizer $contentSanitizer,
+    ): array {
+        $bodies = [];
+
+        foreach (BlogPost::LOCALES as $locale) {
+            $existingBody = $translationVersions->get($locale)?->body ?? '';
+            $body = $request->old('translations.'.$locale.'.body', $existingBody);
+            $bodies[$locale] = $contentSanitizer->forEditor(is_string($body) ? $body : '');
+        }
+
+        return $bodies;
+    }
+
+    /**
+     * @return Collection<string, BlogPost>
+     */
+    private function translationVersions(BlogPost $blogPost): Collection
+    {
+        return $blogPost->translations()->get()->keyBy('locale');
+    }
+
+    /**
+     * @param  Collection<string, BlogPost>  $translationVersions
+     */
+    private function sourcePost(BlogPost $blogPost, Collection $translationVersions): BlogPost
+    {
+        return $translationVersions->get($blogPost->source_locale) ?? $blogPost;
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function publicationAttributes(array $validated, ?BlogPost $blogPost = null): array
+    {
+        $publishedAt = $blogPost?->published_at;
+
+        return [
+            'status' => $validated['status'],
+            'published_at' => $validated['status'] === 'published'
+                ? ($publishedAt !== null && $publishedAt->lte(now()) ? $publishedAt : now())
+                : null,
+        ];
+    }
+
+    private function sanitizeBody(
+        string $body,
+        string $attribute,
+        BlogPostHtmlSanitizer $contentSanitizer,
+    ): string {
+        $body = $contentSanitizer->sanitize($body);
+        $plainText = html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        if (blank($plainText) && ! str_contains($body, '<img')) {
+            throw ValidationException::withMessages([
+                $attribute => 'The article body must contain text or an image.',
+            ]);
+        }
+
+        return $body;
+    }
+
+    private function uniqueSlug(string $title, string $locale): string
     {
         $baseSlug = Str::slug($title);
 
         if ($baseSlug === '') {
-            if ($locale === null) {
-                throw ValidationException::withMessages([
-                    'slug' => 'Enter a URL slug because one could not be generated from the title.',
-                ]);
-            }
-
             $baseSlug = 'article';
         }
 
-        if ($locale !== null) {
-            $baseSlug .= '-'.$locale;
-        }
+        $baseSlug .= '-'.$locale;
 
         $slug = $baseSlug;
         $suffix = 2;
 
         while (BlogPost::query()
             ->where('slug', $slug)
-            ->when($ignoreIds !== [], fn (Builder $query) => $query->whereNotIn('id', $ignoreIds))
             ->exists()) {
             $slug = $baseSlug.'-'.$suffix;
             $suffix++;
         }
 
         return $slug;
-    }
-
-    private function ensureSourcePost(BlogPost $blogPost): void
-    {
-        abort_unless($blogPost->locale === $blogPost->source_locale, 404);
     }
 }

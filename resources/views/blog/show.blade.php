@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="{{ app()->getLocale() }}">
+<html lang="{{ $blogPost->locale }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $metaTitle }} | Meoxstore</title>
     <meta name="description" content="{{ $metaDescription }}">
     <link rel="canonical" href="{{ $canonicalUrl }}">
+    @foreach ($alternateUrls as $language => $url)
+        <link rel="alternate" hreflang="{{ $language }}" href="{{ $url }}">
+    @endforeach
     <meta property="og:type" content="article">
     <meta property="og:title" content="{{ $metaTitle }} | Meoxstore">
     <meta property="og:description" content="{{ $metaDescription }}">
@@ -21,6 +24,7 @@
         'resources/css/fontawesome.css',
         'resources/css/templatemo-lugx-gaming.css',
         'resources/css/templatemo-stand-blog.css',
+        'resources/css/blog-typography.css',
         'resources/css/owl.css',
         'resources/css/animate.css',
         'resources/js/app.js',

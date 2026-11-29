@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/css/templatemo-stand-blog.css',
                 'resources/css/owl.css',
                 'resources/css/animate.css',
+                'resources/css/blog-typography.css',
                 'resources/js/app.js',
                 'resources/js/shop.js',
                 'resources/js/blog.js',

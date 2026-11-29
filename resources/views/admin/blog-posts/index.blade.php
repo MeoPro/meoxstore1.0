@@ -3,6 +3,8 @@
 @section('title', 'Blog posts')
 
 @section('content')
+    @php($languageLabels = ['id' => 'Bahasa Indonesia', 'en' => 'English', 'ms' => 'Bahasa Malaysia'])
+
     <div class="page-heading">
         <div>
             <h1>Blog posts</h1>
@@ -50,6 +52,9 @@
                             <td>
                                 <span class="d-block fw-semibold">{{ $blogPost->title }}</span>
                                 <span class="small text-muted">/blog/{{ $blogPost->slug }}</span>
+                                @foreach ($blogPost->translations as $translation)
+                                    <span class="badge rounded-pill text-bg-light border">{{ $languageLabels[$translation->locale] ?? strtoupper($translation->locale) }}</span>
+                                @endforeach
                                 @if ($blogPost->categories->isNotEmpty())
                                     <span class="d-flex flex-wrap gap-1 mt-1">
                                         @foreach ($blogPost->categories as $category)
@@ -75,7 +80,7 @@
                                         <a class="btn btn-sm btn-outline-secondary" href="{{ route('blog.show', $blogPost->slug) }}" target="_blank" rel="noopener">View</a>
                                     @endif
                                     <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.blog-posts.edit', $blogPost) }}">Edit</a>
-                                    <form method="POST" action="{{ route('admin.blog-posts.destroy', $blogPost) }}" onsubmit="return confirm('Delete this article and all of its language versions?')">
+                                    <form method="POST" action="{{ route('admin.blog-posts.destroy', $blogPost) }}" onsubmit="return confirm('Delete this article?')">
                                         @csrf
                                         @method('DELETE')
                                         <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
