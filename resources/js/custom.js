@@ -519,12 +519,10 @@ const purchaseSheetDesktop = window.matchMedia('(min-width: 768px)');
 const purchaseSheetScrollLock = createPurchaseSheetScrollLock({
 	body: document.body,
 	getScrollY: () => window.scrollY,
-	requestAnimationFrame: (callback) => window.requestAnimationFrame(callback),
 	scrollTo: (scrollPosition) => window.scrollTo(0, scrollPosition),
 });
 let purchaseSheetIsModal = false;
 let purchaseSheetDragStartY = null;
-let purchaseSheetTrigger = null;
 
 const updatePurchaseSheetPresentation = function() {
 	if (!purchaseSheet) {
@@ -534,6 +532,7 @@ const updatePurchaseSheetPresentation = function() {
 	if (purchaseSheetDesktop.matches) {
 		if (purchaseSheetIsModal && purchaseSheet.open) {
 			purchaseSheet.close();
+			purchaseSheetScrollLock.unlock();
 		}
 		purchaseSheetIsModal = false;
 		purchaseSheet.querySelectorAll('[data-purchase-sheet-action]').forEach(function(button) {
@@ -563,7 +562,6 @@ document.querySelectorAll('[data-open-purchase-sheet]').forEach(function(button)
 			actionButton.hidden = actionButton.dataset.purchaseSheetAction !== button.dataset.purchaseAction;
 		});
 		if (!purchaseSheet.open) {
-			purchaseSheetTrigger = button;
 			purchaseSheetScrollLock.lock();
 			purchaseSheet.showModal();
 			purchaseSheetIsModal = true;
@@ -629,10 +627,12 @@ purchaseSheetHandle?.addEventListener('pointerup', function(event) {
 
 purchaseSheetHandle?.addEventListener('pointercancel', resetPurchaseSheetDrag);
 purchaseSheet?.addEventListener('close', function() {
+	if (purchaseSheet.open && purchaseSheetIsModal) {
+		return;
+	}
+
 	purchaseSheetIsModal = false;
-	const focusTarget = purchaseSheetTrigger;
-	purchaseSheetTrigger = null;
-	purchaseSheetScrollLock.unlock(focusTarget);
+	purchaseSheetScrollLock.unlock();
 	resetPurchaseSheetDrag();
 });
 

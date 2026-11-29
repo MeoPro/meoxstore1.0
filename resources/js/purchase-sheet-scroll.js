@@ -1,10 +1,10 @@
 export const createPurchaseSheetScrollLock = ({
 	body,
 	getScrollY,
-	requestAnimationFrame,
 	scrollTo,
 }) => {
 	let scrollPosition = null;
+	let originalTop = '';
 
 	return {
 		lock() {
@@ -13,11 +13,12 @@ export const createPurchaseSheetScrollLock = ({
 			}
 
 			scrollPosition = getScrollY();
+			originalTop = body.style.top;
 			body.style.top = `-${scrollPosition}px`;
 			body.classList.add('purchase-sheet-scroll-locked');
 		},
 
-		unlock(focusTarget) {
+		unlock() {
 			if (scrollPosition === null) {
 				return;
 			}
@@ -25,15 +26,13 @@ export const createPurchaseSheetScrollLock = ({
 			const savedScrollPosition = scrollPosition;
 			scrollPosition = null;
 			body.classList.remove('purchase-sheet-scroll-locked');
-			body.style.removeProperty('top');
-
-			requestAnimationFrame(() => {
-				if (focusTarget?.isConnected) {
-					focusTarget.focus({ preventScroll: true });
-				}
-
-				scrollTo(savedScrollPosition);
-			});
+			if (originalTop) {
+				body.style.top = originalTop;
+			} else {
+				body.style.removeProperty('top');
+			}
+			originalTop = '';
+			scrollTo(savedScrollPosition);
 		},
 	};
 };
