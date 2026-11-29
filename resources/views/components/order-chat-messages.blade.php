@@ -1,4 +1,5 @@
 @php
+    $buyerTimezone = $order->buyerTimezone();
     $messageVersion = hash('sha256', $messages->map(fn ($message) => implode(':', [
         $message->id,
         $message->sender_type,
@@ -18,6 +19,8 @@
                 : ($message->sender_type === 'admin'
                     ? __('store.order_chat_admin')
                     : __('store.order_chat_buyer'));
+            $messageLocalTime = $message->created_at->copy()->setTimezone($buyerTimezone);
+            $timezoneAbbreviation = $order->buyerTimezoneAbbreviation($message->created_at);
         @endphp
         <article class="order-chat-row{{ $isOwnMessage ? ' is-own' : '' }}">
             <div class="order-chat-bubble">
@@ -60,8 +63,8 @@
                 <p class="order-chat-message">{{ $message->body }}</p>
 
                 <div class="order-chat-message-footer">
-                    <time datetime="{{ $message->created_at->toIso8601String() }}" title="{{ $message->created_at->format('d M Y, H:i') }}">
-                        {{ $message->created_at->format('H:i') }}
+                    <time datetime="{{ $messageLocalTime->toIso8601String() }}" title="{{ $messageLocalTime->format('d M Y, H:i') }} {{ $timezoneAbbreviation }}">
+                        {{ $messageLocalTime->format('H:i') }} {{ $timezoneAbbreviation }}
                     </time>
                 </div>
             </div>

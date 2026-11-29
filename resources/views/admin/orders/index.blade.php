@@ -77,6 +77,16 @@
                 <thead><tr>@if ($showBulkActions)<th><input class="form-check-input" id="select-all-orders" type="checkbox" aria-label="Select all orders on this page"></th>@endif<th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Proof</th><th>Status</th></tr></thead>
                 <tbody>
                 @forelse ($orders as $order)
+                    @php
+                        $buyerTimezone = $order->buyerTimezone();
+                        $orderCreatedAt = $order->created_at->copy()->setTimezone($buyerTimezone);
+                        $timezoneAbbreviation = $order->buyerTimezoneAbbreviation($order->created_at);
+                        $countryFlag = match ($order->buyerCountryCode()) {
+                            'ID' => ['flag' => '🇮🇩', 'name' => 'Indonesia'],
+                            'MY' => ['flag' => '🇲🇾', 'name' => 'Malaysia'],
+                            default => null,
+                        };
+                    @endphp
                     <tr
                         class="order-row"
                         style="--row-index: {{ $loop->index }}"
@@ -90,7 +100,17 @@
                         @if ($showBulkActions)
                             <td><input class="form-check-input order-selection" form="bulk-orders-form" type="checkbox" name="ids[]" value="{{ $order->id }}" aria-label="Select order #{{ $order->id }}"></td>
                         @endif
-                        <td><span class="order-number">#{{ $order->id }}</span><br><small class="order-secondary"><time datetime="{{ $order->created_at->copy()->utc()->toIso8601String() }}" data-local-time>{{ $order->created_at->copy()->utc()->format('M j, Y H:i') }} UTC</time></small></td>
+                        <td>
+                            <span class="order-number">#{{ $order->id }}</span><br>
+                            <small class="order-secondary">
+                                @if ($countryFlag)
+                                    <span class="order-timezone-flag" role="img" aria-label="{{ $countryFlag['name'] }}" title="{{ $countryFlag['name'] }}">{{ $countryFlag['flag'] }}</span>
+                                @endif
+                                <time datetime="{{ $orderCreatedAt->toIso8601String() }}" title="{{ $orderCreatedAt->format('M j, Y H:i') }} {{ $timezoneAbbreviation }}">
+                                    {{ $orderCreatedAt->format('M j, Y H:i') }} {{ $timezoneAbbreviation }}
+                                </time>
+                            </small>
+                        </td>
                         <td><span class="order-customer">{{ $order->user?->name ?? 'Guest customer' }}</span><br><small class="order-secondary">{{ $order->contact_email ?? $order->user?->email }}</small></td>
                         <td>{{ $order->items_count }}</td>
                         <td><span class="order-total">Rp {{ number_format((float) $order->total, 0, ',', '.') }}</span></td>

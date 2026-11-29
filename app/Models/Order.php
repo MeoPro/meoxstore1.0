@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use DateTimeImmutable;
+use DateTimeInterface;
 use DateTimeZone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -108,6 +110,30 @@ class Order extends Model
         }
 
         return new DateTimeZone($timezone);
+    }
+
+    public function buyerTimezoneAbbreviation(DateTimeInterface $date): string
+    {
+        $timezone = $this->buyerTimezone();
+
+        return match ($timezone->getName()) {
+            'Asia/Jakarta', 'Asia/Pontianak' => 'WIB',
+            'Asia/Makassar', 'Asia/Ujung_Pandang' => 'WITA',
+            'Asia/Jayapura' => 'WIT',
+            'Asia/Kuala_Lumpur', 'Asia/Kuching' => 'MYT',
+            default => DateTimeImmutable::createFromInterface($date)
+                ->setTimezone($timezone)
+                ->format('T'),
+        };
+    }
+
+    public function buyerCountryCode(): ?string
+    {
+        return match ($this->buyerTimezone()->getName()) {
+            'Asia/Jakarta', 'Asia/Pontianak', 'Asia/Makassar', 'Asia/Ujung_Pandang', 'Asia/Jayapura' => 'ID',
+            'Asia/Kuala_Lumpur', 'Asia/Kuching' => 'MY',
+            default => null,
+        };
     }
 
     /**

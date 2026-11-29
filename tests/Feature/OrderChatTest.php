@@ -3,6 +3,7 @@
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 
 uses(RefreshDatabase::class);
 
@@ -33,7 +34,6 @@ it('allows buyers to manage their own messages after submitting payment proof', 
         ->assertSee('I need help with my order.')
         ->assertSee('order-chat-row is-own', false)
         ->assertSee('class="order-chat-menu-toggle"', false)
-        ->assertSee($message->created_at->format('H:i'))
         ->assertSee('data-order-chat-compose', false)
         ->assertSee('data-order-chat-send', false)
         ->assertSee('data-sending-label="'.__('store.order_chat_sending').'"', false)
@@ -60,6 +60,32 @@ it('allows buyers to manage their own messages after submitting payment proof', 
 
     $this->assertDatabaseMissing('order_messages', ['id' => $message->id]);
 });
+
+it('renders chat message times in the buyer timezone', function (string $timezone, string $expectedTime) {
+    $this->travelTo(Carbon::parse('2026-01-15T01:30:00+00:00'));
+
+    $buyer = User::factory()->create(['is_admin' => false]);
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'payment_submitted',
+        'total' => '10000.00',
+        'payment_details' => ['buyer_timezone' => $timezone],
+    ]);
+    $order->messages()->create([
+        'user_id' => $buyer->id,
+        'sender_type' => 'buyer',
+        'body' => 'Check local chat time.',
+    ]);
+
+    $this->actingAs($buyer)
+        ->get(route('orders.show', $order))
+        ->assertSee($expectedTime);
+})->with([
+    'WIB' => ['Asia/Jakarta', '08:30 WIB'],
+    'WITA' => ['Asia/Makassar', '09:30 WITA'],
+    'WIT' => ['Asia/Jayapura', '10:30 WIT'],
+    'Malaysia' => ['Asia/Kuala_Lumpur', '09:30 MYT'],
+]);
 
 it('sends buyer chat messages as JSON without redirecting the order page', function () {
     $buyer = User::factory()->create(['is_admin' => false]);
@@ -133,6 +159,7 @@ it('provides newly received messages to authorized order chat polling requests',
         'user_id' => $buyer->id,
         'status' => 'payment_confirmed',
         'total' => '10000.00',
+        'payment_details' => ['buyer_timezone' => 'Asia/Kuala_Lumpur'],
     ]);
 
     $this->actingAs($admin)
@@ -143,7 +170,9 @@ it('provides newly received messages to authorized order chat polling requests',
         ->getJson(route('orders.messages.poll', $order))
         ->assertOk();
 
-    expect($response->json('html'))->toContain('Admin replied while buyer page stayed open.');
+    expect($response->json('html'))
+        ->toContain('Admin replied while buyer page stayed open.')
+        ->toContain('MYT');
 
     $otherOrder = Order::query()->create([
         'user_id' => $buyer->id,

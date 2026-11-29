@@ -750,7 +750,7 @@ it('charges TNG in MYR from an IDR checkout and stores the buyer timezone', func
         ->assertDontSee('data-timezone=', false);
 });
 
-it('shows order timestamps in the local timezone on buyer and admin pages', function () {
+it('uses buyer timezones in admin order lists while preserving local order details', function () {
     config(['app.timezone' => 'UTC']);
     $buyer = User::factory()->create();
     $admin = User::factory()->create(['is_admin' => true]);
@@ -761,6 +761,13 @@ it('shows order timestamps in the local timezone on buyer and admin pages', func
         'payment_details' => ['buyer_timezone' => 'Asia/Kuala_Lumpur'],
     ]);
     $order->forceFill(['created_at' => Carbon::parse('2026-01-15 01:30:00', 'UTC')])->save();
+    $indonesianOrder = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'pending',
+        'total' => '12000.00',
+        'payment_details' => ['buyer_timezone' => 'Asia/Jakarta'],
+    ]);
+    $indonesianOrder->forceFill(['created_at' => Carbon::parse('2026-01-15 01:30:00', 'UTC')])->save();
 
     $this->actingAs($buyer)
         ->get(route('orders.show', $order))
@@ -770,8 +777,12 @@ it('shows order timestamps in the local timezone on buyer and admin pages', func
 
     $this->actingAs($admin)
         ->get(route('admin.orders.queue'))
-        ->assertSee('datetime="2026-01-15T01:30:00+00:00" data-local-time', false)
-        ->assertSee('Jan 15, 2026 01:30 UTC')
+        ->assertSee('datetime="2026-01-15T09:30:00+08:00"', false)
+        ->assertSee('Jan 15, 2026 09:30 MYT')
+        ->assertSee('🇲🇾')
+        ->assertSee('datetime="2026-01-15T08:30:00+07:00"', false)
+        ->assertSee('Jan 15, 2026 08:30 WIB')
+        ->assertSee('🇮🇩')
         ->assertDontSee('Asia/Kuala_Lumpur');
 
     $this->get(route('admin.orders.show', $order))
