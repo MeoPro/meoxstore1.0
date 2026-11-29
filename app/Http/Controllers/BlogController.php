@@ -7,7 +7,7 @@ use App\Models\BlogPost;
 use App\Models\BlogSidebarBlock;
 use App\Models\GameCategory;
 use App\Models\ItemCategory;
-use App\Services\BlogPostMarkdownRenderer;
+use App\Services\BlogPostHtmlSanitizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -107,7 +107,7 @@ class BlogController extends Controller
         ], $this->sidebarData($blogCategory)));
     }
 
-    public function show(BlogPost $blogPost, BlogPostMarkdownRenderer $markdownRenderer): View|RedirectResponse
+    public function show(BlogPost $blogPost, BlogPostHtmlSanitizer $contentSanitizer): View|RedirectResponse
     {
         $requestedPost = $blogPost;
         $localizedPost = $blogPost->translations()
@@ -141,7 +141,7 @@ class BlogController extends Controller
 
         return view('blog.show', array_merge([
             'blogPost' => $blogPost,
-            'bodyHtml' => $markdownRenderer->render($blogPost->body),
+            'bodyHtml' => $contentSanitizer->forEditor($blogPost->body),
             'metaTitle' => $blogPost->seo_title ?: $blogPost->title,
             'metaDescription' => $metaDescription,
             'canonicalUrl' => $canonicalUrl,

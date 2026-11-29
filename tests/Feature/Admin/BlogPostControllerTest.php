@@ -26,29 +26,34 @@ it('forbids non-admins from managing blog posts', function () {
     expect(BlogPost::query()->count())->toBe(0);
 });
 
-it('provides formatting and backlink tools for all three languages', function () {
+it('provides a rich text editor and SEO tools for all three languages', function () {
     $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->get(route('admin.blog-posts.create'))
-        ->assertSee('id="blog-link-label"', false)
-        ->assertSee('id="blog-link-url"', false)
-        ->assertSee('id="insert-blog-link"', false)
-        ->assertSee('id="blog-format-toolbar"', false)
         ->assertSee('id="blog-post-form"', false)
-        ->assertSee('data-editor-command="bold"', false)
-        ->assertSee('data-editor-block="h1"', false)
-        ->assertSee('data-editor-block="p"', false)
-        ->assertSee('id="blog-font-size"', false)
-        ->assertSee('id="apply-blog-font-size"', false)
-        ->assertSee('style="font-size: 2rem; line-height: 1.2; font-weight: 700;"', false)
-        ->assertSee('data-editor-list="circle"', false)
-        ->assertSee('data-editor-list="decimal"', false)
-        ->assertSee('data-editor-list="lower-alpha"', false)
-        ->assertSee('data-editor-list="upper-alpha"', false)
-        ->assertSee('contenteditable="true"', false)
+        ->assertSee('data-blog-editor="id"', false)
+        ->assertSee('data-blog-toolbar="id"', false)
+        ->assertSee('class="ql-bold"', false)
+        ->assertSee('class="ql-underline"', false)
+        ->assertSee('class="ql-strike"', false)
+        ->assertSee('class="ql-align"', false)
+        ->assertSee('class="ql-header"', false)
+        ->assertSee('class="ql-size"', false)
+        ->assertSee('value="alpha"', false)
+        ->assertSee('class="ql-indent"', false)
+        ->assertSee('class="ql-link"', false)
+        ->assertSee('class="ql-image"', false)
+        ->assertSee('class="ql-blockquote"', false)
+        ->assertSee('class="ql-undo"', false)
+        ->assertSee('class="ql-redo"', false)
+        ->assertSee('class="ql-clean"', false)
+        ->assertSee('data-seo-title-count="id"', false)
+        ->assertSee('data-meta-description-count="id"', false)
+        ->assertSee('data-search-preview="id"', false)
+        ->assertSee('name="translations[id][focus_keyword]"', false)
         ->assertSee('name="translations[id][title]"', false)
         ->assertSee('name="translations[en][title]"', false)
         ->assertSee('name="translations[ms][title]"', false)
-        ->assertSee('no translation service is used');
+        ->assertSee('sanitized HTML');
 });
 
 it('creates and updates the three manual language versions with a shared cover image', function () {
@@ -72,6 +77,7 @@ it('creates and updates the three manual language versions with a shared cover i
                 'body' => "## Check account details\n\nReview the account information carefully. [Meoxstore](https://meoxstore.com/)\n\n{size:32}Larger text{/size}",
                 'seo_title' => 'Game account buying guide',
                 'meta_description' => 'Check a game account carefully before buying.',
+                'focus_keyword' => 'game account guide',
             ],
             'ms' => [
                 'title' => 'Panduan akaun permainan',
@@ -98,6 +104,7 @@ it('creates and updates the three manual language versions with a shared cover i
         ->and($translations->pluck('source_locale')->unique()->all())->toBe(['id'])
         ->and($translations->firstWhere('locale', 'en')->body)->toBe("## Check account details\n\nReview the account information carefully. [Meoxstore](https://meoxstore.com/)\n\n{size:32}Larger text{/size}")
         ->and($translations->firstWhere('locale', 'ms')->seo_title)->toBe('Panduan membeli akaun permainan');
+    expect($translations->firstWhere('locale', 'en')->focus_keyword)->toBe('game account guide');
     Storage::disk('public')->assertExists($blogPost->cover_image);
 
     $editResponse = $this->get(route('admin.blog-posts.edit', $blogPost))
@@ -105,10 +112,11 @@ it('creates and updates the three manual language versions with a shared cover i
         ->assertSee('value="A guide to game accounts"', false)
         ->assertSee('value="Panduan akaun permainan"', false)
         ->assertSee('<h2>Check account details</h2>', false)
-        ->assertSee('<a href="https://meoxstore.com/" style="color: #0d6efd" title="https://meoxstore.com/">Meoxstore</a>', false)
+        ->assertSee('<a href="https://meoxstore.com/" title="https://meoxstore.com/">Meoxstore</a>', false)
         ->assertSee('<span style="font-size: 32px">Larger text</span>', false)
         ->assertSee('id="body-editor-en"', false)
-        ->assertSee('id="body-en" name="translations[en][body]" data-blog-body data-locale="en" rows="12" maxlength="100000" hidden', false);
+        ->assertSee('name="translations[en][body]" data-blog-body="en"', false)
+        ->assertSee('value="game account guide"', false);
 
     $editHtml = $editResponse->getContent();
     $englishEditorStart = strpos($editHtml, 'id="body-editor-en"');
@@ -168,6 +176,78 @@ it('creates and updates the three manual language versions with a shared cover i
         ->and($blogPost->translations()->where('locale', 'ms')->value('title'))->toBe('Panduan akaun permainan yang lebih selamat')
         ->and($blogPost->translations()->where('locale', 'en')->value('seo_title'))->toBe('A safer game account guide');
     Storage::disk('public')->assertExists($blogPost->cover_image);
+});
+
+it('stores sanitized rich text HTML and focus keywords for every language', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+    $translations = [
+        'id' => [
+            'title' => 'Panduan artikel',
+            'excerpt' => 'Ringkasan artikel.',
+            'body' => '<h1>Heading utama</h1><p><strong>Teks tebal</strong> <a href="javascript:alert(1)">tautan</a><script>alert(1)</script><img src="https://example.com/article.jpg" onerror="alert(1)"></p><ol><li data-list="alpha">Butir pertama</li></ol>',
+            'seo_title' => 'SEO Indonesia',
+            'meta_description' => 'Deskripsi Indonesia.',
+            'focus_keyword' => 'artikel seo',
+        ],
+        'en' => [
+            'title' => 'Article guide',
+            'excerpt' => 'Article summary.',
+            'body' => '<p><span style="font-size: 24px;">Large text</span></p>',
+            'seo_title' => 'SEO English',
+            'meta_description' => 'English description.',
+            'focus_keyword' => 'SEO article',
+        ],
+        'ms' => [
+            'title' => 'Panduan artikel Melayu',
+            'excerpt' => 'Ringkasan artikel.',
+            'body' => '<blockquote><p>Petikan artikel.</p></blockquote>',
+            'seo_title' => 'SEO Melayu',
+            'meta_description' => 'Penerangan Melayu.',
+            'focus_keyword' => 'artikel melayu',
+        ],
+    ];
+
+    $this->post(route('admin.blog-posts.store'), [
+        'translations' => $translations,
+        'status' => 'draft',
+    ])->assertRedirectToRoute('admin.blog-posts.index');
+
+    $blogPost = BlogPost::query()->where('locale', 'id')->firstOrFail();
+    expect($blogPost->body)
+        ->toContain('<h1>Heading utama</h1>')
+        ->toContain('<strong>Teks tebal</strong>')
+        ->toContain('data-list="alpha"')
+        ->toContain('<img src="https://example.com/article.jpg"')
+        ->not->toContain('<script')
+        ->not->toContain('javascript:')
+        ->not->toContain('onerror=')
+        ->and($blogPost->focus_keyword)->toBe('artikel seo')
+        ->and($blogPost->translations()->where('locale', 'en')->value('focus_keyword'))->toBe('SEO article');
+
+    $this->get(route('admin.blog-posts.edit', $blogPost))
+        ->assertOk()
+        ->assertSee('<h1>Heading utama</h1>', false)
+        ->assertSee('data-list="alpha"', false)
+        ->assertSee('<span style="font-size:24px">Large text</span>', false)
+        ->assertSee('name="translations[id][focus_keyword]"', false);
+});
+
+it('rejects article content that becomes empty after HTML sanitization', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->from(route('admin.blog-posts.create'))
+        ->post(route('admin.blog-posts.store'), [
+            'translations' => [
+                'id' => ['title' => 'Panduan', 'excerpt' => 'Ringkasan.', 'body' => '<p>Isi aman.</p>', 'seo_title' => '', 'meta_description' => ''],
+                'en' => ['title' => 'Guide', 'excerpt' => 'Summary.', 'body' => '<script>alert(1)</script>', 'seo_title' => '', 'meta_description' => ''],
+                'ms' => ['title' => 'Panduan Melayu', 'excerpt' => 'Ringkasan.', 'body' => '<p>Kandungan.</p>', 'seo_title' => '', 'meta_description' => ''],
+            ],
+            'status' => 'draft',
+        ])
+        ->assertRedirect(route('admin.blog-posts.create'))
+        ->assertSessionHasErrors('translations.en.body');
+
+    expect(BlogPost::query()->count())->toBe(0);
 });
 
 it('rejects duplicate slugs and invalid cover images without creating a post', function () {

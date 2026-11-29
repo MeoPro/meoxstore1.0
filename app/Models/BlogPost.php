@@ -28,6 +28,7 @@ class BlogPost extends Model
         'cover_image',
         'seo_title',
         'meta_description',
+        'focus_keyword',
         'status',
         'published_at',
     ];

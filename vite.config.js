@@ -15,6 +15,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/shop.js',
                 'resources/js/blog.js',
+                'resources/js/blog-editor.js',
                 'resources/js/customblog.js',
             ],
             refresh: true,

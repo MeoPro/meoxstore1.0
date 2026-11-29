@@ -1,0 +1,197 @@
+.blog-language-panel {
+    border-color: #e2e8f0 !important;
+    background: #fff;
+}
+
+.blog-editor-shell {
+    overflow: hidden;
+    border: 1px solid #d6dbe3;
+    border-radius: 0.75rem;
+    background: #fff;
+}
+
+.blog-editor-toolbar.ql-toolbar.ql-snow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    border: 0;
+    border-bottom: 1px solid #e6e9ef;
+    background: #f8fafc;
+    padding: 0.65rem;
+}
+
+.blog-editor-toolbar.ql-toolbar.ql-snow .ql-formats {
+    display: inline-flex;
+    gap: 0.2rem;
+    margin: 0 0.25rem 0 0;
+}
+
+.blog-editor-toolbar.ql-toolbar.ql-snow button {
+    display: inline-flex;
+    width: auto;
+    min-width: 2rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.45rem;
+    border-radius: 0.35rem;
+    color: #334155;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.blog-editor-toolbar.ql-toolbar.ql-snow button.ql-bold,
+.blog-editor-toolbar.ql-toolbar.ql-snow button.ql-italic,
+.blog-editor-toolbar.ql-toolbar.ql-snow button.ql-underline,
+.blog-editor-toolbar.ql-toolbar.ql-snow button.ql-strike {
+    width: 2rem;
+    padding: 0;
+}
+
+.blog-editor-toolbar.ql-toolbar.ql-snow button.ql-list[value="alpha"] {
+    min-width: 3.2rem;
+}
+
+.blog-editor-toolbar.ql-toolbar.ql-snow button:hover,
+.blog-editor-toolbar.ql-toolbar.ql-snow button:focus-visible {
+    background: #e8eef8;
+    color: #174ea6;
+}
+
+.blog-editor-toolbar.ql-toolbar.ql-snow button.ql-active {
+    background: #e8eef8;
+}
+
+.blog-editor-toolbar.ql-toolbar.ql-snow select {
+    width: auto;
+    min-width: 5.5rem;
+    border-radius: 0.35rem;
+    color: #334155;
+    font-size: 0.75rem;
+}
+
+.blog-editor-toolbar.ql-toolbar.ql-snow select.ql-size {
+    min-width: 4.5rem;
+}
+
+.blog-wysiwyg-editor.ql-container.ql-snow {
+    min-height: 20rem;
+    border: 0;
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 16px;
+}
+
+.blog-wysiwyg-editor .ql-editor {
+    min-height: 20rem;
+    overflow-wrap: anywhere;
+    padding: 1.25rem;
+}
+
+.blog-wysiwyg-editor .ql-editor h1 {
+    font-size: 2rem;
+    line-height: 1.2;
+}
+
+.blog-wysiwyg-editor .ql-editor h2 {
+    font-size: 1.5rem;
+    line-height: 1.25;
+}
+
+.blog-wysiwyg-editor .ql-editor h3 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+.blog-wysiwyg-editor .ql-editor h4 {
+    font-size: 1.125rem;
+    line-height: 1.35;
+}
+
+.blog-wysiwyg-editor .ql-editor a,
+.blog-article-body a {
+    color: #0d6efd;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.blog-wysiwyg-editor .ql-editor a:hover,
+.blog-article-body a:hover {
+    color: #084298;
+}
+
+.blog-wysiwyg-editor .ql-editor blockquote {
+    border-left: 3px solid #cbd5e1;
+    color: #64748b;
+}
+
+.blog-wysiwyg-editor .ql-editor li[data-list="alpha"] {
+    counter-increment: list-0;
+}
+
+.blog-wysiwyg-editor .ql-editor li[data-list="alpha"] > .ql-ui::before {
+    content: counter(list-0, upper-alpha) ". ";
+}
+
+.blog-seo-panel {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+
+.blog-search-preview {
+    max-width: 42rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    background: #fff;
+    padding: 1rem;
+}
+
+.blog-search-preview-url {
+    overflow-wrap: anywhere;
+    color: #202124;
+    font-size: 0.75rem;
+}
+
+.blog-search-preview-title {
+    overflow: hidden;
+    color: #1a0dab;
+    font-size: 1.25rem;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.blog-search-preview-description {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #4d5156;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+@media (max-width: 575.98px) {
+    .blog-editor-toolbar.ql-toolbar.ql-snow {
+        gap: 0.15rem;
+        padding: 0.45rem;
+    }
+
+    .blog-editor-toolbar.ql-toolbar.ql-snow button {
+        min-width: 1.8rem;
+        padding: 0 0.3rem;
+    }
+
+    .blog-editor-toolbar.ql-toolbar.ql-snow .ql-formats {
+        margin-right: 0.1rem;
+    }
+
+    .blog-editor-toolbar.ql-toolbar.ql-snow select {
+        min-width: 4.5rem;
+    }
+
+    .blog-wysiwyg-editor .ql-editor {
+        min-height: 16rem;
+        padding: 1rem;
+    }
+}

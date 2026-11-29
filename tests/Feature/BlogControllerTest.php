@@ -87,6 +87,26 @@ it('renders inline font sizes and circle, square, and lettered Markdown lists', 
         ->assertSee('<code class="language-text">a. This stays code', false);
 });
 
+it('sanitizes stored rich text HTML while preserving supported article formatting', function () {
+    $blogPost = BlogPost::factory()->create([
+        'slug' => 'rich-text-guide',
+        'body' => '<h1>Article heading</h1><p><strong>Important</strong> <em>note</em> <a href="https://example.com/guide">read the guide</a></p><ol><li data-list="alpha">First item</li></ol><script>alert(1)</script><img src="https://example.com/photo.jpg" onerror="alert(1)">',
+        'status' => 'published',
+        'published_at' => now(),
+    ]);
+
+    $this->get(route('blog.show', $blogPost->slug))
+        ->assertOk()
+        ->assertSee('<h1>Article heading</h1>', false)
+        ->assertSee('<strong>Important</strong>', false)
+        ->assertSee('<em>note</em>', false)
+        ->assertSee('<a href="https://example.com/guide">read the guide</a>', false)
+        ->assertSee('data-list="alpha"', false)
+        ->assertSee('<img src="https://example.com/photo.jpg"', false)
+        ->assertDontSee('<script>', false)
+        ->assertDontSee('onerror=', false);
+});
+
 it('searches published articles by title, excerpt, and body and shows an empty search state', function () {
     $titlePost = BlogPost::factory()->create([
         'title' => 'Title-only search match',

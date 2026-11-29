@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BlogCategory;
 use App\Models\BlogPost;
-use App\Services\BlogPostMarkdownRenderer;
+use App\Services\BlogPostHtmlSanitizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -42,7 +42,7 @@ class BlogPostController extends Controller
         return view('admin.blog-posts.index', compact('blogPosts', 'search', 'status'));
     }
 
-    public function create(Request $request, BlogPostMarkdownRenderer $markdownRenderer): View
+    public function create(Request $request, BlogPostHtmlSanitizer $contentSanitizer): View
     {
         $languageVersions = $this->languageVersions();
 
@@ -52,15 +52,15 @@ class BlogPostController extends Controller
                 'source_locale' => BlogPost::LOCALES[0],
             ]),
             'languageVersions' => $languageVersions,
-            'languageBodies' => $this->languageBodies($request, $languageVersions, $markdownRenderer),
+            'languageBodies' => $this->languageBodies($request, $languageVersions, $contentSanitizer),
             'categories' => BlogCategory::active()->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, BlogPostHtmlSanitizer $contentSanitizer): RedirectResponse
     {
         $validated = $this->validatedData($request);
-        $translations = $validated['translations'];
+        $translations = $this->sanitizeTranslations($validated['translations'], $contentSanitizer);
         $translationGroupId = (string) Str::uuid();
         $coverImage = $request->hasFile('cover_image')
             ? $request->file('cover_image')->store('blog-covers', 'public')
@@ -94,7 +94,7 @@ class BlogPostController extends Controller
             ->with('success', 'Blog post created in Indonesian, Malay, and English.');
     }
 
-    public function edit(Request $request, BlogPost $blogPost, BlogPostMarkdownRenderer $markdownRenderer): View
+    public function edit(Request $request, BlogPost $blogPost, BlogPostHtmlSanitizer $contentSanitizer): View
     {
         $this->ensureSourcePost($blogPost);
         $languageVersions = $this->languageVersions($blogPost);
@@ -102,17 +102,21 @@ class BlogPostController extends Controller
         return view('admin.blog-posts.form', [
             'blogPost' => $blogPost->load('categories'),
             'languageVersions' => $languageVersions,
-            'languageBodies' => $this->languageBodies($request, $languageVersions, $markdownRenderer),
+            'languageBodies' => $this->languageBodies($request, $languageVersions, $contentSanitizer),
             'categories' => BlogCategory::query()->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
 
-    public function update(Request $request, BlogPost $blogPost): RedirectResponse
+    public function update(
+        Request $request,
+        BlogPost $blogPost,
+        BlogPostHtmlSanitizer $contentSanitizer,
+    ): RedirectResponse
     {
         $this->ensureSourcePost($blogPost);
         $validated = $this->validatedData($request, $blogPost);
         $existingTranslations = $blogPost->translations()->get()->keyBy('locale');
-        $translations = $validated['translations'];
+        $translations = $this->sanitizeTranslations($validated['translations'], $contentSanitizer);
 
         $previousCoverImage = $blogPost->cover_image;
         $coverImage = $request->hasFile('cover_image')
@@ -227,13 +231,14 @@ class BlogPostController extends Controller
         foreach (BlogPost::LOCALES as $locale) {
             $rules["translations.{$locale}"] = [
                 'required',
-                'array:title,excerpt,body,seo_title,meta_description',
+                'array:title,excerpt,body,seo_title,meta_description,focus_keyword',
             ];
             $rules["translations.{$locale}.title"] = ['required', 'string', 'max:255'];
             $rules["translations.{$locale}.excerpt"] = ['required', 'string', 'max:320'];
             $rules["translations.{$locale}.body"] = ['required', 'string', 'max:100000'];
             $rules["translations.{$locale}.seo_title"] = ['present', 'nullable', 'string', 'max:255'];
             $rules["translations.{$locale}.meta_description"] = ['present', 'nullable', 'string', 'max:320'];
+            $rules["translations.{$locale}.focus_keyword"] = ['sometimes', 'nullable', 'string', 'max:255'];
         }
 
         return $rules;
@@ -289,16 +294,38 @@ class BlogPostController extends Controller
     private function languageBodies(
         Request $request,
         array $languageVersions,
-        BlogPostMarkdownRenderer $markdownRenderer,
+        BlogPostHtmlSanitizer $contentSanitizer,
     ): array {
         $languageBodies = [];
 
         foreach ($languageVersions as $locale => $languageVersion) {
             $body = $request->old("translations.{$locale}.body", $languageVersion->body ?? '');
-            $languageBodies[$locale] = $markdownRenderer->render(is_string($body) ? $body : '');
+            $languageBodies[$locale] = $contentSanitizer->forEditor(is_string($body) ? $body : '');
         }
 
         return $languageBodies;
+    }
+
+    /**
+     * @param  array<string, array<string, string|null>>  $translations
+     * @return array<string, array<string, string|null>>
+     */
+    private function sanitizeTranslations(array $translations, BlogPostHtmlSanitizer $contentSanitizer): array
+    {
+        foreach ($translations as $locale => &$translation) {
+            $body = $contentSanitizer->sanitize($translation['body']);
+            $plainText = html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+            if (blank($plainText) && ! str_contains($body, '<img')) {
+                throw ValidationException::withMessages([
+                    "translations.{$locale}.body" => 'The article body must contain text or an image.',
+                ]);
+            }
+
+            $translation['body'] = $body;
+        }
+
+        return $translations;
     }
 
     /**
