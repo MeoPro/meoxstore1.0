@@ -6,6 +6,57 @@ document.querySelectorAll('[data-buyer-timezone]').forEach((input) => {
     input.value = buyerTimezone;
 });
 
+const viewportActionBars = document.querySelectorAll('[data-viewport-action-bar]');
+if (viewportActionBars.length > 0) {
+    const visualViewport = window.visualViewport;
+    const keyboardInputSelector = 'input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="hidden"]), textarea';
+    let focusedKeyboardField = null;
+
+    const updateActionBarPosition = () => {
+        if (!visualViewport) {
+            viewportActionBars.forEach((actionBar) => {
+                actionBar.hidden = focusedKeyboardField !== null;
+            });
+
+            return;
+        }
+
+        const keyboardInset = focusedKeyboardField
+            ? Math.max(0, window.innerHeight - visualViewport.height - visualViewport.offsetTop)
+            : 0;
+
+        viewportActionBars.forEach((actionBar) => {
+            actionBar.style.setProperty('--keyboard-inset', `${keyboardInset}px`);
+        });
+    };
+
+    document.addEventListener('focusin', (event) => {
+        if (!(event.target instanceof HTMLElement) || !event.target.matches(keyboardInputSelector)) {
+            return;
+        }
+
+        focusedKeyboardField = event.target;
+        updateActionBarPosition();
+
+        window.setTimeout(() => {
+            if (focusedKeyboardField === event.target && visualViewport?.height < window.innerHeight) {
+                event.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }, 150);
+    });
+
+    document.addEventListener('focusout', (event) => {
+        if (event.target === focusedKeyboardField) {
+            focusedKeyboardField = null;
+            updateActionBarPosition();
+        }
+    });
+
+    visualViewport?.addEventListener('resize', updateActionBarPosition, { passive: true });
+    visualViewport?.addEventListener('scroll', updateActionBarPosition, { passive: true });
+    window.addEventListener('resize', updateActionBarPosition, { passive: true });
+}
+
 const localDateTimeFormatter = new Intl.DateTimeFormat(undefined, {
     year: 'numeric',
     month: 'short',
@@ -16,7 +67,6 @@ const localDateTimeFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 const checkoutForm = document.querySelector('[data-checkout-form]');
-const checkoutSubmitAmount = checkoutForm?.querySelector('[data-checkout-submit-amount]');
 const qrisWarnings = document.querySelectorAll('[data-qris-warning]');
 checkoutForm?.querySelectorAll('input[name="payment_method_id"]').forEach((input) => {
     const updateCheckoutAmounts = () => {
@@ -34,9 +84,6 @@ checkoutForm?.querySelectorAll('input[name="payment_method_id"]').forEach((input
             warning.hidden = isTngPayment;
         });
 
-        if (input.checked && checkoutSubmitAmount) {
-            checkoutSubmitAmount.textContent = input.dataset.paymentDisplayAmount;
-        }
     };
 
     input.addEventListener('change', updateCheckoutAmounts);

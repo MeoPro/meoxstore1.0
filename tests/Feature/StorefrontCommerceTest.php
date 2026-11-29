@@ -321,7 +321,10 @@ it('keeps guest cart items and checks out them together after sign in', function
         ->assertSessionHas('cart.'.$secondVariant->id, 1);
     $this->get(route('cart.index'))
         ->assertSee(__('store.select_all_products'))
-        ->assertSee(__('store.cart_summary'))
+        ->assertSee(__('store.total'))
+        ->assertSee('class="cart-action-bar"', false)
+        ->assertSee('data-viewport-action-bar', false)
+        ->assertSee('form="cart-checkout-form"', false)
         ->assertSee('data-cart-select-all', false)
         ->assertSee('class="cart-item-details"', false)
         ->assertSee('<summary>'.__('store.purchase_details').'</summary>', false)
@@ -992,7 +995,9 @@ it('lets a customer remove a cart item whose variant was deleted', function () {
 
     $this->withSession(['cart' => [$staleVariantId => 1]])
         ->get(route('cart.index'))
-        ->assertSee('Tidak tersedia');
+        ->assertSee('Tidak tersedia')
+        ->assertSee('class="cart-action-bar"', false)
+        ->assertSee('data-checkout-button disabled', false);
 
     $this->delete(route('cart.items.destroy', $staleVariantId))
         ->assertRedirect(route('cart.index'))

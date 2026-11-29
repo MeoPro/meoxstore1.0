@@ -2,7 +2,7 @@
 <html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ __('store.cart_title') }} | Meoxstore</title>
     <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
     @vite([
@@ -14,7 +14,7 @@
         'resources/js/app.js',
     ])
     <style>
-        .cart-layout { align-items: start; display: grid; gap: 36px; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
+        .cart-layout { margin: 0 auto; max-width: 900px; }
         .cart-items { min-width: 0; }
         .cart-toolbar { align-items: center; border-bottom: 1px solid #e3e7ec; display: flex; gap: 18px; justify-content: space-between; padding: 14px 0; }
         .cart-toolbar-actions { align-items: center; display: flex; gap: 16px; }
@@ -42,20 +42,39 @@
         .cart-item-details form { background: #f8f9fb; border: 1px solid #e3e7ec; border-radius: 12px; margin-top: 10px; padding: 14px; position: absolute; right: 0; top: 100%; width: min(380px, 80vw); z-index: 3; }
         .cart-item-details .form-control { background: #fff; }
         .cart-seller-note { color: #697586; font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
-        .cart-summary { background: #fff; border: 1px solid #dce3ec; border-radius: 5px; padding: 22px; position: sticky; top: 20px; }
-        .cart-summary-title { font-size: 16px; font-weight: 650; margin: 0 0 22px; }
-        .cart-summary-total { border-bottom: 1px solid #e3e7ec; display: flex; font-size: 14px; justify-content: space-between; padding-bottom: 18px; }
-        .cart-summary-bill { display: flex; font-size: 17px; font-weight: 700; justify-content: space-between; padding: 18px 0; }
-        .cart-summary .btn-checkout { background: #009b69; border: 0; border-radius: 5px; color: #fff; font-weight: 650; min-height: 48px; }
-        .cart-summary .btn-checkout:hover { background: #00845a; color: #fff; }
+        .cart-items-warning { margin: 12px 0 0; }
+        .cart-continue-shopping { display: inline-block; margin-top: 20px; }
+        .cart-action-bar { background: rgba(255, 255, 255, .98); border-top: 1px solid #e6eaef; bottom: var(--keyboard-inset, 0px); box-shadow: 0 -5px 20px rgba(24, 34, 48, .08); left: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); position: fixed; right: 0; z-index: 1030; }
+        .cart-action-inner { align-items: center; display: flex; gap: 20px; justify-content: space-between; margin: 0 auto; max-width: 1120px; padding: 0 20px; }
+        .cart-action-total { display: grid; gap: 2px; min-width: 0; }
+        .cart-action-total-label { color: #697586; font-size: 12px; }
+        .cart-action-total strong { color: #182230; font-size: 20px; line-height: 1.25; white-space: nowrap; }
+        .cart-action-bar .btn-checkout { background: #009b69; border: 0; border-radius: 9px; color: #fff; font-weight: 650; min-height: 48px; min-width: 170px; padding: 0 22px; white-space: nowrap; }
+        .cart-action-bar .btn-checkout:hover:not(:disabled) { background: #00845a; color: #fff; }
+        .cart-action-bar .btn-checkout:disabled { background: #aab3c0; color: #fff; cursor: not-allowed; opacity: 1; }
+        .cart-action-bar .btn-checkout:focus-visible { box-shadow: 0 0 0 3px rgba(0, 155, 105, .25); outline: 0; }
+        body.has-cart-action-bar { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
-        @media (max-width: 900px) { .cart-layout { grid-template-columns: 1fr; } .cart-summary { position: static; } }
         @media (max-width: 767.98px) { .page-heading.header-text { padding: 120px 0 18px; } .page-heading.header-text h3 { font-size: 22px; } }
-        @media (max-width: 650px) { .cart-item { align-items: start; gap: 10px; } .cart-item-main img { height: 70px; width: 70px; } .cart-item-main h2 { font-size: 14px; } .cart-item-price { font-size: 15px; grid-column: 1 / -1; } .cart-item-details form { max-width: calc(100vw - 32px); } .cart-actions { justify-content: flex-end; } .cart-toolbar { align-items: flex-start; flex-direction: column; } }
+        @media (max-width: 650px) {
+            .cart-item { align-items: start; gap: 10px; }
+            .cart-item-main img { height: 70px; width: 70px; }
+            .cart-item-main h2 { font-size: 14px; }
+            .cart-item-price { font-size: 15px; grid-column: 1 / -1; }
+            .cart-item-details form { max-width: calc(100vw - 32px); }
+            .cart-actions { justify-content: flex-end; }
+            .cart-toolbar { align-items: flex-start; flex-direction: column; }
+            .cart-action-bar { padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
+            .cart-action-inner { gap: 10px; padding: 0 12px; }
+            .cart-action-total-label { font-size: 11px; }
+            .cart-action-total strong { font-size: 18px; }
+            .cart-action-bar .btn-checkout { min-height: 44px; min-width: 132px; padding: 0 14px; }
+            body.has-cart-action-bar { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+        }
     </style>
 </head>
-<body class="storefront-page">
+<body class="storefront-page {{ $items->isNotEmpty() ? 'has-cart-action-bar' : '' }}">
     <x-storefront-header />
     <div class="page-heading header-text">
         <div class="container"><div class="row"><div class="col-lg-12">
@@ -102,6 +121,9 @@
                                     </button>
                                 </div>
                             </div>
+                            @if ($hasUnavailableItems)
+                                <div class="alert alert-warning cart-items-warning" role="status">{{ __('store.cart_item_unavailable') }}</div>
+                            @endif
                             @foreach ($items as $item)
                                 @php($variant = $item['variant'])
                                 <article class="cart-item">
@@ -187,29 +209,25 @@
                                 </article>
                             @endforeach
                         </div>
-                        <aside class="cart-summary">
-                            <h2 class="cart-summary-title">{{ __('store.cart_summary') }}</h2>
-                            <div class="cart-summary-total">
-                                <span>{{ __('store.cart_total') }} (<span data-selected-item-label>{{ $selectedProductCount }}</span>)</span>
-                                <strong><span data-selected-total>{{ $currencySymbol }} {{ number_format((float) $selectedTotal, $currency === 'idr' ? 0 : 2, ',', '.') }}</span></strong>
-                            </div>
-                            <div class="cart-summary-bill">
-                                <span>{{ __('store.total') }}</span>
-                                <strong><span data-selected-total-copy>{{ $currencySymbol }} {{ number_format((float) $selectedTotal, $currency === 'idr' ? 0 : 2, ',', '.') }}</span></strong>
-                            </div>
-                            @if ($hasUnavailableItems)
-                                <p class="text-danger small">{{ __('store.cart_item_unavailable') }}</p>
-                            @endif
-                            <button class="btn btn-checkout w-100" type="submit" form="cart-checkout-form" data-checkout-button>
-                                {{ __('store.buy_selected') }} (<span data-selected-item-label>{{ $selectedProductCount }}</span>)
-                            </button>
-                            <a class="d-block text-center mt-3" href="{{ route('shop') }}">{{ __('store.continue_shopping') }}</a>
-                        </aside>
                     </div>
+                    <a class="cart-continue-shopping" href="{{ route('shop') }}">{{ __('store.continue_shopping') }}</a>
                 @endif
             </section>
         </div>
     </main>
+    @if ($items->isNotEmpty())
+        <div class="cart-action-bar" data-viewport-action-bar role="region" aria-label="{{ __('store.cart_summary') }}">
+            <div class="cart-action-inner">
+                <div class="cart-action-total" aria-live="polite">
+                    <span class="cart-action-total-label">{{ __('store.total') }} (<span data-selected-item-label>{{ $selectedProductCount }}</span>)</span>
+                    <strong data-selected-total>{{ $currencySymbol }} {{ number_format((float) $selectedTotal, $currency === 'idr' ? 0 : 2, ',', '.') }}</strong>
+                </div>
+                <button class="btn btn-checkout" type="submit" form="cart-checkout-form" data-checkout-button @disabled($selectedProductCount === 0)>
+                    {{ __('store.checkout') }}
+                </button>
+            </div>
+        </div>
+    @endif
     <x-storefront-footer />
     <script src="{{ asset('vendor/jquery/jquery.min.js') }}"></script>
     <script src="{{ asset('vendor/bootstrap/js/bootstrap.min.js') }}"></script>

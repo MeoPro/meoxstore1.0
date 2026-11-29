@@ -1,8 +1,9 @@
+@php($hasCheckoutForm = ! ($total > 0 && $paymentMethods->isEmpty()))
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ __('store.checkout_title') }} | Meoxstore</title>
     <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
     @vite([
@@ -14,7 +15,7 @@
         'resources/js/app.js',
     ])
     <style>
-        .checkout-layout { align-items: start; display: grid; gap: 28px; grid-template-columns: minmax(0, 1.1fr) minmax(340px, .9fr); margin: 34px auto 54px; max-width: 1080px; }
+        .checkout-layout { align-items: start; display: grid; gap: 24px; grid-template-columns: minmax(0, 1.1fr) minmax(340px, .9fr); margin: 34px auto 40px; max-width: 1080px; }
         .checkout-review-section { grid-column: 1; grid-row: 1; }
         .checkout-contact-section { grid-column: 2; grid-row: 1; }
         .checkout-section { background: #fff; border: 1px solid #e7ebef; border-radius: 12px; padding: clamp(20px, 3vw, 28px); }
@@ -37,9 +38,10 @@
         .checkout-total { align-items: center; display: flex; justify-content: space-between; padding-top: 18px; }
         .checkout-total strong { color: #182230; font-size: 20px; }
         .checkout-contact-note { color: #77818e; font-size: 13px; line-height: 1.6; margin: -6px 0 18px; }
-        .checkout-contact-fields { display: grid; gap: 12px; margin-bottom: 20px; }
-        .checkout-contact-fields .form-label { font-size: 13px; margin-bottom: 5px; }
-        .checkout-contact-fields .form-control { min-height: 42px; padding: 8px 12px; }
+        .checkout-contact-fields { display: grid; gap: 10px; margin-bottom: 16px; }
+        .checkout-contact-fields .form-label { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+        .checkout-contact-fields .form-control { border-radius: 8px; font-size: 14px; min-height: 38px; padding: 7px 10px; }
+        .checkout-contact-fields .form-text { font-size: 12px; margin-top: 3px; }
         .payment-method { align-items: center; background: #fff; border: 1px solid #e7ebef; border-radius: 9px; cursor: pointer; display: flex; min-height: 64px; padding: 10px 14px; transition: border-color .15s, background-color .15s; }
         .payment-method:has(input:checked) { background: #f3f8ff; border-color: #4d9ce0; }
         .payment-method + .payment-method { margin-top: 9px; }
@@ -48,23 +50,29 @@
         .payment-method-logo { flex: 0 0 44px; height: 30px; object-fit: contain; width: 44px; }
         .payment-method-copy { display: grid; gap: 3px; }
         .payment-method-name { color: #182230; font-size: 15px; }
-        .checkout-submit { background: #009b69; border: 0; border-radius: 8px; color: #fff; font-weight: 650; min-height: 48px; }
+        .checkout-action-bar { background: rgba(255, 255, 255, .98); border-top: 1px solid #e6eaef; bottom: var(--keyboard-inset, 0px); box-shadow: 0 -5px 20px rgba(24, 34, 48, .08); left: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); position: fixed; right: 0; z-index: 1030; }
+        .checkout-action-inner { align-items: center; display: flex; gap: 20px; justify-content: space-between; margin: 0 auto; max-width: 1080px; padding: 0 20px; }
+        .checkout-action-total { display: grid; gap: 2px; min-width: 0; }
+        .checkout-action-total-label { color: #697586; font-size: 12px; }
+        .checkout-action-total strong { color: #182230; font-size: 20px; line-height: 1.25; }
+        .checkout-submit { background: #009b69; border: 0; border-radius: 9px; color: #fff; font-weight: 650; min-height: 48px; min-width: 180px; padding: 0 22px; white-space: nowrap; }
         .checkout-submit:hover { background: #00845a; color: #fff; }
+        .checkout-submit:focus-visible { box-shadow: 0 0 0 3px rgba(0, 155, 105, .25); outline: 0; }
+        body.has-checkout-action-bar { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
         .store-closed-warning { background: #fff7e8; border: 1px solid #f6d79c; border-radius: 10px; color: #7a4b00; font-size: 14px; line-height: 1.55; margin: 16px auto 0; max-width: 1080px; padding: 12px 16px; }
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
         @media (max-width: 767.98px) { .checkout-item { gap: 10px; } .checkout-item-main { gap: 10px; } .checkout-item-price { font-size: 14px; } }
         @media (min-width: 576px) and (max-width: 767.98px) { .checkout-layout { gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .checkout-section { padding: 16px; } }
         @media (max-width: 575.98px) {
-            .checkout-layout { gap: 12px; grid-template-columns: 1fr; margin: 12px auto 34px; }
+            .checkout-layout { gap: 12px; grid-template-columns: 1fr; margin: 12px auto 24px; }
             .checkout-review-section { grid-column: 1; grid-row: 2; }
             .checkout-contact-section { grid-column: 1; grid-row: 1; }
             .checkout-section { border-radius: 10px; padding: 14px; }
             .checkout-heading { margin-bottom: 14px; }
             .checkout-heading p { font-size: 13px; }
             .checkout-contact-note { font-size: 12px; line-height: 1.45; margin: 2px 0 12px; }
-            .checkout-contact-fields { gap: 10px; margin-bottom: 16px; }
-            .checkout-contact-fields .form-control { min-height: 40px; }
+            .checkout-contact-fields { gap: 9px; margin-bottom: 14px; }
             .checkout-item { gap: 8px; padding: 11px 0; }
             .checkout-item-main { gap: 9px; }
             .checkout-product-image, .checkout-product-placeholder { flex-basis: 54px; height: 54px; width: 54px; }
@@ -74,12 +82,17 @@
             .checkout-total strong { font-size: 17px; }
             .payment-method { min-height: 54px; padding: 8px 10px; }
             .payment-method-choice { gap: 10px; }
-            .checkout-submit { min-height: 44px; margin-top: 14px !important; }
+            .checkout-action-bar { padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
+            .checkout-action-inner { gap: 10px; padding: 0 12px; }
+            .checkout-action-total-label { font-size: 11px; }
+            .checkout-action-total strong { font-size: 18px; }
+            .checkout-submit { min-height: 44px; min-width: 132px; padding: 0 14px; }
+            body.has-checkout-action-bar { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
         }
         @media (max-width: 575.98px) { .page-heading.header-text { padding: 120px 0 18px; } .page-heading.header-text h3 { font-size: 22px; } }
     </style>
 </head>
-<body class="storefront-page">
+<body class="storefront-page {{ $hasCheckoutForm ? 'has-checkout-action-bar' : '' }}">
     <x-storefront-header />
     <div class="page-heading header-text">
         <div class="container"><div class="row"><div class="col-lg-12">
@@ -103,7 +116,7 @@
                     <h2 class="h5 mb-3">{{ __('store.choose_payment_method') }}</h2>
                     <div class="alert alert-warning mb-0">{{ __('store.payment_methods_unavailable') }}</div>
                 @else
-                    <form method="POST" action="{{ route('checkout.store') }}" data-checkout-form>
+                    <form id="checkout-form" method="POST" action="{{ route('checkout.store') }}" data-checkout-form>
                         @csrf
                         <input type="hidden" name="buyer_timezone" value="" data-buyer-timezone>
                         <div class="checkout-heading">
@@ -147,7 +160,6 @@
                         @else
                             <div class="alert alert-success" role="status">{{ __('store.no_payment_required') }}</div>
                         @endif
-                        <button class="btn checkout-submit w-100 mt-4" type="submit">{{ __('store.place_order') }} · <span data-checkout-submit-amount>{{ $totalCurrencySymbol }} {{ number_format((float) $total, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}</span></button>
                     </form>
                 @endif
             </section>
@@ -224,6 +236,17 @@
             </section>
         </div>
     </main>
+    @if ($hasCheckoutForm)
+        <div class="checkout-action-bar" data-viewport-action-bar role="region" aria-label="{{ __('store.total') }}">
+            <div class="checkout-action-inner">
+                <div class="checkout-action-total">
+                    <span class="checkout-action-total-label">{{ __('store.total') }}</span>
+                    <strong data-checkout-amount data-default-display="{{ $totalCurrencySymbol }} {{ number_format((float) $total, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}" data-tng-display="RM {{ number_format((float) $tngPaymentAmount, 2, ',', '.') }}">{{ $totalCurrencySymbol }} {{ number_format((float) $total, $totalCurrency === 'idr' ? 0 : 2, ',', '.') }}</strong>
+                </div>
+                <button class="btn checkout-submit" type="submit" form="checkout-form">{{ __('store.place_order') }}</button>
+            </div>
+        </div>
+    @endif
     <x-storefront-footer />
     <script>
         (() => {
