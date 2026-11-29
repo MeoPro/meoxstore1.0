@@ -1,3 +1,5 @@
+import { createPurchaseSheetScrollLock } from './purchase-sheet-scroll';
+
 const hidePreloader = function() {
     const preloader = document.querySelector('#js-preloader');
     if (preloader) {
@@ -514,31 +516,15 @@ const purchaseSheetStock = document.querySelector('[data-purchase-sheet-stock]')
 const purchaseSheetSubtotal = document.querySelector('[data-purchase-sheet-subtotal]');
 const purchaseSheetHandle = purchaseSheet?.querySelector('[data-purchase-sheet-handle]');
 const purchaseSheetDesktop = window.matchMedia('(min-width: 768px)');
+const purchaseSheetScrollLock = createPurchaseSheetScrollLock({
+	body: document.body,
+	getScrollY: () => window.scrollY,
+	requestAnimationFrame: (callback) => window.requestAnimationFrame(callback),
+	scrollTo: (scrollPosition) => window.scrollTo(0, scrollPosition),
+});
 let purchaseSheetIsModal = false;
 let purchaseSheetDragStartY = null;
-let purchaseSheetScrollPosition = null;
-
-const lockPageScroll = function() {
-	if (purchaseSheetScrollPosition !== null) {
-		return;
-	}
-
-	purchaseSheetScrollPosition = window.scrollY;
-	document.body.style.top = `-${purchaseSheetScrollPosition}px`;
-	document.body.classList.add('purchase-sheet-scroll-locked');
-};
-
-const unlockPageScroll = function() {
-	if (purchaseSheetScrollPosition === null) {
-		return;
-	}
-
-	const scrollPosition = purchaseSheetScrollPosition;
-	purchaseSheetScrollPosition = null;
-	document.body.classList.remove('purchase-sheet-scroll-locked');
-	document.body.style.removeProperty('top');
-	window.scrollTo(0, scrollPosition);
-};
+let purchaseSheetTrigger = null;
 
 const updatePurchaseSheetPresentation = function() {
 	if (!purchaseSheet) {
@@ -577,9 +563,10 @@ document.querySelectorAll('[data-open-purchase-sheet]').forEach(function(button)
 			actionButton.hidden = actionButton.dataset.purchaseSheetAction !== button.dataset.purchaseAction;
 		});
 		if (!purchaseSheet.open) {
+			purchaseSheetTrigger = button;
+			purchaseSheetScrollLock.lock();
 			purchaseSheet.showModal();
 			purchaseSheetIsModal = true;
-			lockPageScroll();
 		}
 	});
 });
@@ -643,7 +630,9 @@ purchaseSheetHandle?.addEventListener('pointerup', function(event) {
 purchaseSheetHandle?.addEventListener('pointercancel', resetPurchaseSheetDrag);
 purchaseSheet?.addEventListener('close', function() {
 	purchaseSheetIsModal = false;
-	unlockPageScroll();
+	const focusTarget = purchaseSheetTrigger;
+	purchaseSheetTrigger = null;
+	purchaseSheetScrollLock.unlock(focusTarget);
 	resetPurchaseSheetDrag();
 });
 
