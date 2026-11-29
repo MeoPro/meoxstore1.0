@@ -34,7 +34,6 @@
     .product-detail-image { aspect-ratio: 1 / 1; align-items: center; background: #f7f8fb; border-radius: 20px; display: flex; justify-content: center; overflow: hidden; width: 100%; }
     .product-detail-image img { height: 100%; object-fit: contain; width: 100%; }
     .product-detail-gallery { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); margin-top: 12px; }
-    .product-detail-gallery-heading { color: #303b4a; font-size: 14px; font-weight: 600; margin: 14px 0 0; }
     .product-detail-gallery button { background: #fff; border: 2px solid transparent; border-radius: 10px; cursor: pointer; overflow: hidden; padding: 0; }
     .product-detail-gallery button[aria-pressed="true"] { border-color: #0071f8; }
     .product-detail-gallery img { aspect-ratio: 1; display: block; object-fit: cover; width: 100%; }
@@ -305,11 +304,6 @@
         height: min(68vw, 280px);
         order: 1;
       }
-      .product-detail-page .product-detail-gallery-heading {
-        font-size: 11px;
-        margin: 0 0 4px;
-        order: 2;
-      }
       .product-detail-page .product-detail-gallery {
         display: flex;
         gap: 6px;
@@ -472,6 +466,7 @@
         $product->galleryImages(),
     );
     $productImage = $productImages[0] ?? asset('images/trending-01.jpg');
+    $productGalleryImages = array_values(array_filter($productImages, fn ($image) => $image !== $productImage));
     $variantCount = $product->variants->count();
     $showVariantSelector = $variantCount > 1;
     $hasAvailableVariant = $product->variants->where('stock', '>', 0)->isNotEmpty();
@@ -516,18 +511,15 @@
       <div class="row align-items-start g-4">
         <div class="col-12 col-md-7">
           <div class="product-detail-panel">
-            <div class="row align-items-center g-4">
+            <div class="row g-4 {{ $isAccountProduct ? 'align-items-start' : 'align-items-center' }}">
                 <div class="col-md-5">
                   <div class="product-detail-image">
                     <img src="{{ $productImage }}" alt="{{ $product->localizedName() }}" data-product-gallery-main>
                   </div>
-                  @if ($isAccountProduct && count($productImages) > 1)
-                    <h2 class="product-detail-gallery-heading">{{ __('store.account_image_examples') }}</h2>
-                  @endif
-                  @if (count($productImages) > 1)
+                  @if (count($productGalleryImages) > 0)
                     <div class="product-detail-gallery" aria-label="Product images">
-                      @foreach ($productImages as $image)
-                        <button type="button" aria-label="Show product image {{ $loop->iteration }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}" data-product-gallery-thumbnail data-image-url="{{ $image }}">
+                      @foreach ($productGalleryImages as $image)
+                        <button type="button" aria-label="Show product image {{ $loop->iteration + 1 }}" aria-pressed="false" data-product-gallery-thumbnail data-image-url="{{ $image }}">
                           <img src="{{ $image }}" alt="">
                         </button>
                       @endforeach
@@ -535,7 +527,7 @@
                   @endif
                 </div>
                 <div class="col-md-7">
-                  <h1 class="product-detail-title">{{ $product->localizedName() }}</h1>
+                  <h1 @class(['product-detail-title', 'mt-0' => $isAccountProduct])>{{ $product->localizedName() }}</h1>
                   <div
                     class="product-detail-stock {{ $selectedVariant->stock < 1 ? 'is-unavailable' : '' }}"
                     data-product-stock

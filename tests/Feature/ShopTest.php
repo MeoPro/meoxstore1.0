@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -1815,6 +1816,7 @@ it('shows product details with active variants and safely rendered description',
             '<div class="product-detail-summary">',
             '<div class="product-detail-rating"',
         ], false)
+        ->assertSee('class="row g-4 align-items-center"', false)
         ->assertSee('class="product-detail-rating-star"', false)
         ->assertSee('aria-current="page">Kitsune Fruit</li>', false)
         ->assertSee('href="'.route('shop.category', ['game' => $gameCategory->slug]).'">Blox Fruit</a>', false)
@@ -1905,7 +1907,7 @@ it('formats existing account listing category labels on the product page', funct
         ->assertDontSee('➡️MELEE : Combat');
 });
 
-it('shows example images for account listings on the product detail page', function () {
+it('shows secondary account images without repeating the main photo', function () {
     $product = Product::factory()->create([
         'is_account_listing' => true,
         'images' => ['products/account-main.jpg', 'products/account-example.jpg'],
@@ -1921,7 +1923,9 @@ it('shows example images for account listings on the product detail page', funct
             '<div class="product-detail-summary">',
             '<div class="product-detail-rating"',
         ], false)
-        ->assertSee(__('store.account_image_examples'))
+        ->assertSee('class="row g-4 align-items-start"', false)
+        ->assertSee('class="product-detail-title mt-0"', false)
+        ->assertDontSee(__('store.account_image_examples'))
         ->assertSee(__('store.account_security'))
         ->assertSee(__('store.account_anti_hackback'))
         ->assertSee(__('store.account_full_selection'))
@@ -1929,7 +1933,8 @@ it('shows example images for account listings on the product detail page', funct
         ->assertSee('fa-user-secret', false)
         ->assertSee('fa-check-circle', false)
         ->assertSee('data-product-gallery-thumbnail', false)
-        ->assertSee('products/account-example.jpg');
+        ->assertSee('products/account-example.jpg')
+        ->assertDontSee('data-image-url="'.Storage::disk('public')->url('products/account-main.jpg').'"', false);
 });
 
 it('shows account features for products in an account category', function () {
