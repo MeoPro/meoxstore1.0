@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class TelegramAccountDraft extends Model
 {
     protected $fillable = [
+        'external_id',
         'telegram_user_id',
         'chat_id',
         'status',
