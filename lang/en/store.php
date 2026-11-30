@@ -276,6 +276,7 @@ return [
     'contact_choice_help' => 'Email is required. A phone number is optional and can be added as an additional contact.',
     'cancel' => 'Cancel',
     'purchase_details' => 'Account and contact details',
+    'order_information' => 'Order information',
     'seller_note' => 'Note to seller',
     'seller_note_placeholder' => 'Add a note for the seller (optional)',
     'cart_empty' => 'Your cart is empty.',

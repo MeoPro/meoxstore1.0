@@ -146,6 +146,60 @@ it('uses the product description or a product-specific fallback in search metada
         ])).'"', false);
 });
 
+it('uses manual product SEO metadata and escapes it in the page head', function () {
+    $manualDescription = "<script>alert('x')</script> Manual SEO description for the product.";
+    $product = Product::factory()->create([
+        'name' => 'Manual SEO Product',
+        'meta_description' => $manualDescription,
+    ]);
+    $product->variants()->update(['stock' => 3]);
+
+    $this->get(route('product-details.show', $product))
+        ->assertOk()
+        ->assertSee('&lt;script&gt;', false)
+        ->assertSee('Manual SEO description for the product.', false)
+        ->assertDontSee('<script>alert(', false);
+});
+
+it('uses the most specific manual category description and falls back up the hierarchy', function () {
+    $gameCategory = GameCategory::factory()->create([
+        'name' => 'Arcade Quest',
+        'meta_description' => 'Manual game page description.',
+    ]);
+    $itemCategory = ItemCategory::factory()->create([
+        'name' => 'Gear Packs',
+        'meta_description' => 'Manual item category description.',
+    ]);
+    $subcategory = ItemCategory::factory()->create([
+        'name' => 'Seasonal Packs',
+        'parent_id' => $itemCategory->id,
+        'meta_description' => "<script>alert('x')</script> Manual subcategory description.",
+    ]);
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+    ]);
+    $product->itemSubcategories()->attach($subcategory);
+    $route = route('shop.category', [
+        'game' => $gameCategory->slug,
+        'item_category' => $itemCategory->slug,
+        'item_subcategory' => $subcategory->slug,
+    ]);
+
+    $this->get($route)
+        ->assertSee('&lt;script&gt;', false)
+        ->assertSee('Manual subcategory description.', false)
+        ->assertDontSee('<script>alert(', false);
+
+    $subcategory->update(['meta_description' => null]);
+    $this->get($route)
+        ->assertSee('name="description" content="Manual item category description."', false);
+
+    $itemCategory->update(['meta_description' => null]);
+    $this->get($route)
+        ->assertSee('name="description" content="Manual game page description."', false);
+});
+
 it('shows a stable daily selection of five to ten available products', function () {
     $this->travelTo(Carbon::parse('2026-01-15 10:00:00'));
     Cache::forget('homepage.daily-picks.2026-01-15');

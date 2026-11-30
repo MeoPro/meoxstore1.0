@@ -130,6 +130,7 @@ class ProductController extends Controller
                     'item_category_id',
                     'name',
                     'description',
+                    'meta_description',
                     'badges',
                     'discount_percent',
                     'purchase_fields',
@@ -299,6 +300,7 @@ class ProductController extends Controller
                     'item_category_id',
                     'name',
                     'description',
+                    'meta_description',
                     'badges',
                     'discount_percent',
                     'purchase_fields',
@@ -475,6 +477,7 @@ class ProductController extends Controller
             ],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
+            'meta_description' => ['nullable', 'string', 'max:320'],
             'badges' => ['nullable', 'array', 'max:'.count(Product::BADGE_OPTIONS)],
             'badges.*' => ['required', 'string', 'distinct', Rule::in(Product::BADGE_OPTIONS)],
             'discount_percent' => [

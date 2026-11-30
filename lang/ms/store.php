@@ -276,6 +276,7 @@ return [
     'contact_choice_help' => 'E-mel wajib diisi. Nombor telefon adalah pilihan dan boleh ditambah sebagai maklumat hubungan tambahan.',
     'cancel' => 'Batal',
     'purchase_details' => 'Butiran akaun dan hubungan',
+    'order_information' => 'Maklumat pesanan',
     'seller_note' => 'Nota untuk penjual',
     'seller_note_placeholder' => 'Tambah nota untuk penjual (pilihan)',
     'cart_empty' => 'Troli anda masih kosong.',

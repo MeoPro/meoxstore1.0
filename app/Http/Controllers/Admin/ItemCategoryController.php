@@ -78,6 +78,7 @@ class ItemCategoryController extends Controller
         if ($request->expectsJson()) {
             $validated = $request->validate([
                 'name' => ['required', 'string', 'max:255'],
+                'meta_description' => ['nullable', 'string', 'max:320'],
                 'game_category_id' => [
                     'required',
                     'integer',
@@ -93,6 +94,7 @@ class ItemCategoryController extends Controller
             $category = ItemCategory::query()->firstOrCreate(
                 ['name' => $validated['name']],
                 [
+                    'meta_description' => $validated['meta_description'] ?? null,
                     'status' => 'active',
                     'bobux_type' => $bobuxType,
                     'uses_robux' => in_array($bobuxType, ['gift_ingame', 'gamepass_5_days'], true),
@@ -126,6 +128,7 @@ class ItemCategoryController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:320'],
             'game_category_id' => [
                 'required',
                 'integer',
@@ -150,6 +153,7 @@ class ItemCategoryController extends Controller
                     ['name' => $validated['name']],
                     [
                         'parent_id' => $parentCategory?->id,
+                        'meta_description' => $validated['meta_description'] ?? null,
                         'bobux_type' => $parentCategory === null ? $bobuxType : null,
                         'uses_robux' => $parentCategory === null
                             && in_array($bobuxType, ['gift_ingame', 'gamepass_5_days'], true),
@@ -236,6 +240,7 @@ class ItemCategoryController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('item_categories', 'name')->ignore($itemCategory)],
+            'meta_description' => ['nullable', 'string', 'max:320'],
             'game_category_id' => [
                 'required',
                 'integer',
@@ -262,6 +267,7 @@ class ItemCategoryController extends Controller
                 $status = $validated['status'] ?? $itemCategory->status;
                 $itemCategory->update([
                     'name' => $validated['name'],
+                    'meta_description' => $validated['meta_description'] ?? null,
                     'parent_id' => $parentCategory?->id,
                     'bobux_type' => $parentCategory === null ? $bobuxType : null,
                     'uses_robux' => $parentCategory === null

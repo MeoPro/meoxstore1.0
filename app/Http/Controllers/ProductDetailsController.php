@@ -78,9 +78,11 @@ class ProductDetailsController extends Controller
         if ($product->is_account_listing) {
             $productDescription = $this->accountListingFormatter->stylizeAccountCategoryLabels($productDescription);
         }
-        $metaDescription = filled($product->description)
-            ? Str::limit(Str::squish($product->localizedName().'. '.strip_tags($productDescription)), 160)
-            : __('store.product_meta_description', ['product' => $product->localizedName()]);
+        $metaDescription = filled($product->meta_description)
+            ? $product->meta_description
+            : (filled($product->description)
+                ? Str::limit(Str::squish($product->localizedName().'. '.strip_tags($productDescription)), 160)
+                : __('store.product_meta_description', ['product' => $product->localizedName()]));
 
         $currencyRates = ProductCurrencyRate::current();
         $availableVariants = $product->variants->where('stock', '>', 0);

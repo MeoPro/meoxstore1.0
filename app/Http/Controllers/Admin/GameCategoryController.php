@@ -59,6 +59,7 @@ class GameCategoryController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('game_categories', 'name')],
+            'meta_description' => ['nullable', 'string', 'max:320'],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
@@ -67,6 +68,7 @@ class GameCategoryController extends Controller
         try {
             $category = GameCategory::create([
                 'name' => $validated['name'],
+                'meta_description' => $validated['meta_description'] ?? null,
                 'status' => $validated['status'] ?? 'active',
                 'image' => $imagePath,
             ]);
@@ -113,6 +115,7 @@ class GameCategoryController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('game_categories', 'name')->ignore($gameCategory)],
+            'meta_description' => ['nullable', 'string', 'max:320'],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
@@ -122,6 +125,7 @@ class GameCategoryController extends Controller
         try {
             $gameCategory->update([
                 'name' => $validated['name'],
+                'meta_description' => $validated['meta_description'] ?? null,
                 'status' => $validated['status'] ?? $gameCategory->status,
                 'image' => $imagePath ?? $previousImage,
             ]);

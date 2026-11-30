@@ -16,6 +16,7 @@ class GameCategory extends Model
 
     protected $fillable = [
         'name',
+        'meta_description',
         'image',
         'status',
     ];

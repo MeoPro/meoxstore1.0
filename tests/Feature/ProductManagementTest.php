@@ -92,16 +92,26 @@ it('keeps checkout available while the store is closed', function () {
 it('creates categories with active status and rejects duplicate names', function () {
     $this->actingAs(User::factory()->create());
 
-    $this->post(route('admin.game-categories.store'), ['name' => 'Blox Fruit'])
+    $this->get(route('admin.game-categories.create'))
+        ->assertOk()
+        ->assertSee('name="meta_description"', false);
+
+    $this->post(route('admin.game-categories.store'), [
+        'name' => 'Blox Fruit',
+        'meta_description' => 'Manual description for the Blox Fruit game page.',
+    ])
         ->assertRedirectToRoute('admin.game-categories.index');
 
     $category = GameCategory::query()->where('name', 'Blox Fruit')->firstOrFail();
     expect($category->status)->toBe('active');
+    expect($category->meta_description)->toBe('Manual description for the Blox Fruit game page.');
 
     $this->put(route('admin.game-categories.update', $category), [
         'name' => 'Blox Fruit',
+        'meta_description' => 'Updated manual description for the Blox Fruit game page.',
         'status' => 'active',
     ])->assertRedirectToRoute('admin.game-categories.index');
+    expect($category->fresh()->meta_description)->toBe('Updated manual description for the Blox Fruit game page.');
 
     $this->post(route('admin.game-categories.store'), ['name' => 'Blox Fruit'])
         ->assertInvalid(['name']);
@@ -168,16 +178,19 @@ it('renders item category management and creates an active item category', funct
         ->assertOk()
         ->assertSee('Add Item Category')
         ->assertSee('name="game_category_id"', false)
+        ->assertSee('name="meta_description"', false)
         ->assertSee('Blox Fruit');
 
     $this->post(route('admin.item-categories.store'), [
         'name' => 'Account',
         'game_category_id' => $gameCategory->id,
+        'meta_description' => 'Manual description for the account category.',
     ])
         ->assertRedirectToRoute('admin.item-categories.index');
 
     $itemCategory = ItemCategory::query()->where('name', 'Account')->firstOrFail();
     expect($itemCategory->status)->toBe('active');
+    expect($itemCategory->meta_description)->toBe('Manual description for the account category.');
     $this->assertDatabaseHas('game_category_item_category', [
         'game_category_id' => $gameCategory->id,
         'item_category_id' => $itemCategory->id,
@@ -198,10 +211,12 @@ it('creates a subcategory beneath a main item category and returns it in the pro
         'name' => 'Material',
         'game_category_id' => $gameCategory->id,
         'parent_id' => $mainCategory->id,
+        'meta_description' => 'Manual description for the Material subcategory.',
     ])->assertRedirectToRoute('admin.item-categories.index');
 
     $subcategory = ItemCategory::query()->where('name', 'Material')->firstOrFail();
-    expect($subcategory->parent_id)->toBe($mainCategory->id);
+    expect($subcategory->parent_id)->toBe($mainCategory->id)
+        ->and($subcategory->meta_description)->toBe('Manual description for the Material subcategory.');
     $this->assertDatabaseMissing('game_category_item_category', [
         'game_category_id' => $gameCategory->id,
         'item_category_id' => $subcategory->id,
@@ -245,12 +260,14 @@ it('allows renaming an item subcategory from its edit form', function () {
 
     $this->get(route('admin.item-categories.edit', $subcategory))
         ->assertOk()
-        ->assertSee('value="Material"', false);
+        ->assertSee('value="Material"', false)
+        ->assertSee('name="meta_description"', false);
 
     $this->put(route('admin.item-categories.update', $subcategory), [
         'name' => 'Material Baru',
         'game_category_id' => $gameCategory->id,
         'parent_id' => $mainCategory->id,
+        'meta_description' => 'Updated manual description for the subcategory.',
         'status' => 'active',
     ])->assertRedirectToRoute('admin.item-categories.index');
 
@@ -258,6 +275,7 @@ it('allows renaming an item subcategory from its edit form', function () {
         'id' => $subcategory->id,
         'name' => 'Material Baru',
         'parent_id' => $mainCategory->id,
+        'meta_description' => 'Updated manual description for the subcategory.',
     ]);
 });
 
@@ -686,6 +704,7 @@ it('renders the add product form with a default variant row', function () {
     $this->get(route('admin.products.create'))
         ->assertOk()
         ->assertSee('Add Product')
+        ->assertSee('name="meta_description"', false)
         ->assertSeeText('Variant 1')
         ->assertSeeText('Active automatically')
         ->assertDontSee('name="status"', false)
@@ -700,12 +719,38 @@ it('creates a product as active and redirects to the product list', function () 
     $gameCategory = GameCategory::factory()->create();
     $itemCategory = ItemCategory::factory()->create();
     $input = productInput($gameCategory, $itemCategory, [variantInput()]);
+    $input['meta_description'] = 'Manual SEO description for the product.';
     unset($input['status']);
 
     $this->post(route('admin.products.store'), $input)
         ->assertRedirect(route('admin.products.index'));
 
-    expect(Product::query()->where('name', 'Blox Fruit Account')->value('status'))->toBe('active');
+    $product = Product::query()->where('name', 'Blox Fruit Account')->firstOrFail();
+    expect($product->status)->toBe('active')
+        ->and($product->meta_description)->toBe('Manual SEO description for the product.');
+});
+
+it('rejects SEO meta descriptions longer than 320 characters', function () {
+    $this->actingAs(User::factory()->create());
+    $longDescription = str_repeat('a', 321);
+
+    $this->post(route('admin.game-categories.store'), [
+        'name' => 'Long Description Game',
+        'meta_description' => $longDescription,
+    ])->assertInvalid(['meta_description']);
+
+    $gameCategory = GameCategory::factory()->create();
+    $itemCategory = ItemCategory::factory()->create();
+    $this->post(route('admin.item-categories.store'), [
+        'name' => 'Long Description Category',
+        'game_category_id' => $gameCategory->id,
+        'meta_description' => $longDescription,
+    ])->assertInvalid(['meta_description']);
+
+    $input = productInput($gameCategory, $itemCategory, [variantInput()]);
+    $input['meta_description'] = $longDescription;
+    $this->post(route('admin.products.store'), $input)
+        ->assertInvalid(['meta_description']);
 });
 
 it('translates the joki item category for Malay and English', function () {
@@ -1339,12 +1384,17 @@ it('updates variants and removes omitted variants', function () {
     $variant = $product->variants()->firstOrFail();
     ProductVariant::factory()->for($product)->create(['name' => 'Remove me']);
 
-    $this->put(route('admin.products.update', $product), productInput($gameCategory, $itemCategory, [
+    $input = productInput($gameCategory, $itemCategory, [
         variantInput(['id' => (string) $variant->id, 'name' => 'Updated Default']),
-    ]))->assertRedirect(route('admin.products.edit', $product));
+    ]);
+    $input['meta_description'] = 'Updated SEO description for the product.';
+
+    $this->put(route('admin.products.update', $product), $input)
+        ->assertRedirect(route('admin.products.edit', $product));
 
     expect($product->variants()->count())->toBe(1);
     expect($variant->fresh()->name)->toBe('Updated Default');
+    expect($product->fresh()->meta_description)->toBe('Updated SEO description for the product.');
     $this->assertDatabaseMissing('product_variants', [
         'product_id' => $product->id,
         'name' => 'Remove me',

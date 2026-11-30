@@ -22,6 +22,7 @@ class Product extends Model
         'item_category_id',
         'name',
         'description',
+        'meta_description',
         'badges',
         'discount_percent',
         'image',

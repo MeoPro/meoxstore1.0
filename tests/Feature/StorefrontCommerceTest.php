@@ -333,6 +333,9 @@ it('keeps guest cart items and checks out them together after sign in', function
         ->assertSee('data-cart-select-all', false)
         ->assertSee('class="cart-item-details"', false)
         ->assertSee('<summary>'.__('store.purchase_details').'</summary>', false)
+        ->assertSee('data-cart-desktop-purchase-toggle', false)
+        ->assertSee('cart-desktop-purchase-row', false)
+        ->assertSee('@media (min-width: 992px)', false)
         ->assertSee('data-mobile-checkout', false)
         ->assertSee('data-selected-total', false)
         ->assertSee('data-selected-total-copy', false);
@@ -388,6 +391,28 @@ it('disables mobile cart checkout when selected order details are incomplete', f
         ->assertSee('Wajib');
 
     expect(preg_match_all('/<button\b[^>]*data-checkout-button\b[^>]*disabled[^>]*>/', $response->getContent()))->toBe(1);
+});
+
+it('renders expandable desktop order details for products with more than two fields', function () {
+    $product = Product::factory()->create([
+        'status' => 'active',
+        'purchase_fields' => [
+            ['key' => 'username', 'label' => 'Roblox Nickname', 'type' => 'text'],
+            ['key' => 'server', 'label' => 'Server', 'type' => 'text'],
+            ['key' => 'region', 'label' => 'Region', 'type' => 'text'],
+        ],
+    ]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 5, 'maximum_quantity' => 5]);
+
+    $this->withSession(['cart' => [$variant->id => 1]])
+        ->get(route('cart.index'))
+        ->assertOk()
+        ->assertSee('data-cart-desktop-purchase-toggle', false)
+        ->assertSee('data-cart-purchase-details', false)
+        ->assertSee('name="purchase_details[region]"', false)
+        ->assertSee('grid-template-columns: minmax(0, 1fr) auto auto', false)
+        ->assertSee('position: static;', false);
 });
 
 it('removes only selected cart items and their saved details', function () {

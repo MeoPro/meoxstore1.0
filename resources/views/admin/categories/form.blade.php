@@ -20,6 +20,12 @@
                 <input class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name', $category->name) }}" required maxlength="255" autofocus>
                 @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
+            <div class="col-12">
+                <label class="form-label" for="meta_description">SEO meta description <span class="text-muted">(optional)</span></label>
+                <textarea class="form-control @error('meta_description') is-invalid @enderror" id="meta_description" name="meta_description" rows="3" maxlength="320">{{ old('meta_description', $category->meta_description) }}</textarea>
+                <div class="form-text">Used for search results when this game, category, or subcategory is selected. Leave blank for an automatic description.</div>
+                @error('meta_description')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
             @if ($categoryType === 'item')
                 <div class="col-12 col-md-6">
                     <label class="form-label" for="game_category_id">Game</label>

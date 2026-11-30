@@ -96,7 +96,7 @@ class ShopController extends Controller
                     ->when($hasGameFilter, fn (Builder $productQuery) => $productQuery->where('game_category_id', $selectedGameCategoryId));
             })
             ->orderBy('name')
-            ->get(['id', 'name', 'slug']);
+            ->get(['id', 'name', 'slug', 'meta_description']);
         $itemCategorySlug = $request->route('item_category') ?? $request->query('item_category');
         abort_unless($itemCategorySlug === null || is_string($itemCategorySlug), 400);
         $selectedItemCategory = $itemCategorySlug === null || $itemCategorySlug === ''
@@ -124,7 +124,7 @@ class ShopController extends Controller
                         ->when($hasGameFilter, fn (Builder $productQuery) => $productQuery->where('game_category_id', $selectedGameCategoryId));
                 })
                 ->orderBy('name')
-                ->get(['id', 'parent_id', 'name', 'slug']);
+                ->get(['id', 'parent_id', 'name', 'slug', 'meta_description']);
         $itemSubcategorySlug = $request->route('item_subcategory') ?? $request->query('item_subcategory');
         abort_unless($itemSubcategorySlug === null || is_string($itemSubcategorySlug), 400);
         $selectedItemSubcategory = $itemSubcategorySlug === null || $itemSubcategorySlug === ''
@@ -228,13 +228,21 @@ class ShopController extends Controller
             $selectedItemCategory?->localizedName(),
             $selectedItemSubcategory?->localizedName(),
         ]);
-        $shopMetaDescription = Str::limit(Str::squish(
-            $shopMetaCategories === []
-                ? __('store.shop_meta_description')
-                : __('store.shop_category_meta_description', [
-                    'categories' => implode(' / ', $shopMetaCategories),
-                ]),
-        ), 160);
+        $shopMetaDescription = collect([
+            $selectedItemSubcategory?->meta_description,
+            $selectedItemCategory?->meta_description,
+            $selectedGameCategory?->meta_description,
+        ])->first(fn ($description): bool => filled($description));
+
+        if ($shopMetaDescription === null) {
+            $shopMetaDescription = Str::limit(Str::squish(
+                $shopMetaCategories === []
+                    ? __('store.shop_meta_description')
+                    : __('store.shop_category_meta_description', [
+                        'categories' => implode(' / ', $shopMetaCategories),
+                    ]),
+            ), 160);
+        }
 
         return view('shop', [
             'products' => $products,

@@ -64,6 +64,86 @@
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
         @media (max-width: 900px) { .cart-layout { grid-template-columns: 1fr; } .cart-summary { position: static; } }
+        .cart-desktop-purchase-summary { display: none; }
+        @media (min-width: 992px) {
+            .cart-page .page-heading.header-text {
+                background: #fff;
+                border-radius: 0;
+                color: #182230;
+                padding: 128px 0 12px;
+            }
+            .cart-page .page-heading.header-text h3 { color: #182230; font-size: 26px; margin: 0; text-transform: none; }
+            .cart-page .page-heading.header-text .breadcrumb,
+            .cart-items > h1 { display: none; }
+            .cart-page main.section { margin-top: 0; }
+            .cart-toolbar .form-check-input { accent-color: #2877c9; }
+            .cart-toolbar-actions [data-delete-selected] { color: #2877c9 !important; font-size: 15px; font-weight: 600; }
+            .cart-actions {
+                align-items: start;
+                display: grid;
+                gap: 0 16px;
+                grid-column: 1 / -1;
+                grid-template-columns: minmax(0, 1fr) auto auto;
+            }
+            .cart-actions .cart-quantity-form { grid-column: 3; grid-row: 1; justify-self: end; }
+            .cart-item-details { grid-column: 1; grid-row: 1; min-width: 0; position: static; width: 100%; }
+            .cart-item-details > details > summary { display: none; }
+            .cart-item-details form {
+                margin-top: 12px;
+                position: static;
+                width: 100%;
+                z-index: auto;
+            }
+            .cart-item-remove-form { grid-column: 2; grid-row: 1; justify-self: end; position: static; }
+            .cart-item-remove-button {
+                align-items: center;
+                background: transparent;
+                border: 0;
+                color: #536174 !important;
+                display: inline-flex;
+                height: 38px;
+                justify-content: center;
+                padding: 0;
+                width: 38px;
+            }
+            .cart-item-remove-button .fa-trash { font-size: 18px; }
+            .cart-stock-badge {
+                border: 1px solid #e87524;
+                border-radius: 6px;
+                color: #c04a12;
+                display: inline-flex;
+                font-size: 12px;
+                font-weight: 500;
+                margin-bottom: 8px;
+                padding: 3px 8px;
+            }
+            .cart-desktop-purchase-summary { display: block; }
+            .cart-desktop-purchase-heading {
+                align-items: center;
+                display: flex;
+                justify-content: space-between;
+            }
+            .cart-desktop-purchase-heading strong { color: #344054; font-size: 15px; font-weight: 650; }
+            .cart-desktop-details-toggle {
+                background: transparent;
+                border: 0;
+                color: #2877c9;
+                font-size: 14px;
+                font-weight: 600;
+                min-height: 36px;
+                padding: 0 8px;
+            }
+            .cart-desktop-details-toggle:focus-visible { outline: 2px solid #2877c9; outline-offset: 2px; }
+            .cart-desktop-purchase-rows { display: grid; gap: 8px; margin-top: 4px; }
+            .cart-desktop-purchase-row {
+                color: #697586;
+                display: grid;
+                font-size: 13px;
+                gap: 16px;
+                grid-template-columns: minmax(160px, 40%) minmax(0, 1fr);
+            }
+            .cart-desktop-purchase-row span:last-child { color: #344054; overflow-wrap: anywhere; }
+        }
         @media (max-width: 767.98px) {
             body.cart-page {
                 --accent: #1d5fe0;
@@ -552,6 +632,7 @@
                                 @php($purchaseSummaryField = collect($purchaseFields)->first(fn (array $field): bool => $field['type'] !== 'password'))
                                 @php($purchaseSummaryValue = $purchaseSummaryField ? ($item['details']['purchase_details'][$purchaseSummaryField['key']] ?? $item['details'][$purchaseSummaryField['key']] ?? '') : '')
                                 @php($purchaseDetailsComplete = collect($purchaseFields)->every(fn (array $field): bool => filled($item['details']['purchase_details'][$field['key']] ?? $item['details'][$field['key']] ?? null)))
+                                @php($sellerNote = $item['details']['seller_note'] ?? '')
                                 <article class="cart-item">
                                     <div class="cart-item-main">
                                         <input
@@ -591,6 +672,9 @@
                                         </div>
                                     </div>
                                     <div class="cart-item-price">
+                                        @if ($variant && $item['available'])
+                                            <span class="cart-stock-badge d-none d-lg-inline-flex">Stok {{ $variant->stock }}</span>
+                                        @endif
                                         <span class="cart-unit-price">{{ __('store.unit_price') }}:</span>
                                         {{ $item['currencySymbol'] }} {{ number_format($item['displayUnitPrice'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}
                                         <span class="cart-item-subtotal">{{ __('store.subtotal') }}: {{ $item['currencySymbol'] }} {{ number_format($item['displaySubtotal'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
@@ -608,7 +692,6 @@
                                         @endif
                                         <strong class="cart-item-subtotal-mobile d-md-none">{{ $item['currencySymbol'] }} {{ number_format($item['displaySubtotal'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</strong>
                                         @if ($variant)
-                                            @php($sellerNote = $item['details']['seller_note'] ?? '')
                                             <div class="cart-item-details">
                                                 <button class="cart-item-details-toggle d-md-none" type="button" aria-expanded="false" aria-controls="cart-purchase-details-{{ $variant->id }}" data-cart-purchase-toggle>
                                                     <i class="fa-regular fa-user" aria-hidden="true"></i>
@@ -622,6 +705,25 @@
                                                     @endif
                                                     <i class="fa-solid fa-chevron-down cart-details-chevron" aria-hidden="true"></i>
                                                 </button>
+                                                <div class="cart-desktop-purchase-summary">
+                                                    <div class="cart-desktop-purchase-heading">
+                                                        <strong>{{ __('store.order_information') }}</strong>
+                                                        <button class="cart-desktop-details-toggle" type="button" aria-expanded="false" aria-controls="cart-purchase-details-{{ $variant->id }}" data-cart-purchase-toggle data-cart-desktop-purchase-toggle>Atur</button>
+                                                    </div>
+                                                    <div class="cart-desktop-purchase-rows">
+                                                        @foreach (collect($purchaseFields)->filter(fn (array $field): bool => $field['type'] !== 'password')->take(2) as $field)
+                                                            @php($savedFieldValue = $item['details']['purchase_details'][$field['key']] ?? $item['details'][$field['key']] ?? '')
+                                                            <div class="cart-desktop-purchase-row">
+                                                                <span>{{ $field['label'] }}</span>
+                                                                <span>{{ filled($savedFieldValue) ? $savedFieldValue : '-' }}</span>
+                                                            </div>
+                                                        @endforeach
+                                                        <div class="cart-desktop-purchase-row">
+                                                            <span>{{ __('store.seller_note') }}</span>
+                                                            <span>{{ filled($sellerNote) ? $sellerNote : '-' }}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                                 <details id="cart-purchase-details-{{ $variant->id }}" data-cart-purchase-details>
                                                     <summary>{{ __('store.purchase_details') }}</summary>
                                                     <form method="POST" action="{{ route('cart.items.details.update', $variant) }}" data-cart-purchase-form>
@@ -647,7 +749,7 @@
                                                             <label class="form-label" for="seller-note-{{ $variant->id }}">{{ __('store.seller_note') }}</label>
                                                             <textarea class="form-control" id="seller-note-{{ $variant->id }}" name="seller_note" rows="2">{{ $sellerNote }}</textarea>
                                                         </div>
-                                                        <button class="btn btn-outline-primary btn-sm d-none d-md-inline-block" type="submit">{{ __('store.save_details') }}</button>
+                                                        <button class="btn btn-outline-primary btn-sm d-none d-md-inline-block" type="submit" data-cart-details-save>{{ __('store.save_details') }}</button>
                                                         <button class="btn btn-outline-primary btn-sm d-md-none" type="submit" data-cart-details-save @disabled(! $purchaseDetailsComplete)>Simpan</button>
                                                     </form>
                                                 </details>
@@ -657,8 +759,8 @@
                                             @csrf
                                             @method('DELETE')
                                             <button class="btn btn-link text-danger btn-sm cart-item-remove-button" type="submit" aria-label="{{ __('store.remove') }}">
-                                                <span class="d-none d-md-inline">{{ __('store.remove') }}</span>
-                                                <i class="fa-solid fa-trash d-md-none" aria-hidden="true"></i>
+                                                <span class="d-none d-md-inline d-lg-none">{{ __('store.remove') }}</span>
+                                                <i class="fa-solid fa-trash d-md-none d-lg-inline" aria-hidden="true"></i>
                                             </button>
                                         </form>
                                     </div>
@@ -772,13 +874,15 @@
             });
 
             document.querySelectorAll('[data-cart-purchase-form]').forEach((form) => {
-                const saveButton = form.querySelector('[data-cart-details-save]');
-                if (!saveButton) {
+                const saveButtons = [...form.querySelectorAll('[data-cart-details-save]')];
+                if (saveButtons.length === 0) {
                     throw new Error('Cart purchase-details save button was not found.');
                 }
 
                 const updateSaveButton = () => {
-                    saveButton.disabled = !form.checkValidity();
+                    saveButtons.forEach((saveButton) => {
+                        saveButton.disabled = !form.checkValidity();
+                    });
                 };
 
                 form.addEventListener('input', updateSaveButton);
