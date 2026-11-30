@@ -610,7 +610,7 @@
                     </form>
                     @php($availableItems = $items->filter(fn (array $item): bool => $item['available']))
                     @php($selectedTotal = $availableItems->sum('displaySubtotal'))
-                    @php($selectedProductCount = $availableItems->count())
+                    @php($selectedProductCount = $availableItems->sum('quantity'))
                     @php($selectedItemsHaveRequiredDetails = $availableItems->every(fn (array $item): bool => collect($item['purchaseFields'])->every(fn (array $field): bool => filled($item['details']['purchase_details'][$field['key']] ?? $item['details'][$field['key']] ?? null))))
                     <div class="cart-layout">
                         <div class="cart-items">
@@ -649,6 +649,7 @@
                                             aria-label="{{ __('store.select_for_checkout') }}"
                                             data-cart-select
                                             data-subtotal="{{ $item['displaySubtotal'] }}"
+                                            data-selected-quantity="{{ $item['quantity'] }}"
                                             data-purchase-details-complete="{{ $purchaseDetailsComplete ? 'true' : 'false' }}"
                                             @checked($variant && $item['available'])
                                             @disabled(! $variant || ! $item['available'])
@@ -689,7 +690,7 @@
                                                 <form method="POST" action="{{ route('cart.items.update', $variant) }}">
                                                     @csrf
                                                     @method('PATCH')
-                                                    <input type="hidden" name="quantity" value="{{ max(1, $item['groupQuantity'] - 1) }}">
+                                                    <input type="hidden" name="quantity" value="{{ max(0, $item['groupQuantity'] - 1) }}">
                                                     <input type="hidden" name="unit_index" value="{{ $item['unitIndex'] }}">
                                                     <button class="cart-quantity-step" type="submit" data-quantity-decrease aria-label="{{ __('store.quantity_decrease') }}" @disabled(! $item['canDecreaseQuantity'])>−</button>
                                                 </form>
@@ -912,7 +913,10 @@
 
             const updateSelection = () => {
                 const selected = checkboxes.filter((checkbox) => checkbox.checked);
-                const selectedCount = selected.length;
+                const selectedCount = selected.reduce(
+                    (count, checkbox) => count + Number(checkbox.dataset.selectedQuantity ?? 1),
+                    0,
+                );
                 const selectedTotal = selected.reduce((total, checkbox) => total + Number(checkbox.dataset.subtotal), 0);
                 const selectedDetailsComplete = selected.every((checkbox) => checkbox.dataset.purchaseDetailsComplete === 'true');
 

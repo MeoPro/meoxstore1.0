@@ -100,21 +100,28 @@ class CartController extends Controller
                 $cartDetails[$variantId] ?? null,
                 max(1, $quantity),
             );
+            $displayUnits = $variant === null
+                ? array_slice($unitDetails, 0, 1)
+                : ($quantity > 0 ? $unitDetails : array_slice($unitDetails, 0, 1));
             $unitPrice = $variant === null
                 ? 0
                 : $variant->product->priceInIdr((float) $variant->price, $currencyRates);
             [$displayUnitPrice, $currencySymbol] = $this->convertPrice($unitPrice, $currency, $currencyRates);
-            $unitCount = $variant === null ? 1 : max(1, $quantity);
             $items = [];
 
-            for ($unitIndex = 0; $unitIndex < $unitCount; $unitIndex++) {
-                $displaySubtotal = $quantity > 0 ? $displayUnitPrice : 0;
+            foreach ($this->cartUnits->groupedDetails($displayUnits) as $group) {
+                $unitIndexes = $quantity > 0 ? $group['indexes'] : [];
+                $groupQuantity = $variant === null
+                    ? $quantity
+                    : count($unitIndexes);
+                $unitIndex = $group['indexes'][0] ?? 0;
+                $displaySubtotal = $groupQuantity > 0 ? $displayUnitPrice * $groupQuantity : 0;
                 $items[] = [
                     'variant' => $variant,
                     'variantId' => (int) $variantId,
                     'unitIndex' => $unitIndex,
-                    'quantity' => $quantity > 0 ? 1 : 0,
-                    'groupQuantity' => $quantity,
+                    'quantity' => $variant === null ? 1 : $groupQuantity,
+                    'groupQuantity' => $groupQuantity,
                     'available' => $isAvailable,
                     'canChangeQuantity' => $canChangeQuantity,
                     'canDecreaseQuantity' => $canChangeQuantity && $quantity > $variant->minimum_quantity,
@@ -123,7 +130,7 @@ class CartController extends Controller
                     'robuxUnavailable' => $isRobuxUnavailable,
                     'displayUnitPrice' => $displayUnitPrice,
                     'displaySubtotal' => $displaySubtotal,
-                    'details' => $unitDetails[$unitIndex] ?? [],
+                    'details' => $group['details'],
                     'purchaseFields' => $purchaseFields,
                     'currency' => $currency,
                     'currencySymbol' => $currencySymbol,
@@ -192,8 +199,10 @@ class CartController extends Controller
             $cartDetails[$variant->id] ?? null,
             $existingQuantity,
         );
-        $units = array_merge($units, array_fill(0, (int) $validated['quantity'], []));
-        $units[$existingQuantity] = $customerDetails;
+        $units = array_merge(
+            $units,
+            array_fill(0, (int) $validated['quantity'], $customerDetails),
+        );
         $cartDetails[$variant->id] = $this->cartUnits->encryptDetails($units);
         $request->session()->put('cart_details', $cartDetails);
         $cartCurrencies = $request->session()->get('cart_currencies', []);
@@ -214,34 +223,53 @@ class CartController extends Controller
     public function update(Request $request, ProductVariant $variant): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'quantity' => ['required', 'integer', 'min:1'],
+            'quantity' => ['required', 'integer', $request->exists('unit_index') ? 'min:0' : 'min:1'],
             'unit_index' => ['sometimes', 'required', 'integer', 'min:0'],
         ]);
 
         $cart = $request->session()->get('cart', []);
         abort_unless(array_key_exists($variant->id, $cart), 404);
         $currentQuantity = (int) $cart[$variant->id];
-        $quantity = (int) $validated['quantity'];
-        $this->validateQuantity($variant, $quantity);
-
         $cartDetails = $request->session()->get('cart_details', []);
         $units = $this->cartUnits->decryptDetails(
             $cartDetails[$variant->id] ?? null,
             $currentQuantity,
         );
 
-        if ($quantity < $currentQuantity && array_key_exists('unit_index', $validated)) {
+        if (array_key_exists('unit_index', $validated)) {
             $unitIndex = (int) $validated['unit_index'];
             if ($unitIndex >= $currentQuantity) {
                 abort(404);
             }
 
-            array_splice($units, $unitIndex, $currentQuantity - $quantity);
-        }
+            $groupIndexes = $this->cartUnits->groupIndexes($units, $unitIndex);
+            $currentGroupQuantity = count($groupIndexes);
+            $targetGroupQuantity = (int) $validated['quantity'];
+            $quantity = $currentQuantity + $targetGroupQuantity - $currentGroupQuantity;
+            $this->validateQuantity($variant, $quantity);
 
-        $units = array_slice($units, 0, $quantity);
-        while (count($units) < $quantity) {
-            $units[] = [];
+            if ($targetGroupQuantity < $currentGroupQuantity) {
+                $indexesToRemove = array_slice(
+                    array_reverse($groupIndexes),
+                    0,
+                    $currentGroupQuantity - $targetGroupQuantity,
+                );
+                foreach ($indexesToRemove as $indexToRemove) {
+                    array_splice($units, $indexToRemove, 1);
+                }
+            } elseif ($targetGroupQuantity > $currentGroupQuantity) {
+                $units = array_merge(
+                    $units,
+                    array_fill(0, $targetGroupQuantity - $currentGroupQuantity, $units[$unitIndex]),
+                );
+            }
+        } else {
+            $quantity = (int) $validated['quantity'];
+            $this->validateQuantity($variant, $quantity);
+            $units = array_slice($units, 0, $quantity);
+            while (count($units) < $quantity) {
+                $units[] = [];
+            }
         }
 
         $cart[$variant->id] = $quantity;
@@ -316,7 +344,9 @@ class CartController extends Controller
             $updatedDetails['seller_note'] = $sellerNote;
         }
 
-        $units[$unitIndex] = $updatedDetails;
+        foreach ($this->cartUnits->groupIndexes($units, $unitIndex) as $groupIndex) {
+            $units[$groupIndex] = $updatedDetails;
+        }
         $cartDetails[$variant->id] = $this->cartUnits->encryptDetails($units);
         $request->session()->put('cart_details', $cartDetails);
         if (isset($cartCurrencies[$variant->id])) {
@@ -355,7 +385,10 @@ class CartController extends Controller
 
         $cartDetails = $request->session()->get('cart_details', []);
         $units = $this->cartUnits->decryptDetails($cartDetails[$variant->id] ?? null, $quantity);
-        array_splice($units, $unitIndex, 1);
+        $groupIndexes = $this->cartUnits->groupIndexes($units, $unitIndex);
+        foreach (array_reverse($groupIndexes) as $groupIndex) {
+            array_splice($units, $groupIndex, 1);
+        }
         $cartCurrencies = $request->session()->get('cart_currencies', []);
         if ($units === []) {
             unset($cart[$variant->id], $cartDetails[$variant->id], $cartCurrencies[$variant->id]);
@@ -391,8 +424,8 @@ class CartController extends Controller
             }
 
             $quantity = (int) $cart[$variantId];
-            $selectedIndexes = $this->cartUnits->selectedIndexes($selection, $quantity);
             $units = $this->cartUnits->decryptDetails($cartDetails[$variantId] ?? null, $quantity);
+            $selectedIndexes = $this->cartUnits->selectedIndexes($selection, $quantity, $units);
             foreach (array_reverse($selectedIndexes) as $unitIndex) {
                 array_splice($units, $unitIndex, 1);
             }

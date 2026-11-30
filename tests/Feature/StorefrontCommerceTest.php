@@ -907,6 +907,61 @@ it('uses custom per-product account fields through cart and checkout', function 
         ->assertSee($password);
 });
 
+it('groups identical cart details and separates different field values', function () {
+    $product = Product::factory()->create([
+        'name' => 'Grouped account product',
+        'purchase_fields' => [
+            ['key' => 'username', 'label' => 'Username', 'type' => 'text'],
+        ],
+    ]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 5, 'maximum_quantity' => 5]);
+
+    $this->postJson(route('cart.items.store'), [
+        'variant_id' => $variant->id,
+        'quantity' => 2,
+        'purchase_details' => ['username' => 'same-player'],
+    ])->assertCreated();
+    $this->postJson(route('cart.items.store'), [
+        'variant_id' => $variant->id,
+        'quantity' => 1,
+        'purchase_details' => ['username' => 'same-player'],
+    ])->assertCreated();
+    $this->postJson(route('cart.items.store'), [
+        'variant_id' => $variant->id,
+        'quantity' => 1,
+        'purchase_details' => ['username' => 'other-player'],
+    ])->assertCreated();
+
+    $this->get(route('cart.index'))
+        ->assertViewHas('items', fn ($items): bool => $items->count() === 2
+            && $items[0]['quantity'] === 3
+            && $items[1]['quantity'] === 1
+            && $items[0]['details']['purchase_details']['username'] === 'same-player'
+            && $items[1]['details']['purchase_details']['username'] === 'other-player');
+
+    expect(json_decode(Crypt::decryptString(session('cart_details')[$variant->id]), true))
+        ->toBe([
+            'units' => [
+                ['purchase_details' => ['username' => 'same-player']],
+                ['purchase_details' => ['username' => 'same-player']],
+                ['purchase_details' => ['username' => 'same-player']],
+                ['purchase_details' => ['username' => 'other-player']],
+            ],
+        ]);
+
+    $this->patch(route('cart.items.update', $variant), [
+        'quantity' => 4,
+        'unit_index' => 0,
+    ])->assertRedirect(route('cart.index'))
+        ->assertSessionHas('cart.'.$variant->id, 5);
+
+    $this->post(route('cart.checkout'), [
+        'items' => [$variant->id => ['0' => '1']],
+    ])->assertRedirect(route('checkout.show'))
+        ->assertSessionHas('checkout.items.'.$variant->id, 4);
+});
+
 it('keeps order details separate for each cart unit through checkout', function () {
     $product = Product::factory()->create([
         'name' => 'Multi-account product',
@@ -925,27 +980,22 @@ it('keeps order details separate for each cart unit through checkout', function 
 
     $this->postJson(route('cart.items.store'), [
         'variant_id' => $variant->id,
-        'quantity' => 2,
+        'quantity' => 1,
         'purchase_details' => ['username' => 'first-player'],
+    ])->assertCreated();
+    $this->postJson(route('cart.items.store'), [
+        'variant_id' => $variant->id,
+        'quantity' => 1,
+        'purchase_details' => ['username' => 'second-player'],
     ])->assertCreated();
 
     expect(json_decode(Crypt::decryptString(session('cart_details')[$variant->id]), true))
         ->toBe([
             'units' => [
                 ['purchase_details' => ['username' => 'first-player']],
-                [],
+                ['purchase_details' => ['username' => 'second-player']],
             ],
         ]);
-
-    $this->post(route('cart.checkout'), [
-        'items' => [$variant->id => ['0' => '1', '1' => '1']],
-    ])->assertSessionHasErrors('items')
-        ->assertSessionMissing('checkout');
-
-    $this->patch(route('cart.items.details.update', $variant), [
-        'unit_index' => 1,
-        'purchase_details' => ['username' => 'second-player'],
-    ])->assertRedirect(route('cart.index'));
 
     $this->get(route('cart.index'))
         ->assertSee('value="first-player"', false)
@@ -992,13 +1042,14 @@ it('retains the unselected unit and its details after a partial checkout', funct
 
     $this->postJson(route('cart.items.store'), [
         'variant_id' => $variant->id,
-        'quantity' => 2,
+        'quantity' => 1,
         'purchase_details' => ['username' => 'first-player'],
     ])->assertCreated();
-    $this->patch(route('cart.items.details.update', $variant), [
-        'unit_index' => 1,
+    $this->postJson(route('cart.items.store'), [
+        'variant_id' => $variant->id,
+        'quantity' => 1,
         'purchase_details' => ['username' => 'second-player'],
-    ])->assertRedirect(route('cart.index'));
+    ])->assertCreated();
 
     $buyer = User::factory()->create(['is_admin' => false]);
     $this->actingAs($buyer)

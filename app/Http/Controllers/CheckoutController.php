@@ -61,11 +61,11 @@ class CheckoutController extends Controller
             }
 
             $cartQuantity = (int) $cart[$variantId];
-            $selectedIndexes = $this->cartUnits->selectedIndexes($selection, $cartQuantity);
             $unitDetails = $this->cartUnits->decryptDetails(
                 $cartDetails[$variantId] ?? null,
                 $cartQuantity,
             );
+            $selectedIndexes = $this->cartUnits->selectedIndexes($selection, $cartQuantity, $unitDetails);
             foreach ($selectedIndexes as $unitIndex) {
                 foreach ($variant->product->purchaseFields() as $field) {
                     if (! filled($unitDetails[$unitIndex]['purchase_details'][$field['key']] ?? null)) {
