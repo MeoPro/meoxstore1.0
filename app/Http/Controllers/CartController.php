@@ -21,7 +21,9 @@ class CartController extends Controller
         $cart = $request->session()->get('cart', []);
         $variants = ProductVariant::query()
             ->with([
-                'product:id,name,image,status,game_category_id,item_category_id,purchase_fields',
+                'product' => fn ($query) => $query
+                    ->select('id', 'name', 'image', 'status', 'game_category_id', 'item_category_id', 'purchase_fields')
+                    ->withCount('variants'),
                 'product.gameCategory:id,name',
                 'product.itemCategory:id,bobux_type,uses_robux',
             ])

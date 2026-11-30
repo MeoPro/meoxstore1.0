@@ -5,6 +5,7 @@ use App\Models\Order;
 use App\Models\PaymentSetting;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -413,6 +414,34 @@ it('renders expandable desktop order details for products with more than two fie
         ->assertSee('name="purchase_details[region]"', false)
         ->assertSee('grid-template-columns: minmax(0, 1fr) auto auto', false)
         ->assertSee('position: static;', false);
+});
+
+it('hides a sole cart variant and emphasizes the subtotal', function () {
+    $singleVariantProduct = Product::factory()->create(['status' => 'active']);
+    $singleVariant = $singleVariantProduct->variants()->firstOrFail();
+    $singleVariant->update(['stock' => 5, 'maximum_quantity' => 5]);
+
+    $multipleVariantProduct = Product::factory()->create(['status' => 'active']);
+    $firstVariant = $multipleVariantProduct->variants()->firstOrFail();
+    $firstVariant->update(['stock' => 5, 'maximum_quantity' => 5]);
+    $additionalVariant = ProductVariant::factory()->create([
+        'product_id' => $multipleVariantProduct->id,
+        'name' => 'Premium',
+        'stock' => 5,
+        'maximum_quantity' => 5,
+    ]);
+
+    $this->withSession(['cart' => [
+        $singleVariant->id => 2,
+        $firstVariant->id => 1,
+        $additionalVariant->id => 1,
+    ]])
+        ->get(route('cart.index'))
+        ->assertSee('class="cart-item-variant cart-item-variant-single"', false)
+        ->assertSee('Premium')
+        ->assertSee('.cart-item-variant-single { display: none; }', false)
+        ->assertSee('.cart-unit-price-value', false)
+        ->assertSee('.cart-item-subtotal { color: #1976bd; font-size: 20px; font-weight: 700; }', false);
 });
 
 it('removes only selected cart items and their saved details', function () {
