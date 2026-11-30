@@ -42,7 +42,7 @@ it('shows active products with game category, image, and starting price', functi
         ->assertSee('Rp 40,000')
         ->assertSee('shop-product-price-before--placeholder', false)
         ->assertSee(__('store.stock_count', ['count' => '5']))
-        ->assertDontSee(__('store.variants'))
+        ->assertDontSee('Premium Rod')
         ->assertDontSee('<details class="shop-item-category-picker">', false)
         ->assertSee(route('shop.category', ['game' => $gameCategory->slug]), false)
         ->assertSee(route('shop', ['item_category' => $itemCategory->slug]), false)
@@ -83,6 +83,67 @@ it('includes selected item and game categories in the shop page title', function
         'item_category' => $itemCategory->slug,
     ]))
         ->assertSee('<title>Beli Akun Blox Fruit Termurah November 2026 | Meoxstore</title>', false);
+});
+
+it('describes the game catalog and each filtered shop category level', function () {
+    $gameCategory = GameCategory::factory()->create(['name' => 'Arcade Quest']);
+    $itemCategory = ItemCategory::factory()->create(['name' => 'Gear Packs']);
+    $subcategory = ItemCategory::factory()->create([
+        'name' => 'Seasonal Packs',
+        'parent_id' => $itemCategory->id,
+    ]);
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+    ]);
+    $product->itemSubcategories()->attach($subcategory);
+
+    $this->get(route('games.index'))
+        ->assertSee('name="description" content="'.e(__('store.games_meta_description')).'"', false);
+
+    $this->get(route('shop'))
+        ->assertSee('name="description" content="'.e(__('store.shop_meta_description')).'"', false);
+
+    $this->get(route('shop.category', ['game' => $gameCategory->slug]))
+        ->assertSee('name="description" content="'.e(__('store.shop_category_meta_description', [
+            'categories' => 'Arcade Quest',
+        ])).'"', false);
+
+    $this->get(route('shop', ['item_category' => $itemCategory->slug]))
+        ->assertSee('name="description" content="'.e(__('store.shop_category_meta_description', [
+            'categories' => 'Gear Packs',
+        ])).'"', false);
+
+    $this->get(route('shop.category', [
+        'game' => $gameCategory->slug,
+        'item_category' => $itemCategory->slug,
+        'item_subcategory' => $subcategory->slug,
+    ]))
+        ->assertSee('name="description" content="'.e(__('store.shop_category_meta_description', [
+            'categories' => 'Arcade Quest / Gear Packs / Seasonal Packs',
+        ])).'"', false);
+});
+
+it('uses the product description or a product-specific fallback in search metadata', function () {
+    $product = Product::factory()->create([
+        'name' => 'Celestial Blade',
+        'description' => 'A rare weapon with enhanced stats for your adventure.',
+    ]);
+    $product->variants()->update(['stock' => 3]);
+
+    $this->get(route('product-details.show', $product))
+        ->assertSee('name="description" content="'.e('Celestial Blade. A rare weapon with enhanced stats for your adventure.').'"', false)
+        ->assertSee('property="og:description" content="'.e('Celestial Blade. A rare weapon with enhanced stats for your adventure.').'"', false);
+
+    $productWithoutDescription = Product::factory()->create([
+        'name' => 'Mystery Bundle',
+        'description' => null,
+    ]);
+
+    $this->get(route('product-details.show', $productWithoutDescription))
+        ->assertSee('name="description" content="'.e(__('store.product_meta_description', [
+            'product' => 'Mystery Bundle',
+        ])).'"', false);
 });
 
 it('shows a stable daily selection of five to ten available products', function () {

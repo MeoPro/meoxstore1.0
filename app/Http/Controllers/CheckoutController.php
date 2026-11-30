@@ -545,9 +545,9 @@ class CheckoutController extends Controller
         );
 
         if ($order->user_id === null) {
-            return redirect()
-                ->route('orders.lookup', ['order_number' => $order->publicNumber()])
-                ->with('success', __('store.order_created'));
+            $verifiedOrders = $request->session()->get('verified_orders', []);
+            $verifiedOrders[$order->id] = true;
+            $request->session()->put('verified_orders', $verifiedOrders);
         }
 
         return redirect()->route('orders.show', $order)->with('success', __('store.order_created'));

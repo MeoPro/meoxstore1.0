@@ -62,7 +62,17 @@
         .store-closed-warning { background: #fff7e8; border: 1px solid #f6d79c; border-radius: 10px; color: #7a4b00; font-size: 14px; line-height: 1.55; margin: 16px auto 0; max-width: 1080px; padding: 12px 16px; }
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
-        @media (max-width: 767.98px) { .checkout-item { gap: 10px; } .checkout-item-main { gap: 10px; } .checkout-item-price { font-size: 14px; } }
+        @media (max-width: 767.98px) {
+            .checkout-item { gap: 10px; }
+            .checkout-item-main { gap: 10px; }
+            .checkout-item-price { font-size: 14px; }
+            body.has-checkout-action-bar .storefront-whatsapp-float {
+                bottom: calc(84px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
+                height: 48px;
+                right: 16px;
+                width: 48px;
+            }
+        }
         @media (min-width: 576px) and (max-width: 767.98px) { .checkout-layout { gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .checkout-section { padding: 16px; } }
         @media (max-width: 575.98px) {
             .checkout-layout { gap: 12px; grid-template-columns: 1fr; margin: 12px auto 24px; }
@@ -88,6 +98,9 @@
             .checkout-action-total strong { font-size: 18px; }
             .checkout-submit { min-height: 44px; min-width: 132px; padding: 0 14px; }
             body.has-checkout-action-bar { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+            body.has-checkout-action-bar .storefront-whatsapp-float {
+                bottom: calc(68px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
+            }
         }
         @media (max-width: 575.98px) { .page-heading.header-text { padding: 120px 0 18px; } .page-heading.header-text h3 { font-size: 22px; } }
     </style>

@@ -13,6 +13,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ProductDetailsController extends Controller
 {
@@ -77,6 +78,9 @@ class ProductDetailsController extends Controller
         if ($product->is_account_listing) {
             $productDescription = $this->accountListingFormatter->stylizeAccountCategoryLabels($productDescription);
         }
+        $metaDescription = filled($product->description)
+            ? Str::limit(Str::squish($product->localizedName().'. '.strip_tags($productDescription)), 160)
+            : __('store.product_meta_description', ['product' => $product->localizedName()]);
 
         $currencyRates = ProductCurrencyRate::current();
         $availableVariants = $product->variants->where('stock', '>', 0);
@@ -182,6 +186,7 @@ class ProductDetailsController extends Controller
         return view('product-details', [
             'product' => $product,
             'productDescription' => $productDescription,
+            'metaDescription' => $metaDescription,
             'selectedVariant' => $selectedVariant,
             'currencyRates' => $currencyRates,
             'selectedCurrency' => $selectedCurrency,

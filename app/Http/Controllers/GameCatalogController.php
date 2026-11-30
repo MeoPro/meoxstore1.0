@@ -45,6 +45,7 @@ class GameCatalogController extends Controller
             'games' => $games,
             'selectedCurrency' => $selectedCurrency,
             'searchTerm' => $searchTerm,
+            'metaDescription' => __('store.games_meta_description'),
         ]);
     }
 }

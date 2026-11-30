@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ShopController extends Controller
 {
@@ -222,6 +223,18 @@ class ShopController extends Controller
         $productQuery->orderByDesc('id');
 
         $products = $productQuery->paginate(12)->withQueryString();
+        $shopMetaCategories = array_filter([
+            $selectedGameCategory?->name,
+            $selectedItemCategory?->localizedName(),
+            $selectedItemSubcategory?->localizedName(),
+        ]);
+        $shopMetaDescription = Str::limit(Str::squish(
+            $shopMetaCategories === []
+                ? __('store.shop_meta_description')
+                : __('store.shop_category_meta_description', [
+                    'categories' => implode(' / ', $shopMetaCategories),
+                ]),
+        ), 160);
 
         return view('shop', [
             'products' => $products,
@@ -236,6 +249,7 @@ class ShopController extends Controller
             'searchTerm' => $searchTerm,
             'minimumPriceFilter' => $minimumPriceFilter,
             'maximumPriceFilter' => $maximumPriceFilter,
+            'metaDescription' => $shopMetaDescription,
         ]);
     }
 

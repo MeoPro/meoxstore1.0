@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('store.games_title') }} | Meoxstore</title>
+    <meta name="description" content="{{ $metaDescription }}">
+    <meta property="og:description" content="{{ $metaDescription }}">
     <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
     @vite([
         'resources/css/app.css',

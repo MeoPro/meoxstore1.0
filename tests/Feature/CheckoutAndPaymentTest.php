@@ -1047,6 +1047,9 @@ it('requires guest checkout contact details and creates a guest-accessible payme
         ->assertSee('name="customer_phone"', false)
         ->assertSee('.checkout-contact-section { grid-column: 1; grid-row: 1; }', false)
         ->assertSee('.checkout-contact-fields .form-control { border-radius: 8px; font-size: 14px; min-height: 38px; padding: 7px 10px; }', false)
+        ->assertSee('body.has-checkout-action-bar .storefront-whatsapp-float', false)
+        ->assertSee('bottom: calc(84px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))', false)
+        ->assertSee('bottom: calc(68px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))', false)
         ->assertSee("document.querySelector('[data-checkout-focus-error]')", false)
         ->assertSee('Guest Bank')
         ->assertSee(__('store.checkout_contact_note'))
@@ -1083,9 +1086,7 @@ it('requires guest checkout contact details and creates a guest-accessible payme
     ]);
 
     $order = Order::query()->with('items')->sole();
-    $checkoutResponse->assertRedirect(route('orders.lookup', [
-        'order_number' => $order->publicNumber(),
-    ]));
+    $checkoutResponse->assertRedirect(route('orders.show', $order));
     expect($order->user_id)->toBeNull()
         ->and($order->contact_email)->toBe('guest@example.com')
         ->and($order->contact_phone)->toBe('08123456789')
@@ -1094,12 +1095,7 @@ it('requires guest checkout contact details and creates a guest-accessible payme
             'contact_phone' => '08123456789',
         ]);
     $this->get(route('orders.show', $order))
-        ->assertRedirect(route('orders.lookup', ['order_number' => $order->publicNumber()]));
-    $this->post(route('orders.lookup.submit'), [
-        'order_number' => $order->publicNumber(),
-        'contact' => 'guest@example.com',
-    ])->assertRedirect(route('orders.show', $order));
-    $this->get(route('orders.show', $order))
+        ->assertSee(__('store.payment'))
         ->assertSee('Guest Bank')
         ->assertSee('987654321')
         ->assertSee('guest@example.com');
@@ -1134,9 +1130,7 @@ it('creates an order when guest checkout provides only one contact method', func
         ]);
     $order = Order::query()->sole();
 
-    $response->assertRedirect(route('orders.lookup', [
-        'order_number' => $order->publicNumber(),
-    ]));
+    $response->assertRedirect(route('orders.show', $order));
     expect($order->contact_email)->toBe($expectedEmail)
         ->and($order->contact_phone)->toBe($expectedPhone);
 })->with([
