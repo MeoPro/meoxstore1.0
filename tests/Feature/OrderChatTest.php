@@ -61,6 +61,25 @@ it('allows buyers to manage their own messages after submitting payment proof', 
     $this->assertDatabaseMissing('order_messages', ['id' => $message->id]);
 });
 
+it('offers direct WhatsApp chat while keeping the contact-us card on order details', function () {
+    $buyer = User::factory()->create(['is_admin' => false]);
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'payment_submitted',
+        'total' => '10000.00',
+    ]);
+    $adminPhone = preg_replace('/\D+/', '', config('store.admin_phone'));
+
+    $this->actingAs($buyer)
+        ->get(route('orders.show', $order))
+        ->assertSee('class="btn btn-success order-action order-whatsapp-link" href="https://wa.me/'.$adminPhone.'"', false)
+        ->assertSee('<span>'.e(__('store.whatsapp_chat_label')).'</span>', false)
+        ->assertDontSee(__('store.contact_admin'))
+        ->assertDontSee(__('store.admin_contact_after_payment'))
+        ->assertSee('<section class="order-card d-flex flex-wrap align-items-center justify-content-between gap-3">', false)
+        ->assertSee('href="'.route('contact').'">'.e(__('store.contact_us')).'</a>', false);
+});
+
 it('renders chat message times in the buyer timezone', function (string $timezone, string $expectedTime) {
     $this->travelTo(Carbon::parse('2026-01-15T01:30:00+00:00'));
 

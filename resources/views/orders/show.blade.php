@@ -171,14 +171,9 @@
             @endif
             @if (in_array($order->status, ['payment_submitted', 'payment_confirmed', 'completed'], true))
                 <section class="payment-card">
-                    <h2>{{ __('store.contact_admin') }}</h2>
-                    <details class="order-details-disclosure order-contact-description">
-                        <summary>{{ __('store.view_details') }}</summary>
-                        <p>{{ __('store.admin_contact_after_payment') }}</p>
-                    </details>
-                    <a class="btn btn-success order-action order-whatsapp-link mt-3" href="https://wa.me/{{ preg_replace('/\D+/', '', config('store.admin_phone')) }}" target="_blank" rel="noopener noreferrer">
+                    <a class="btn btn-success order-action order-whatsapp-link" href="https://wa.me/{{ preg_replace('/\D+/', '', config('store.admin_phone')) }}" target="_blank" rel="noopener noreferrer">
                         <img class="order-whatsapp-icon" src="{{ asset('images/wa.png') }}" alt="" aria-hidden="true">
-                        <span>{{ config('store.admin_phone') }}</span>
+                        <span>{{ __('store.whatsapp_chat_label') }}</span>
                     </a>
                 </section>
             @endif

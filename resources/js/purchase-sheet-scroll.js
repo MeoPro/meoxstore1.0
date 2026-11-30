@@ -32,7 +32,7 @@ export const createPurchaseSheetScrollLock = ({
 				body.style.removeProperty('top');
 			}
 			originalTop = '';
-			scrollTo(savedScrollPosition);
+			scrollTo(savedScrollPosition, { behavior: 'instant' });
 		},
 	};
 };

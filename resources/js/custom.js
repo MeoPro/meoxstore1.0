@@ -519,7 +519,11 @@ const purchaseSheetDesktop = window.matchMedia('(min-width: 768px)');
 const purchaseSheetScrollLock = createPurchaseSheetScrollLock({
 	body: document.body,
 	getScrollY: () => window.scrollY,
-	scrollTo: (scrollPosition) => window.scrollTo(0, scrollPosition),
+	scrollTo: (scrollPosition, options) => window.scrollTo({
+		left: 0,
+		top: scrollPosition,
+		...options,
+	}),
 });
 let purchaseSheetIsModal = false;
 let purchaseSheetDragStartY = null;

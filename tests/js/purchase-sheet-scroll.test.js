@@ -21,7 +21,7 @@ test('restores the saved scroll position after closing the purchase sheet', () =
 	const scrollLock = createPurchaseSheetScrollLock({
 		body,
 		getScrollY: () => scrollY,
-		scrollTo: (position) => scrollCalls.push(position),
+		scrollTo: (position, options) => scrollCalls.push([position, options]),
 	});
 
 	scrollLock.lock();
@@ -30,7 +30,7 @@ test('restores the saved scroll position after closing the purchase sheet', () =
 
 	assert.equal(bodyClasses.has('purchase-sheet-scroll-locked'), false);
 	assert.equal(body.style.top, undefined);
-	assert.deepEqual(scrollCalls, [1840]);
+	assert.deepEqual(scrollCalls, [[1840, { behavior: 'instant' }]]);
 });
 
 test('preserves the original body top and saved position across repeated lock calls', () => {
@@ -52,7 +52,7 @@ test('preserves the original body top and saved position across repeated lock ca
 	const scrollLock = createPurchaseSheetScrollLock({
 		body,
 		getScrollY: () => scrollY,
-		scrollTo: (position) => scrollCalls.push(position),
+		scrollTo: (position, options) => scrollCalls.push([position, options]),
 	});
 
 	scrollLock.lock();
@@ -63,5 +63,5 @@ test('preserves the original body top and saved position across repeated lock ca
 
 	assert.equal(bodyClasses.has('purchase-sheet-scroll-locked'), false);
 	assert.equal(body.style.top, '12px');
-	assert.deepEqual(scrollCalls, [1840]);
+	assert.deepEqual(scrollCalls, [[1840, { behavior: 'instant' }]]);
 });
