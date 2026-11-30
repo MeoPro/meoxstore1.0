@@ -25,7 +25,7 @@ class PerformanceController extends Controller
         $topProducts = OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->select(['order_items.product_id', 'order_items.product_name'])
-            ->selectRaw('SUM(COALESCE(order_items.robux_amount, order_items.quantity)) AS units_sold')
+            ->selectRaw("SUM(CASE WHEN orders.source = 'cashier' THEN order_items.quantity ELSE COALESCE(order_items.robux_amount, order_items.quantity) END) AS units_sold")
             ->selectRaw('SUM(CASE WHEN orders.source = ? THEN CASE WHEN orders.total > 0 THEN order_items.quantity * order_items.unit_price * COALESCE(orders.cashier_actual_revenue, orders.total) / orders.total ELSE 0 END ELSE order_items.quantity * order_items.unit_price END) AS product_revenue', ['cashier'])
             ->with('product:id,image')
             ->whereIn('orders.status', ['payment_confirmed', 'completed'])

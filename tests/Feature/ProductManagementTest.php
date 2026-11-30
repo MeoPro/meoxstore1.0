@@ -966,7 +966,7 @@ it('sets an explicit product status from the listing', function () {
     expect($product->fresh()->status)->toBe('inactive');
 });
 
-it('keeps an out-of-stock product inactive when activating it from the listing', function () {
+it('keeps an out-of-stock product active when activating it from the listing', function () {
     $this->actingAs(User::factory()->create());
     $product = Product::factory()->create(['status' => 'inactive']);
     $product->variants()->firstOrFail()->update(['stock' => 0, 'maximum_quantity' => 0]);
@@ -974,7 +974,7 @@ it('keeps an out-of-stock product inactive when activating it from the listing',
     $this->patch(route('admin.products.status', $product), ['status' => 'active'])
         ->assertRedirect();
 
-    expect($product->fresh()->status)->toBe('inactive');
+    expect($product->fresh()->status)->toBe('active');
 });
 
 it('updates variant prices from the product listing endpoint', function () {
@@ -1027,7 +1027,7 @@ it('updates stock per variant from the product listing and keeps quantity limits
         ],
     ])->assertRedirect();
 
-    expect($product->fresh()->status)->toBe('inactive');
+    expect($product->fresh()->status)->toBe('active');
 });
 
 it('protects product stock updates with admin access and variant ownership validation', function () {
@@ -1284,7 +1284,7 @@ it('rejects a maximum quantity below the minimum quantity', function () {
     expect(Product::query()->count())->toBe(0);
 });
 
-it('requires maximum quantity to match stock and deactivates zero-stock products', function () {
+it('requires maximum quantity to match stock and keeps zero-stock products active', function () {
     $this->actingAs(User::factory()->create());
     $gameCategory = GameCategory::factory()->create();
     $itemCategory = ItemCategory::factory()->create();
@@ -1302,7 +1302,7 @@ it('requires maximum quantity to match stock and deactivates zero-stock products
         'stock' => 0,
         'maximum_quantity' => 0,
     ]);
-    expect(Product::query()->where('name', 'Blox Fruit Account')->value('status'))->toBe('inactive');
+    expect(Product::query()->where('name', 'Blox Fruit Account')->value('status'))->toBe('active');
 });
 
 it('seeds the requested categories, products, and variants', function () {
@@ -1485,8 +1485,9 @@ it('filters products with no variants in stock', function () {
     $availableProduct->variants()->firstOrFail()->update(['stock' => 5]);
 
     $partiallyAvailableProduct = Product::factory()->create(['name' => 'Partially available product']);
-    $partiallyAvailableProduct->variants()->firstOrFail()->update(['stock' => 0]);
-    ProductVariant::factory()->for($partiallyAvailableProduct)->create([
+    $emptyVariant = $partiallyAvailableProduct->variants()->firstOrFail();
+    $emptyVariant->update(['stock' => 0]);
+    $availableVariant = ProductVariant::factory()->for($partiallyAvailableProduct)->create([
         'stock' => 2,
         'maximum_quantity' => 2,
     ]);
@@ -1494,11 +1495,15 @@ it('filters products with no variants in stock', function () {
     $this->get(route('admin.products.index', ['stock' => 'out_of_stock']))
         ->assertSee('Out of stock product')
         ->assertDontSee('Available product')
-        ->assertDontSee('Partially available product')
-        ->assertSee('value="out_of_stock" selected', false);
+        ->assertSee('Partially available product')
+        ->assertSee('value="out_of_stock" selected', false)
+        ->assertSee('id="stock-'.$partiallyAvailableProduct->id.'-'.$emptyVariant->id.'"', false)
+        ->assertDontSee('id="stock-'.$partiallyAvailableProduct->id.'-'.$availableVariant->id.'"', false)
+        ->assertSee('type="text" inputmode="numeric"', false)
+        ->assertSee('input.addEventListener(\'focus\', () => input.select());', false);
 });
 
-it('deactivates a product when its last in-stock variant is set to zero', function () {
+it('keeps a product active when its last in-stock variant is set to zero', function () {
     $this->actingAs(User::factory()->create());
     $gameCategory = GameCategory::factory()->create();
     $itemCategory = ItemCategory::factory()->create();
@@ -1514,7 +1519,7 @@ it('deactivates a product when its last in-stock variant is set to zero', functi
         variantInput(['id' => (string) $variant->id, 'stock' => '0']),
     ]))->assertRedirect(route('admin.products.edit', $product));
 
-    expect($product->fresh()->status)->toBe('inactive');
+    expect($product->fresh()->status)->toBe('active');
 });
 
 it('keeps a product active when another variant remains in stock', function () {

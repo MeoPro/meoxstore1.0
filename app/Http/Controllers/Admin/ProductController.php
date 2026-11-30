@@ -62,7 +62,7 @@ class ProductController extends Controller
         }
 
         if ($request->query('stock') === 'out_of_stock') {
-            $query->whereDoesntHave('variants', fn ($variants) => $variants->where('stock', '>', 0));
+            $query->whereHas('variants', fn ($variants) => $variants->where('stock', 0));
         }
 
         $itemCategoriesQuery = ItemCategory::query()->whereNull('parent_id')->orderBy('name');

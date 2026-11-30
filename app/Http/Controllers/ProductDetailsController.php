@@ -55,8 +55,8 @@ class ProductDetailsController extends Controller
 
         $product->load([
             'gameCategory:id,name,slug',
-            'itemCategory:id,name,slug,bobux_type,uses_robux',
-            'itemSubcategories:id,parent_id,name,slug',
+            'itemCategory:id,name,slug,meta_description,bobux_type,uses_robux',
+            'itemSubcategories:id,parent_id,name,slug,meta_description',
             'reviews' => fn ($query) => $query->where('is_hidden', false)->with('user:id,name')->latest()->limit(20),
             'variants' => fn ($query) => $query
                 ->where('status', 'active')
@@ -78,11 +78,16 @@ class ProductDetailsController extends Controller
         if ($product->is_account_listing) {
             $productDescription = $this->accountListingFormatter->stylizeAccountCategoryLabels($productDescription);
         }
+        $categoryMetaDescription = $product->itemSubcategories
+            ->first(fn (ItemCategory $subcategory): bool => filled($subcategory->meta_description))
+            ?->metaDescriptionFor($product->localizedName())
+            ?? $product->itemCategory?->metaDescriptionFor($product->localizedName());
         $metaDescription = filled($product->meta_description)
             ? $product->meta_description
-            : (filled($product->description)
-                ? Str::limit(Str::squish($product->localizedName().'. '.strip_tags($productDescription)), 160)
-                : __('store.product_meta_description', ['product' => $product->localizedName()]));
+            : ($categoryMetaDescription
+                ?? (filled($product->description)
+                    ? Str::limit(Str::squish($product->localizedName().'. '.strip_tags($productDescription)), 160)
+                    : __('store.product_meta_description', ['product' => $product->localizedName()])));
 
         $currencyRates = ProductCurrencyRate::current();
         $availableVariants = $product->variants->where('stock', '>', 0);
@@ -92,8 +97,9 @@ class ProductDetailsController extends Controller
             ->first();
 
         $soldCount = $product->orderItems()
-            ->whereHas('order', fn ($query) => $query->where('status', 'completed'))
-            ->sum(DB::raw('COALESCE(order_items.robux_amount, order_items.quantity)'));
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.status', 'completed')
+            ->sum(DB::raw("CASE WHEN orders.source = 'cashier' THEN order_items.quantity ELSE COALESCE(order_items.robux_amount, order_items.quantity) END"));
         $reviewSummary = $product->reviews()
             ->where('is_hidden', false)
             ->selectRaw(
@@ -242,7 +248,7 @@ class ProductDetailsController extends Controller
             ->join('order_items', 'order_items.product_id', '=', 'products.id')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->where('orders.status', 'completed')
-            ->selectRaw('products.id as product_id, SUM(COALESCE(order_items.robux_amount, order_items.quantity)) as sold_quantity')
+            ->selectRaw("products.id as product_id, SUM(CASE WHEN orders.source = 'cashier' THEN order_items.quantity ELSE COALESCE(order_items.robux_amount, order_items.quantity) END) as sold_quantity")
             ->groupBy('products.id');
     }
 
@@ -256,7 +262,7 @@ class ProductDetailsController extends Controller
             ->whereHas('variants', fn ($query) => $query
                 ->where('status', 'active')
                 ->where('stock', '>', 0))
-            ->selectRaw('products.'.$categoryForeignKey.' as category_id, SUM(COALESCE(order_items.robux_amount, order_items.quantity)) as sold_quantity')
+            ->selectRaw('products.'.$categoryForeignKey." as category_id, SUM(CASE WHEN orders.source = 'cashier' THEN order_items.quantity ELSE COALESCE(order_items.robux_amount, order_items.quantity) END) as sold_quantity")
             ->groupBy('products.'.$categoryForeignKey);
     }
 }

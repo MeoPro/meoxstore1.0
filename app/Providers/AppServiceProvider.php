@@ -5,10 +5,12 @@ namespace App\Providers;
 use App\Models\GameCategory;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductCurrencyRate;
 use App\Models\ProductReview;
 use App\Models\StoreSetting;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -58,7 +60,7 @@ class AppServiceProvider extends ServiceProvider
                 ->whereHas('variants', fn (Builder $query) => $query
                     ->where('status', 'active')
                     ->where('stock', '>', 0))
-                ->selectRaw('products.game_category_id, SUM(COALESCE(order_items.robux_amount, order_items.quantity)) as sold_quantity')
+                ->selectRaw("products.game_category_id, SUM(CASE WHEN orders.source = 'cashier' THEN order_items.quantity ELSE COALESCE(order_items.robux_amount, order_items.quantity) END) as sold_quantity")
                 ->groupBy('products.game_category_id');
 
             $featuredGames = GameCategory::query()
@@ -82,6 +84,31 @@ class AppServiceProvider extends ServiceProvider
                 'storefrontCartCount' => collect(session('cart', []))->sum(),
                 'storefrontRatingAverage' => $ratingCount > 0 ? (float) $ratingStatistics->average_rating : null,
                 'storefrontRatingCount' => $ratingCount,
+            ]);
+        });
+
+        View::composer('errors::404', function (ViewContract $view): void {
+            $view->with([
+                'currencyRates' => ProductCurrencyRate::current(),
+                'recommendedProducts' => Product::query()
+                    ->where('status', 'active')
+                    ->whereHas('variants', fn (Builder $query) => $query
+                        ->where('status', 'active')
+                        ->where('stock', '>', 0))
+                    ->with([
+                        'gameCategory:id,name',
+                        'itemCategory:id,name',
+                        'itemSubcategories:id,name,parent_id',
+                        'variants' => fn (HasMany $query) => $query
+                            ->where('status', 'active')
+                            ->where('stock', '>', 0)
+                            ->orderBy('sort_order')
+                            ->orderBy('id'),
+                    ])
+                    ->orderByDesc('is_featured')
+                    ->orderByDesc('created_at')
+                    ->limit(8)
+                    ->get(),
             ]);
         });
     }

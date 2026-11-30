@@ -201,7 +201,7 @@ class ShopController extends Controller
             ->withSum([
                 'orderItems as sold_quantity' => fn (Builder $query) => $query
                     ->whereHas('order', fn (Builder $orders) => $orders->where('status', 'completed')),
-            ], DB::raw('COALESCE(order_items.robux_amount, order_items.quantity)'));
+            ], DB::raw("CASE WHEN EXISTS (SELECT 1 FROM orders WHERE orders.id = order_items.order_id AND orders.source = 'cashier') THEN order_items.quantity ELSE COALESCE(order_items.robux_amount, order_items.quantity) END"));
 
         $productQuery->orderByRaw(
             'CASE WHEN NOT EXISTS (
@@ -237,11 +237,9 @@ class ShopController extends Controller
             $selectedItemCategory?->localizedName(),
             $selectedItemSubcategory?->localizedName(),
         ]);
-        $shopMetaDescription = collect([
-            $selectedItemSubcategory?->meta_description,
-            $selectedItemCategory?->meta_description,
-            $selectedGameCategory?->meta_description,
-        ])->first(fn ($description): bool => filled($description));
+        $shopMetaDescription = $selectedItemSubcategory?->metaDescriptionFor()
+            ?? $selectedItemCategory?->metaDescriptionFor()
+            ?? $selectedGameCategory?->meta_description;
 
         if ($shopMetaDescription === null) {
             $shopMetaDescription = Str::limit(Str::squish(

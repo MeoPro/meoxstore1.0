@@ -38,8 +38,20 @@ use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StoreReviewController;
 use App\Http\Controllers\TelegramWebhookController;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/meoxstore_public/{path?}', function (Request $request, ?string $path = null): RedirectResponse {
+    $targetPath = '/'.trim((string) $path, '/');
+    $queryString = http_build_query($request->query());
+    if ($queryString !== '') {
+        $targetPath .= '?'.$queryString;
+    }
+
+    return redirect()->to($targetPath === '/' ? '/' : $targetPath, 301);
+})->where('path', '.*')->name('legacy.public_path');
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/blog', [BlogController::class, 'home'])->name('blog.index');

@@ -200,6 +200,57 @@ it('uses the most specific manual category description and falls back up the hie
         ->assertSee('name="description" content="Manual game page description."', false);
 });
 
+it('replaces category SEO placeholders and uses subcategory then parent descriptions for products', function () {
+    $itemCategory = ItemCategory::factory()->create([
+        'name' => 'Joki',
+        'meta_description' => 'Custom [kategori item] [nama produk] Blox Fruits terpercaya di MeoXStore.',
+    ]);
+    $subcategory = ItemCategory::factory()->create([
+        'name' => 'Sea 3',
+        'parent_id' => $itemCategory->id,
+        'meta_description' => 'Layanan [kategori item] untuk [nama produk] di Blox Fruits.',
+    ]);
+    $product = Product::factory()->create([
+        'name' => 'Carry Sea 3',
+        'item_category_id' => $itemCategory->id,
+        'description' => 'Product description should not override category SEO.',
+    ]);
+    $product->variants()->update(['stock' => 3]);
+    $product->itemSubcategories()->attach($subcategory);
+
+    $this->get(route('product-details.show', $product))
+        ->assertSee('name="description" content="Layanan Sea 3 untuk Carry Sea 3 di Blox Fruits."', false);
+
+    $subcategory->update(['meta_description' => null]);
+    $this->get(route('product-details.show', $product))
+        ->assertSee('name="description" content="Custom Joki Carry Sea 3 Blox Fruits terpercaya di MeoXStore."', false);
+
+    $this->get(route('shop', ['item_category' => $itemCategory->slug]))
+        ->assertSee('name="description" content="Custom Joki produk Blox Fruits terpercaya di MeoXStore."', false);
+});
+
+it('renders a branded 404 page with available product recommendations', function () {
+    $product = Product::factory()->create(['name' => '404 Recommended Product']);
+    $product->variants()->update(['stock' => 2]);
+
+    $this->get('/page-that-does-not-exist')
+        ->assertNotFound()
+        ->assertSee(__('store.not_found_title'))
+        ->assertSee('storefront-main-navigation', false)
+        ->assertSee('404 Recommended Product')
+        ->assertSee(route('home'), false);
+});
+
+it('redirects legacy public-directory URLs to the same path and preserves query strings', function () {
+    $this->get('/meoxstore_public/blog?campaign=legacy')
+        ->assertStatus(301)
+        ->assertRedirect(url('/blog?campaign=legacy'));
+
+    $this->get('/meoxstore_public')
+        ->assertStatus(301)
+        ->assertRedirect(url('/'));
+});
+
 it('shows a stable daily selection of five to ten available products', function () {
     $this->travelTo(Carbon::parse('2026-01-15 10:00:00'));
     Cache::forget('homepage.daily-picks.2026-01-15');

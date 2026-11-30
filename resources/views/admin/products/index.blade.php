@@ -218,16 +218,21 @@
                         </td>
                         <td>
                             @if ($product->variants->isNotEmpty())
+                                @php
+                                    $stockVariants = ($filters['stock'] ?? '') === 'out_of_stock'
+                                        ? $product->variants->where('stock', 0)
+                                        : $product->variants;
+                                @endphp
                                 <details class="price-editor">
-                                    <summary>{{ $product->variants->sum('stock') }} total</summary>
+                                    <summary>{{ $stockVariants->sum('stock') }} total</summary>
                                     <form class="price-editor-form" method="POST" action="{{ route('admin.products.variant-stock', $product) }}">
                                         @csrf
                                         @method('PATCH')
-                                        @foreach ($product->variants as $variant)
+                                        @foreach ($stockVariants as $variant)
                                             <div class="mb-2">
                                                 <label class="form-label small mb-1" for="stock-{{ $product->id }}-{{ $variant->id }}">{{ $variant->name }}</label>
                                                 <input name="variants[{{ $loop->index }}][id]" type="hidden" value="{{ $variant->id }}">
-                                                <input class="form-control form-control-sm" id="stock-{{ $product->id }}-{{ $variant->id }}" name="variants[{{ $loop->index }}][stock]" type="number" min="0" max="2147483647" step="1" value="{{ $variant->stock }}" inputmode="numeric" required>
+                                                <input class="form-control form-control-sm" id="stock-{{ $product->id }}-{{ $variant->id }}" name="variants[{{ $loop->index }}][stock]" type="text" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" value="{{ $variant->stock }}" data-stock-editor-input required>
                                             </div>
                                         @endforeach
                                         <button class="btn btn-sm btn-accent w-100" type="submit">Save stock</button>
@@ -308,6 +313,9 @@
             });
             document.getElementById('item-category')?.addEventListener('change', (event) => {
                 event.currentTarget.form.querySelector('[name="item_subcategory_id"]').value = '';
+            });
+            document.querySelectorAll('[data-stock-editor-input]').forEach((input) => {
+                input.addEventListener('focus', () => input.select());
             });
 
             const form = document.getElementById('bulk-product-form');

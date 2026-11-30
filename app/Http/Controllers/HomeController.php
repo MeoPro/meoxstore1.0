@@ -76,7 +76,7 @@ class HomeController extends Controller
             ->where('orders.status', 'completed')
             ->whereHas('variants', $availableVariants)
             ->whereHas('gameCategory', fn (Builder $query) => $query->where('status', 'active'))
-            ->selectRaw('products.game_category_id as category_id, SUM(COALESCE(order_items.robux_amount, order_items.quantity)) as sold_quantity')
+            ->selectRaw("products.game_category_id as category_id, SUM(CASE WHEN orders.source = 'cashier' THEN order_items.quantity ELSE COALESCE(order_items.robux_amount, order_items.quantity) END) as sold_quantity")
             ->groupBy('products.game_category_id')
             ->orderByDesc('sold_quantity')
             ->orderByDesc('category_id')
@@ -109,7 +109,7 @@ class HomeController extends Controller
             ->where('orders.status', 'completed')
             ->whereHas('variants', $availableVariants)
             ->whereHas('itemCategory', fn (Builder $query) => $query->where('status', 'active'))
-            ->selectRaw('products.item_category_id as category_id, SUM(COALESCE(order_items.robux_amount, order_items.quantity)) as sold_quantity')
+            ->selectRaw("products.item_category_id as category_id, SUM(CASE WHEN orders.source = 'cashier' THEN order_items.quantity ELSE COALESCE(order_items.robux_amount, order_items.quantity) END) as sold_quantity")
             ->groupBy('products.item_category_id')
             ->orderByDesc('sold_quantity')
             ->orderByDesc('category_id')
@@ -177,7 +177,7 @@ class HomeController extends Controller
             ->withAvg(['reviews' => fn (Builder $query) => $query->where('is_hidden', false)], 'rating')
             ->withSum(
                 ['orderItems as sold_quantity' => $completedOrderItems],
-                DB::raw('COALESCE(order_items.robux_amount, order_items.quantity)'),
+                DB::raw("CASE WHEN EXISTS (SELECT 1 FROM orders WHERE orders.id = order_items.order_id AND orders.source = 'cashier') THEN order_items.quantity ELSE COALESCE(order_items.robux_amount, order_items.quantity) END"),
             );
     }
 

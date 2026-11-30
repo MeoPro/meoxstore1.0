@@ -70,13 +70,18 @@ it('records multiple cashier products with bobux amounts and verified-buyer revi
         'robux_amount' => '300.00',
     ]);
     $this->get(route('product-details.show', $bobuxProduct))
-        ->assertSee(__('store.sold_count', ['count' => number_format(300)]))
+        ->assertSee(__('store.sold_count', ['count' => number_format(3)]))
         ->assertSee(__('store.verified_buyer'))
         ->assertDontSee(__('store.anonymous_reviewer'))
         ->assertSee('5.0');
     $this->actingAs($admin)
         ->get(route('admin.performance.index'))
-        ->assertSee('300 sold');
+        ->assertSee('3 sold')
+        ->assertDontSee('300 sold');
+    $this->get(route('shop'))
+        ->assertSee(__('store.sold_count', ['count' => number_format(3)]));
+    $this->get(route('home'))
+        ->assertSee(__('store.sold_count', ['count' => number_format(3)]));
 });
 
 it('edits or removes cashier revenue without changing orders, reviews, or sold quantities', function () {

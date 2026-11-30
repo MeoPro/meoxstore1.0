@@ -23,7 +23,12 @@
             <div class="col-12">
                 <label class="form-label" for="meta_description">SEO meta description <span class="text-muted">(optional)</span></label>
                 <textarea class="form-control @error('meta_description') is-invalid @enderror" id="meta_description" name="meta_description" rows="3" maxlength="320">{{ old('meta_description', $category->meta_description) }}</textarea>
-                <div class="form-text">Used for search results when this game, category, or subcategory is selected. Leave blank for an automatic description.</div>
+                <div class="form-text">
+                    Used for search results when this game, category, or subcategory is selected. Leave blank for an automatic description.
+                    @if ($categoryType === 'item')
+                        Product pages can use <code>[kategori item]</code> and <code>[nama produk]</code>. A product uses its subcategory description first, then its parent category.
+                    @endif
+                </div>
                 @error('meta_description')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             @if ($categoryType === 'item')

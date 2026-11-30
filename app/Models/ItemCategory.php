@@ -111,6 +111,19 @@ class ItemCategory extends Model
         return $localizedName === $translationKey ? $this->name : $localizedName;
     }
 
+    public function metaDescriptionFor(?string $productName = null): ?string
+    {
+        if (! filled($this->meta_description)) {
+            return null;
+        }
+
+        return str_replace(
+            ['[kategori item]', '[nama produk]'],
+            [$this->localizedName(), $productName ?? __('store.category_product_placeholder')],
+            $this->meta_description,
+        );
+    }
+
     public function gameCategories(): BelongsToMany
     {
         return $this->belongsToMany(GameCategory::class, 'game_category_item_category');
