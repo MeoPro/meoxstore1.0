@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class CustomerPurchaseRanking
 {
-    private const TIMEZONE = 'Asia/Makassar';
+    public const TIMEZONE = 'Asia/Makassar';
 
     public function currentPeriodStart(): CarbonImmutable
     {

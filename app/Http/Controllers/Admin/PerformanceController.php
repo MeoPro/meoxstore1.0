@@ -5,14 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\CustomerPurchaseRanking;
 use Illuminate\Contracts\View\View;
 
 class PerformanceController extends Controller
 {
     public function __invoke(): View
     {
-        $monthStart = now()->startOfMonth();
-        $periodEnd = now();
+        $localNow = now(CustomerPurchaseRanking::TIMEZONE)->toImmutable();
+        $localMonthStart = $localNow->startOfMonth();
+        $monthStart = $localMonthStart->setTimezone('UTC');
+        $periodEnd = $localNow->setTimezone('UTC');
 
         $paidOrders = Order::query()
             ->whereIn('status', ['payment_confirmed', 'completed'])
@@ -40,7 +43,7 @@ class PerformanceController extends Controller
         $paidOrderCount = (int) $salesSummary->paid_order_count;
 
         return view('admin.performance', [
-            'monthLabel' => $monthStart->translatedFormat('F Y'),
+            'monthLabel' => $localMonthStart->translatedFormat('F Y'),
             'salesRevenue' => $salesRevenue,
             'paidOrderCount' => $paidOrderCount,
             'averageOrderValue' => $paidOrderCount > 0 ? $salesRevenue / $paidOrderCount : 0,

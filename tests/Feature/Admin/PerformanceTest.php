@@ -90,6 +90,59 @@ it('shows paid sales for the current month and ranks products by units sold', fu
         ]);
 });
 
+it('starts the monthly performance period at store midnight before UTC midnight', function () {
+    $this->travelTo(Carbon::parse('2026-11-30 18:00:00', 'UTC'));
+
+    $admin = User::factory()->create(['is_admin' => true]);
+    $buyer = User::factory()->create();
+    $lastMonthProduct = Product::factory()->create(['name' => 'November product']);
+    $currentMonthProduct = Product::factory()->create(['name' => 'December product']);
+
+    $lastMonthOrder = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'completed',
+        'total' => '50000.00',
+        'payment_confirmed_at' => Carbon::parse('2026-11-30 15:59:59', 'UTC'),
+    ]);
+    $lastMonthOrder->items()->create([
+        'product_id' => $lastMonthProduct->id,
+        'product_name' => $lastMonthProduct->name,
+        'variant_name' => 'Default',
+        'quantity' => 100,
+        'unit_price' => '500.00',
+    ]);
+
+    $currentMonthOrder = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'completed',
+        'total' => '12000.00',
+        'payment_confirmed_at' => Carbon::parse('2026-11-30 16:00:00', 'UTC'),
+    ]);
+    $currentMonthOrder->items()->create([
+        'product_id' => $currentMonthProduct->id,
+        'product_name' => $currentMonthProduct->name,
+        'variant_name' => 'Default',
+        'quantity' => 2,
+        'unit_price' => '6000.00',
+    ]);
+
+    $response = $this->actingAs($admin)->get(route('admin.performance.index'));
+    $expectedMonthLabel = Carbon::parse('2026-12-01 00:00:00', 'UTC')
+        ->locale(app()->getLocale())
+        ->translatedFormat('F Y');
+
+    $response
+        ->assertSee($expectedMonthLabel)
+        ->assertViewHas('monthLabel', $expectedMonthLabel)
+        ->assertViewHas('salesRevenue', 12000.0)
+        ->assertViewHas('paidOrderCount', 1)
+        ->assertViewHas('topProducts', fn ($products): bool => $products->map(
+            fn ($product): array => [$product->product_name, (int) $product->units_sold],
+        )->all() === [
+            ['December product', 2],
+        ]);
+});
+
 it('forbids non-admin users from viewing sales performance', function () {
     $this->actingAs(User::factory()->create(['is_admin' => false]))
         ->get(route('admin.performance.index'))
