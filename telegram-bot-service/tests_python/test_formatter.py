@@ -1,0 +1,53 @@
+import unittest
+
+from python_bot.formatter import AccountListingFormatter
+
+
+class AccountListingFormatterTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.formatter = AccountListingFormatter()
+        self.rates = {"idr_per_myr": 3600, "idr_per_usd": 15000}
+
+    def test_blox_fruit_highlights_v4_but_keeps_v3_in_account_details(self) -> None:
+        output = self.formatter.telegram_html(
+            {
+                "account_template": "blox_fruit",
+                "status_label": "READY",
+                "username": "player <one>",
+                "race": "V3 HUMAN",
+                "fruit": "Leopard",
+                "melee": "Godhuman",
+                "sword": "Cursed Dual Katana",
+                "gun": "-",
+                "accessories": "-",
+                "price_idr": 50000,
+                "stat_refund": 2,
+            },
+            self.rates,
+        )
+
+        self.assertIn("<b>Leopard + Godhuman + Cursed Dual Katana</b>", output)
+        self.assertNotIn("<b>Leopard + V3 HUMAN", output)
+        self.assertIn("𝙍𝘼𝘾𝙀 :</b> V3 HUMAN", output)
+        self.assertIn("player &lt;one&gt;", output)
+
+    def test_generic_listing_includes_website_link_and_escapes_title(self) -> None:
+        output = self.formatter.telegram_html(
+            {
+                "account_template": "generic",
+                "game_category_name": "Example Game",
+                "website_title": 'Account "A"',
+                "username": "player",
+                "details": "rare items",
+                "price_idr": 50000,
+            },
+            self.rates,
+            "https://meoxstore.com/products/4",
+        )
+
+        self.assertIn("Account &quot;A&quot;", output)
+        self.assertIn('href="https://meoxstore.com/products/4"', output)
+
+
+if __name__ == "__main__":
+    unittest.main()
