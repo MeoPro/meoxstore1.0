@@ -119,7 +119,7 @@
                             <div class="store-review-card-header">
                                 <div>
                                     <h2 class="store-review-product">
-                                        @if ($review->product->status === 'active')
+                                        @if ($review->product->status === 'active' && ! $review->product->trashed())
                                             <a href="{{ route('product-details.show', ['product' => $review->product->slug]) }}">{{ $review->product->localizedName() }}</a>
                                         @else
                                             {{ $review->product->localizedName() }}

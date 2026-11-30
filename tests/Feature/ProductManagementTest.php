@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\PaymentSetting;
 use App\Models\Product;
 use App\Models\ProductCurrencyRate;
+use App\Models\ProductReview;
 use App\Models\ProductVariant;
 use App\Models\StoreSetting;
 use App\Models\User;
@@ -1557,9 +1558,9 @@ it('renders multi-select and delete controls for products and categories', funct
         ->assertSee('name="ids[]"', false)
         ->assertSee('value="activate"', false)
         ->assertSee('value="set_purchase_fields"', false)
+        ->assertSee('Remove from store (keep ratings)', false)
         ->assertSee('name="purchase_fields[0][key]"', false)
-        ->assertSee('same fields will replace the existing buyer fields', false)
-        ->assertSee('Permanently delete', false);
+        ->assertSee('same fields will replace the existing buyer fields', false);
 
     $this->get(route('admin.game-categories.index'))
         ->assertOk()
@@ -1655,7 +1656,7 @@ it('rejects duplicate buyer fields when bulk replacing product fields', function
     expect($product->fresh()->purchaseFields())->toBe($existingFields);
 });
 
-it('permanently deletes selected products and their images when they have no order history', function () {
+it('removes selected products from the store while keeping their images and variants', function () {
     Storage::fake('public');
     $this->actingAs(User::factory()->create());
     $firstProduct = Product::factory()->create(['image' => 'products/first.png']);
@@ -1669,40 +1670,123 @@ it('permanently deletes selected products and their images when they have no ord
         'ids' => [$firstProduct->id, $secondProduct->id],
     ])->assertRedirect();
 
-    $this->assertDatabaseMissing('products', ['id' => $firstProduct->id]);
-    $this->assertDatabaseMissing('products', ['id' => $secondProduct->id]);
-    $this->assertDatabaseMissing('product_variants', ['id' => $variantIds[0]]);
-    Storage::disk('public')->assertMissing('products/first.png');
-    Storage::disk('public')->assertMissing('products/second.png');
+    expect(Product::query()->find($firstProduct->id))->toBeNull()
+        ->and(Product::query()->find($secondProduct->id))->toBeNull()
+        ->and(Product::withTrashed()->findOrFail($firstProduct->id)->trashed())->toBeTrue()
+        ->and(Product::withTrashed()->findOrFail($secondProduct->id)->trashed())->toBeTrue();
+    $this->assertDatabaseHas('product_variants', ['id' => $variantIds[0]]);
+    Storage::disk('public')->assertExists('products/first.png');
+    Storage::disk('public')->assertExists('products/second.png');
 });
 
-it('prevents permanent product deletion when order history exists', function () {
-    $this->actingAs(User::factory()->create());
-    $product = Product::factory()->create();
-    $variant = $product->variants()->firstOrFail();
-    $order = Order::query()->create([
-        'user_id' => auth()->id(),
-        'status' => 'pending',
-        'total' => $variant->price,
-    ]);
-    $order->items()->create([
-        'product_id' => $product->id,
-        'product_variant_id' => $variant->id,
-        'product_name' => $product->name,
-        'variant_name' => $variant->name,
-        'quantity' => 1,
-        'unit_price' => $variant->price,
-    ]);
+it('removes products with order history while preserving their ratings', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    $products = collect();
+    $reviews = collect();
 
-    $this->delete(route('admin.products.destroy', $product))
-        ->assertSessionHasErrors('product');
+    foreach (['Individual delete product', 'Bulk delete product'] as $name) {
+        $product = Product::factory()->create(['name' => $name]);
+        $variant = $product->variants()->firstOrFail();
+        $order = Order::query()->create([
+            'user_id' => $user->id,
+            'status' => 'completed',
+            'total' => $variant->price,
+            'completed_at' => now(),
+            'customer_completed_at' => now(),
+        ]);
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_variant_id' => $variant->id,
+            'product_name' => $product->name,
+            'variant_name' => $variant->name,
+            'quantity' => 1,
+            'unit_price' => $variant->price,
+        ]);
+        $reviews->push(ProductReview::query()->create([
+            'product_id' => $product->id,
+            'user_id' => $user->id,
+            'order_id' => $order->id,
+            'rating' => 5,
+            'is_anonymous' => false,
+            'is_hidden' => false,
+            'comment' => 'Product rating remains after deletion.',
+        ]));
+        $products->push($product);
+    }
+
+    $this->delete(route('admin.products.destroy', $products[0]))
+        ->assertRedirect(route('admin.products.index'))
+        ->assertSessionHas('success', 'Product removed from the store. Its ratings and order history were kept.');
     $this->post(route('admin.products.bulk'), [
         'action' => 'delete',
-        'ids' => [$product->id],
-    ])->assertSessionHasErrors('ids');
+        'ids' => [$products[1]->id],
+    ])->assertRedirect()
+        ->assertSessionHas('success', 'Selected products removed from the store. Their ratings and order history were kept.');
 
-    $this->assertDatabaseHas('products', ['id' => $product->id]);
-    $this->assertDatabaseHas('order_items', ['product_id' => $product->id]);
+    foreach ($products as $index => $product) {
+        $review = $reviews[$index]->fresh();
+
+        expect(Product::query()->find($product->id))->toBeNull()
+            ->and(Product::withTrashed()->findOrFail($product->id)->trashed())->toBeTrue()
+            ->and($review->product->name)->toBe($product->name);
+        $this->assertDatabaseHas('product_reviews', [
+            'id' => $review->id,
+            'product_id' => $product->id,
+            'rating' => 5,
+        ]);
+        $this->assertDatabaseHas('order_items', ['product_id' => $product->id]);
+    }
+
+    $this->get(route('admin.products.index'))
+        ->assertDontSee('Individual delete product')
+        ->assertDontSee('Bulk delete product');
+    $this->get(route('reviews.index'))
+        ->assertSee('Individual delete product')
+        ->assertSee('Bulk delete product')
+        ->assertSee('Product rating remains after deletion.');
+    $this->get(route('product-details.show', $products[0]))
+        ->assertNotFound();
+});
+
+it('keeps deleted products detached when their categories are removed', function () {
+    $this->actingAs(User::factory()->create());
+    $gameCategory = GameCategory::factory()->create();
+    $itemCategory = ItemCategory::factory()->create();
+    $gameCategory->itemCategories()->attach($itemCategory);
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+    ]);
+    $product->delete();
+
+    $this->delete(route('admin.game-categories.destroy', $gameCategory))
+        ->assertRedirect(route('admin.game-categories.index'));
+
+    $this->assertDatabaseHas('products', [
+        'id' => $product->id,
+        'game_category_id' => null,
+        'item_category_id' => $itemCategory->id,
+    ]);
+
+    $this->delete(route('admin.item-categories.destroy', $itemCategory))
+        ->assertRedirect(route('admin.item-categories.index'));
+
+    $this->assertDatabaseHas('products', [
+        'id' => $product->id,
+        'game_category_id' => null,
+        'item_category_id' => null,
+    ]);
+    expect(Product::withTrashed()->findOrFail($product->id)->trashed())->toBeTrue();
+});
+
+it('does not reuse the slug of a removed product', function () {
+    $removedProduct = Product::factory()->create(['name' => 'Removed product']);
+    $removedProduct->delete();
+
+    $replacementProduct = Product::factory()->create(['name' => 'Removed product']);
+
+    expect($replacementProduct->slug)->not->toBe($removedProduct->slug);
 });
 
 it('archives selected item categories and deactivates their products', function () {

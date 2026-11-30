@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Product extends Model
@@ -16,6 +17,8 @@ class Product extends Model
 
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
+
+    use SoftDeletes;
 
     protected $fillable = [
         'game_category_id',
@@ -54,7 +57,7 @@ class Product extends Model
 
             $slug = $baseSlug;
             $suffix = 2;
-            while (self::query()
+            while (self::withTrashed()
                 ->where('slug', $slug)
                 ->when($product->exists, fn ($query) => $query->where('id', '!=', $product->getKey()))
                 ->exists()) {

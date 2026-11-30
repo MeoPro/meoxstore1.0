@@ -94,7 +94,7 @@
                     <option value="">Choose an action</option>
                     <option value="activate">Activate</option>
                     <option value="archive">Archive / deactivate</option>
-                    <option value="delete">Permanently delete</option>
+                    <option value="delete">Remove from store (keep ratings)</option>
                     <option value="set_purchase_fields" @selected($bulkAction === 'set_purchase_fields')>Set buyer fields</option>
                 </select>
                 @error('action')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
@@ -259,7 +259,7 @@
                             <div class="d-flex justify-content-end gap-2">
                                 <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.products.show', $product) }}">View</a>
                                 <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.products.edit', $product) }}">Edit</a>
-                                <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Permanently delete this product? Products with order history cannot be deleted.')">
+                                <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Remove this product from the store? Its ratings and order history will be kept.')">
                                     @csrf
                                     @method('DELETE')
                                     <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
@@ -377,7 +377,7 @@
                 }
 
                 if (actionSelect.value === 'delete') {
-                    if (!window.confirm('Permanently delete the selected products? Products with order history will be kept.')) {
+                    if (!window.confirm('Remove the selected products from the store? Their ratings and order history will be kept.')) {
                         event.preventDefault();
                     }
                 } else if (actionSelect.value === 'set_purchase_fields' &&

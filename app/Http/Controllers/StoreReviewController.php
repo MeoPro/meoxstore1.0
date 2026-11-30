@@ -31,7 +31,7 @@ class StoreReviewController extends Controller
 
         $reviews = $this->visibleCompletedPurchaseReviews()
             ->with([
-                'product:id,name,slug,status',
+                'product:id,name,slug,status,deleted_at',
                 'user:id,name',
             ])
             ->latest()

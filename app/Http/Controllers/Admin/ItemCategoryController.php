@@ -319,7 +319,7 @@ class ItemCategoryController extends Controller
         $imagePath = DB::transaction(function () use ($itemCategory): ?string {
             $lockedCategory = ItemCategory::query()->lockForUpdate()->findOrFail($itemCategory->id);
             if ($lockedCategory->parent_id === null) {
-                $lockedCategory->products()->update([
+                $lockedCategory->products()->withTrashed()->update([
                     'item_category_id' => null,
                     'status' => 'inactive',
                 ]);
@@ -386,7 +386,7 @@ class ItemCategoryController extends Controller
                 ]);
             }
 
-            Product::query()->whereIn('item_category_id', $validated['ids'])->update([
+            Product::withTrashed()->whereIn('item_category_id', $validated['ids'])->update([
                 'item_category_id' => null,
                 'status' => 'inactive',
             ]);

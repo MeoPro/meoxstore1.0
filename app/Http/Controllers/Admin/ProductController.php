@@ -348,32 +348,15 @@ class ProductController extends Controller
      */
     public function destroy(Product $product): RedirectResponse
     {
-        if ($product->orderItems()->exists()) {
-            throw ValidationException::withMessages([
-                'product' => 'Products with order history cannot be permanently deleted. Deactivate the product instead.',
-            ]);
-        }
-
-        $imagePath = DB::transaction(function () use ($product): ?string {
+        DB::transaction(function () use ($product): void {
             $lockedProduct = Product::query()->lockForUpdate()->findOrFail($product->id);
-
-            if ($lockedProduct->orderItems()->exists()) {
-                throw ValidationException::withMessages([
-                    'product' => 'Products with order history cannot be permanently deleted. Deactivate the product instead.',
-                ]);
-            }
-
-            $imagePath = $lockedProduct->image;
             $lockedProduct->delete();
-
-            return $imagePath;
         });
 
-        if ($imagePath !== null) {
-            Storage::disk('public')->delete($imagePath);
-        }
-
-        return redirect()->route('admin.products.index')->with('success', 'Product permanently deleted.');
+        return redirect()->route('admin.products.index')->with(
+            'success',
+            'Product removed from the store. Its ratings and order history were kept.',
+        );
     }
 
     public function bulk(Request $request): RedirectResponse
@@ -391,7 +374,7 @@ class ProductController extends Controller
         $validated = $request->validate($rules);
         $purchaseFields = array_values($validated['purchase_fields'] ?? []);
 
-        $imagePaths = DB::transaction(function () use ($validated, $purchaseFields): array {
+        DB::transaction(function () use ($validated, $purchaseFields): void {
             $products = Product::query()
                 ->whereKey($validated['ids'])
                 ->orderBy('id')
@@ -410,43 +393,30 @@ class ProductController extends Controller
                     $product->save();
                 }
 
-                return [];
+                return;
             }
 
             if ($validated['action'] === 'archive') {
                 Product::query()->whereKey($validated['ids'])->update(['status' => 'inactive']);
 
-                return [];
+                return;
             }
 
             if ($validated['action'] === 'activate') {
                 Product::query()->whereKey($validated['ids'])->update(['status' => 'active']);
 
-                return [];
+                return;
             }
 
-            if (Product::query()->whereKey($validated['ids'])->whereHas('orderItems')->exists()) {
-                throw ValidationException::withMessages([
-                    'ids' => 'Products with order history cannot be permanently deleted. Deactivate them instead.',
-                ]);
-            }
-
-            $imagePaths = $products->pluck('image')->filter()->unique()->values()->all();
             foreach ($products as $product) {
                 $product->delete();
             }
-
-            return $imagePaths;
         });
-
-        if ($imagePaths !== []) {
-            Storage::disk('public')->delete($imagePaths);
-        }
 
         $message = match ($validated['action']) {
             'activate' => 'Selected products activated.',
             'archive' => 'Selected products deactivated.',
-            'delete' => 'Selected products permanently deleted.',
+            'delete' => 'Selected products removed from the store. Their ratings and order history were kept.',
             'set_purchase_fields' => 'Customer fields replaced for selected products.',
         };
 

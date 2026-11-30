@@ -154,8 +154,8 @@ class GameCategoryController extends Controller
             $itemCategoryIds = $lockedCategory->itemCategories()->pluck('item_categories.id')->all();
 
             ItemCategory::query()->whereKey($itemCategoryIds)->update(['status' => 'inactive']);
-            Product::query()->whereIn('item_category_id', $itemCategoryIds)->update(['status' => 'inactive']);
-            $lockedCategory->products()->update([
+            Product::withTrashed()->whereIn('item_category_id', $itemCategoryIds)->update(['status' => 'inactive']);
+            $lockedCategory->products()->withTrashed()->update([
                 'game_category_id' => null,
                 'status' => 'inactive',
             ]);
@@ -207,8 +207,8 @@ class GameCategoryController extends Controller
                 ->all();
 
             ItemCategory::query()->whereKey($itemCategoryIds)->update(['status' => 'inactive']);
-            Product::query()->whereIn('item_category_id', $itemCategoryIds)->update(['status' => 'inactive']);
-            Product::query()->whereIn('game_category_id', $validated['ids'])->update([
+            Product::withTrashed()->whereIn('item_category_id', $itemCategoryIds)->update(['status' => 'inactive']);
+            Product::withTrashed()->whereIn('game_category_id', $validated['ids'])->update([
                 'game_category_id' => null,
                 'status' => 'inactive',
             ]);
