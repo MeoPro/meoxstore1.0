@@ -416,7 +416,7 @@ it('renders expandable desktop order details for products with more than two fie
         ->assertSee('position: static;', false);
 });
 
-it('hides a sole cart variant and emphasizes the subtotal', function () {
+it('hides a sole variant on all cart viewports and places unit price under the product name', function () {
     $singleVariantProduct = Product::factory()->create(['status' => 'active']);
     $singleVariant = $singleVariantProduct->variants()->firstOrFail();
     $singleVariant->update(['stock' => 5, 'maximum_quantity' => 5]);
@@ -431,17 +431,26 @@ it('hides a sole cart variant and emphasizes the subtotal', function () {
         'maximum_quantity' => 5,
     ]);
 
-    $this->withSession(['cart' => [
+    $response = $this->withSession(['cart' => [
         $singleVariant->id => 2,
         $firstVariant->id => 1,
         $additionalVariant->id => 1,
     ]])
-        ->get(route('cart.index'))
+        ->get(route('cart.index'));
+
+    $response
         ->assertSee('class="cart-item-variant cart-item-variant-single"', false)
         ->assertSee('Premium')
         ->assertSee('.cart-item-variant-single { display: none; }', false)
-        ->assertSee('.cart-unit-price-value', false)
-        ->assertSee('.cart-item-subtotal { color: #1976bd; font-size: 20px; font-weight: 700; }', false);
+        ->assertSee('class="cart-unit-price-desktop d-none d-md-block"', false)
+        ->assertSee('class="cart-unit-price-mobile d-md-none"', false)
+        ->assertSee('.cart-item-subtotal { color: #1976bd; font-size: 20px; font-weight: 700; }', false)
+        ->assertDontSee(__('store.unit_price'));
+
+    $content = $response->getContent();
+
+    expect(strpos($content, 'cart-unit-price-desktop'))
+        ->toBeLessThan(strpos($content, 'cart-item-subtotal">'));
 });
 
 it('removes only selected cart items and their saved details', function () {

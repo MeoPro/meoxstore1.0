@@ -26,7 +26,6 @@
         .cart-item-main h2 { font-size: 16px; font-weight: 650; margin: 0 0 5px; }
         .cart-item-main .form-check-input { flex: 0 0 auto; margin: 0; }
         .cart-item-price { color: #1976bd; font-size: 18px; font-weight: 700; }
-        .cart-unit-price { color: #798394; display: block; font-size: 12px; font-weight: 400; }
         .cart-item-subtotal { color: #798394; display: block; font-size: 12px; font-weight: 400; margin-top: 4px; }
         .cart-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
         .cart-quantity-form { align-items: center; display: inline-flex; gap: 0; }
@@ -64,6 +63,7 @@
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
         @media (max-width: 900px) { .cart-layout { grid-template-columns: 1fr; } .cart-summary { position: static; } }
+        .cart-item-variant-single { display: none; }
         .cart-desktop-purchase-summary { display: none; }
         @media (min-width: 992px) {
             .cart-page .page-heading.header-text {
@@ -78,10 +78,8 @@
             .cart-page main.section { margin-top: 0; }
             .cart-toolbar .form-check-input { accent-color: #2877c9; }
             .cart-toolbar-actions [data-delete-selected] { color: #2877c9 !important; font-size: 15px; font-weight: 600; }
-            .cart-item-variant-single { display: none; }
             .cart-item-price { text-align: right; }
-            .cart-unit-price { color: #798394; font-size: 12px; }
-            .cart-unit-price-value { color: #697586; font-size: 12px; font-weight: 500; }
+            .cart-unit-price-desktop { color: #697586; font-size: 13px; margin-top: 4px; }
             .cart-item-subtotal { color: #1976bd; font-size: 20px; font-weight: 700; }
             .cart-actions {
                 align-items: start;
@@ -317,13 +315,13 @@
                 -webkit-box-orient: vertical;
                 -webkit-line-clamp: 2;
             }
-            .cart-item-variant {
+            .cart-item-variant-line {
                 color: #5b6472;
-                display: block;
                 font-size: 12px;
                 line-height: 1.4;
                 overflow-wrap: anywhere;
             }
+            .cart-item-variant { display: inline; }
             .cart-unit-price-mobile { color: #5b6472; white-space: nowrap; }
             .cart-seller-note { color: #5b6472; font-size: 12px; margin: 6px 0 0; }
             .cart-item-price { display: none; }
@@ -660,12 +658,15 @@
                                         @endif
                                         <div class="cart-item-main-info">
                                             <h2>{{ $variant?->product?->localizedName() ?? __('store.unavailable') }}</h2>
-                                            <span class="cart-item-variant {{ $variant?->product?->variants_count == 1 ? 'cart-item-variant-single' : '' }}">
-                                                {{ $variant?->name ?? __('store.unavailable') }}
+                                            @if ($variant)
+                                                <span class="cart-unit-price-desktop d-none d-md-block">{{ $item['currencySymbol'] }} {{ number_format($item['displayUnitPrice'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
+                                            @endif
+                                            <div class="cart-item-variant-line">
+                                                <span class="cart-item-variant {{ $variant?->product?->variants_count == 1 ? 'cart-item-variant-single' : '' }}">{{ $variant?->name ?? __('store.unavailable') }}</span>
                                                 @if ($variant)
-                                                    <span class="cart-unit-price-mobile d-md-none"> · {{ $item['currencySymbol'] }} {{ number_format($item['displayUnitPrice'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
+                                                    <span class="cart-unit-price-mobile d-md-none">@if ($variant->product->variants_count > 1) · @endif {{ $item['currencySymbol'] }} {{ number_format($item['displayUnitPrice'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
                                                 @endif
-                                            </span>
+                                            </div>
                                             @unless ($item['available'])
                                                 <div class="text-danger small">
                                                     {{ $item['robuxUnavailable'] ? __('store.robux_transactions_disabled') : __('store.unavailable') }}
@@ -680,11 +681,7 @@
                                         @if ($variant && $item['available'])
                                             <span class="cart-stock-badge d-none d-lg-inline-flex">Stok {{ $variant->stock }}</span>
                                         @endif
-                                        <span class="cart-unit-price">
-                                            {{ __('store.unit_price') }}:
-                                            <span class="cart-unit-price-value">{{ $item['currencySymbol'] }} {{ number_format($item['displayUnitPrice'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
-                                        </span>
-                                        <span class="cart-item-subtotal">{{ __('store.subtotal') }}: {{ $item['currencySymbol'] }} {{ number_format($item['displaySubtotal'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
+                                        <span class="cart-item-subtotal">{{ $item['currencySymbol'] }} {{ number_format($item['displaySubtotal'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
                                     </div>
                                     <div class="cart-actions">
                                         @if ($variant && $item['available'])
@@ -945,7 +942,7 @@
                         checkbox.dataset.subtotal = String(subtotal);
                     }
                     if (subtotalNode) {
-                        subtotalNode.textContent = `{{ __('store.subtotal') }}: ${currencySymbol} ${formatPrice(subtotal)}`;
+                       subtotalNode.textContent = `${currencySymbol} ${formatPrice(subtotal)}`;
                     }
                     if (mobileSubtotalNode) {
                         mobileSubtotalNode.textContent = `${currencySymbol} ${formatPrice(subtotal)}`;
