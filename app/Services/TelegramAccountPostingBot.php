@@ -33,10 +33,13 @@ class TelegramAccountPostingBot
         'money' => '-',
         'aquarium_money' => '-',
         'aquarium_exp' => '-',
-        'day' => '-',
-        'diamond' => '-',
-        'class' => '-',
-        'haki' => 'SKY JUMP, BODY, FLASH STEP',
+        'fruit' => '-',
+        'melee' => '-',
+        'sword' => '-',
+        'gun' => '-',
+        'accessories' => '-',
+        'belly' => '-',
+        'fragment' => '-',
         'race' => 'V3 HUMAN',
         'awaken' => '-',
         'permanent' => '-',
@@ -50,7 +53,6 @@ class TelegramAccountPostingBot
     private const SETTING_LABELS = [
         'account_status' => 'Status akun',
         'status_label' => 'Label posting',
-        'haki' => 'Haki',
         'race' => 'Race',
         'awaken' => 'Awaken',
         'permanent' => 'Permanent',
@@ -223,7 +225,7 @@ class TelegramAccountPostingBot
             "/rates — lihat kurs saat ini\n".
             "/setrate RM 3600 — atur kurs Telegram IDR per 1 RM\n".
             "/setrate USD 15000 — atur kurs Telegram IDR per 1 USD\n\n".
-            'Kelola kategori dan jenis item dari menu utama. Nilai default Haki, Race, Awaken, Permanent, Gamepass, dan Stat Refund otomatis dipakai; ubah kapan saja lewat /settings.';
+            'Kelola kategori dan jenis item dari menu utama. Nilai default Race, Awaken, Permanent, Gamepass, dan Stat Refund dipakai jika kamu mengirim /skip; ubah kapan saja lewat /settings.';
     }
 
     /**
@@ -1029,10 +1031,20 @@ class TelegramAccountPostingBot
 
         return match ($step) {
             'username' => 'website_title',
-            'website_title' => 'day',
-            'day' => 'diamond',
-            'diamond' => 'class',
-            'class' => 'price',
+            'website_title' => 'fruit',
+            'fruit' => 'race',
+            'race' => 'melee',
+            'melee' => 'sword',
+            'sword' => 'gun',
+            'gun' => 'accessories',
+            'accessories' => 'level',
+            'level' => 'belly',
+            'belly' => 'fragment',
+            'fragment' => 'awaken',
+            'awaken' => 'permanent',
+            'permanent' => 'gamepass',
+            'gamepass' => 'stat_refund',
+            'stat_refund' => 'price',
             'price' => 'preview',
             default => 'preview',
         };
@@ -1049,12 +1061,13 @@ class TelegramAccountPostingBot
             'money' => 'Masukkan jumlah Money Fisch, atau /skip jika tidak ada.',
             'aquarium_money' => 'Masukkan jumlah Aquarium Money, atau /skip jika tidak ada.',
             'aquarium_exp' => 'Masukkan jumlah Aquarium EXP, atau /skip jika tidak ada.',
-            'day' => 'Masukkan jumlah Day akun Blox Fruit, atau /skip jika tidak ada.',
-            'diamond' => 'Masukkan jumlah Diamond, atau /skip jika tidak ada.',
-            'class' => 'Masukkan Class akun Blox Fruit, atau /skip jika tidak ada.',
+            'fruit' => 'Masukkan Fruit akun Blox Fruit, atau /skip jika tidak ada.',
+            'melee' => 'Masukkan Melee unggulan (contoh: 🔴 Sanguine Art), atau /skip jika tidak ada.',
+            'sword' => 'Masukkan Sword unggulan (contoh: ⚔️ CDK), atau /skip jika tidak ada.',
+            'gun' => 'Masukkan Gun unggulan (contoh: 🎸 Skull Guitar), atau /skip jika tidak ada.',
+            'accessories' => 'Masukkan aksesoris unggulan (contoh: ⚜️ Limited), atau /skip jika tidak ada.',
             'belly' => 'Masukkan jumlah Belly, atau /skip jika kosong.',
             'fragment' => 'Masukkan jumlah Fragment, atau /skip jika kosong.',
-            'haki' => 'Masukkan Haki. Default: SKY JUMP, BODY, FLASH STEP. Kirim /skip untuk memakai default.',
             'race' => 'Masukkan Race. Default: V3 HUMAN. Kirim /skip untuk memakai default.',
             'awaken' => 'Masukkan status Awaken, atau /skip untuk "-".',
             'permanent' => 'Masukkan Permanent, atau /skip untuk "-".',
@@ -1075,9 +1088,14 @@ class TelegramAccountPostingBot
         $replyMarkup = $this->previousStep($step, (string) ($draft->data['account_template'] ?? 'blox_fruit')) === null
             ? ['inline_keyboard' => []]
             : ['inline_keyboard' => [$this->draftBackButtonRow()]];
+        $prompt = $step === 'level'
+            ? (($draft->data['account_template'] ?? 'blox_fruit') === 'fisch'
+                ? 'Masukkan Level akun Fisch (angka), atau /skip jika tidak ada.'
+                : 'Masukkan Level akun Blox Fruit (angka), atau /skip jika tidak ada.')
+            : ($prompts[$step] ?? 'Kirim jawaban untuk melanjutkan.');
         $this->sendDraftMessage(
             $draft,
-            $photoNotice.($prompts[$step] ?? 'Kirim jawaban untuk melanjutkan.'),
+            $photoNotice.$prompt,
             $replyMarkup,
         );
     }
@@ -1500,10 +1518,20 @@ class TelegramAccountPostingBot
             'photos' => 'game',
             'username' => 'photos',
             'website_title' => 'username',
-            'day' => 'website_title',
-            'diamond' => 'day',
-            'class' => 'diamond',
-            'price' => 'class',
+            'fruit' => 'website_title',
+            'race' => 'fruit',
+            'melee' => 'race',
+            'sword' => 'melee',
+            'gun' => 'sword',
+            'accessories' => 'gun',
+            'level' => 'accessories',
+            'belly' => 'level',
+            'fragment' => 'belly',
+            'awaken' => 'fragment',
+            'permanent' => 'awaken',
+            'gamepass' => 'permanent',
+            'stat_refund' => 'gamepass',
+            'price' => 'stat_refund',
             'preview' => 'price',
             default => null,
         };

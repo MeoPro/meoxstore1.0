@@ -85,22 +85,62 @@ class AccountListingFormatter
      */
     private function bloxFruitTelegramHtml(array $data, array $rates, ?string $productUrl): string
     {
+        $race = (string) ($data['race'] ?? '-');
+        $highlightItems = [(string) ($data['fruit'] ?? '-')];
+        if (preg_match('/\bV4\b/i', $race) === 1) {
+            $highlightItems[] = $race;
+        }
+        array_push(
+            $highlightItems,
+            (string) ($data['melee'] ?? '-'),
+            (string) ($data['sword'] ?? '-'),
+            (string) ($data['gun'] ?? '-'),
+            (string) ($data['accessories'] ?? '-'),
+        );
+        $highlightItems = array_filter(
+            $highlightItems,
+            fn (string $item): bool => trim($item) !== '' && trim($item) !== '-',
+        );
+
         $lines = [
             '<b>#'.$this->escape($data['status_label'] ?? 'READY✅').'</b>',
+        ];
+
+        if ($highlightItems !== []) {
+            $lines[] = '';
+            $lines[] = '<b>'.implode(' + ', array_map(
+                fn (string $item): string => $this->escape($item),
+                $highlightItems,
+            )).'</b>';
+        }
+
+        $statRefund = trim((string) ($data['stat_refund'] ?? '-'));
+        $statRefund = $statRefund === '' || $statRefund === '-'
+            ? '-'
+            : $statRefund.' (KODE)';
+        array_push(
+            $lines,
             '',
             '💵<b>𝙋𝙍𝙄𝘾𝙀 :</b> '.$this->formattedPrice((float) ($data['price_idr'] ?? 0), $rates),
             '',
             '⚙️<b>𝙎𝙏𝘼𝙏𝙐𝙎 :</b> 🛡'.$this->escape($data['account_status'] ?? '100% SAFE ANTI HB, NO VERIFIKASI'),
             '❌<b>𝙉𝙊𝙍𝙀𝙁𝙁</b>',
-            '👀<b>𝙉𝘼𝙈𝙀 :</b> '.$this->escape($data['username']),
-            '➡️<b>𝘿𝘼𝙔 :</b> '.$this->escape((string) ($data['day'] ?? '-')),
-            '➡️<b>𝘿𝙄𝘼𝙈𝙊𝙉𝘿 :</b> '.$this->escape((string) ($data['diamond'] ?? '-')),
-            '➡️<b>𝘾𝙇𝘼𝙎𝙎 :</b> '.$this->escape((string) ($data['class'] ?? '-')),
-        ];
+            '👀<b>𝙉𝘼𝙈𝙀 :</b> '.$this->escape((string) ($data['username'] ?? '')),
+            '➡️<b>𝙇𝙀𝙑𝙀𝙇 :</b> '.$this->escape((string) ($data['level'] ?? '-')),
+            '➡️<b>𝙁𝙍𝙐𝙄𝙏 :</b> '.$this->escape((string) ($data['fruit'] ?? '-')),
+            '➡️<b>𝘽𝙀𝙇𝙇𝙔 :</b> '.$this->escape((string) ($data['belly'] ?? '-')),
+            '➡️<b>𝙁𝙍𝘼𝙂𝙈𝙀𝙉𝙏 :</b> '.$this->escape((string) ($data['fragment'] ?? '-')),
+            '',
+            '➡️<b>𝙍𝘼𝘾𝙀 :</b> '.$this->escape($race),
+            '➡️<b>𝘼𝙒𝙀𝙆𝙀𝙉 :</b> '.$this->escape((string) ($data['awaken'] ?? '-')),
+            '➡️<b>𝙋𝙀𝙍𝙈𝘼𝙉𝙀𝙉𝙏 :</b> '.$this->escape((string) ($data['permanent'] ?? '-')),
+            '➡️<b>𝙂𝘼𝙈𝙀𝙋𝘼𝙎𝙎 :</b> '.$this->escape((string) ($data['gamepass'] ?? '-')),
+            '➡️<b>𝙎𝙏𝘼𝙏 𝙍𝙀𝙁𝙐𝙉𝘿 :</b> '.$this->escape($statRefund),
+        );
 
         $lines[] = '';
-        $lines[] = '🌐Telegram : t.me/Meoxstores';
-        $lines[] = 'Instagram : @akunbloxfruit.store';
+        $lines[] = '🌐<b>CHAT :</b> t.me/Meoxstores';
+        $lines[] = '📷<b>@akunbloxfruit.store</b>';
 
         if ($productUrl !== null) {
             $lines[] = '';
