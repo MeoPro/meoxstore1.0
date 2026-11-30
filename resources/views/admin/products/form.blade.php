@@ -147,7 +147,7 @@
                 <div class="col-12">
                     <label class="form-label" for="meta_description">SEO meta description <span class="text-muted">(optional)</span></label>
                     <textarea class="form-control @error('meta_description') is-invalid @enderror" id="meta_description" name="meta_description" rows="3" maxlength="320">{{ old('meta_description', $product->meta_description) }}</textarea>
-                    <div class="form-text">Used in search metadata for this product. Leave blank to generate it from the product name and description.</div>
+                    <div class="form-text">Used in search metadata for this product. Leave blank to generate it from the product name and description; if the description is empty, the product fallback template from the store translations is used. It does not inherit item-category SEO.</div>
                     @error('meta_description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-12">

@@ -152,7 +152,7 @@ return [
     'trending_items_empty' => 'Tiada item terjual buat masa ini.',
     'daily_picks_label' => 'Pilihan Harian',
     'daily_picks_title' => 'Pilihan Hari Ini',
-    'daily_picks_empty' => 'Tiada produk tersedia hari ini.',
+    'daily_picks_empty' => 'Tiada produk yang telah terjual.',
     'daily_pick_badge' => 'Pilihan Hari Ini',
     'best_selling_game_categories' => 'Kategori Game Paling Laris',
     'best_selling_item_categories' => 'Kategori Item Paling Laris',

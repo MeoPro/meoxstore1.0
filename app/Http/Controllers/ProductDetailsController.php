@@ -55,8 +55,8 @@ class ProductDetailsController extends Controller
 
         $product->load([
             'gameCategory:id,name,slug',
-            'itemCategory:id,name,slug,meta_description,bobux_type,uses_robux',
-            'itemSubcategories:id,parent_id,name,slug,meta_description',
+            'itemCategory:id,name,slug,bobux_type,uses_robux',
+            'itemSubcategories:id,parent_id,name,slug',
             'reviews' => fn ($query) => $query->where('is_hidden', false)->with('user:id,name')->latest()->limit(20),
             'variants' => fn ($query) => $query
                 ->where('status', 'active')
@@ -78,16 +78,11 @@ class ProductDetailsController extends Controller
         if ($product->is_account_listing) {
             $productDescription = $this->accountListingFormatter->stylizeAccountCategoryLabels($productDescription);
         }
-        $categoryMetaDescription = $product->itemSubcategories
-            ->first(fn (ItemCategory $subcategory): bool => filled($subcategory->meta_description))
-            ?->metaDescriptionFor($product->localizedName())
-            ?? $product->itemCategory?->metaDescriptionFor($product->localizedName());
         $metaDescription = filled($product->meta_description)
             ? $product->meta_description
-            : ($categoryMetaDescription
-                ?? (filled($product->description)
-                    ? Str::limit(Str::squish($product->localizedName().'. '.strip_tags($productDescription)), 160)
-                    : __('store.product_meta_description', ['product' => $product->localizedName()])));
+            : (filled($product->description)
+                ? Str::limit(Str::squish($product->localizedName().'. '.strip_tags($productDescription)), 160)
+                : __('store.product_meta_description', ['product' => $product->localizedName()]));
 
         $currencyRates = ProductCurrencyRate::current();
         $availableVariants = $product->variants->where('stock', '>', 0);

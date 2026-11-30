@@ -12,7 +12,6 @@ use App\Models\StoreSetting;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
@@ -40,34 +39,24 @@ class HomeController extends Controller
             ->limit(5)
             ->get();
 
-        $dailyPickDay = now();
-        $dailyPickKey = 'homepage.daily-picks.'.$dailyPickDay->toDateString();
+        $dailyPickProductId = Product::query()
+            ->join('order_items', 'order_items.product_id', '=', 'products.id')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.status', 'completed')
+            ->where('products.status', 'active')
+            ->whereHas('variants', $availableVariants)
+            ->orderByRaw('COALESCE(orders.completed_at, orders.created_at) DESC')
+            ->orderByDesc('orders.id')
+            ->orderByDesc('order_items.id')
+            ->value('products.id');
 
-        /** @var list<int> $dailyPickIds */
-        $dailyPickIds = Cache::remember(
-            $dailyPickKey,
-            $dailyPickDay->copy()->endOfDay(),
-            fn (): array => Product::query()
+        $dailyPicks = $dailyPickProductId === null
+            ? collect()
+            : $this->homepageProductCardQuery()
+                ->whereKey($dailyPickProductId)
                 ->where('status', 'active')
                 ->whereHas('variants', $availableVariants)
-                ->inRandomOrder()
-                ->limit(random_int(5, 10))
-                ->pluck('id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all(),
-        );
-
-        $dailyPicksById = $this->homepageProductCardQuery()
-            ->whereKey($dailyPickIds)
-            ->where('status', 'active')
-            ->whereHas('variants', $availableVariants)
-            ->get()
-            ->keyBy('id');
-
-        $dailyPicks = collect($dailyPickIds)
-            ->map(fn (int $id) => $dailyPicksById->get($id))
-            ->filter()
-            ->values();
+                ->get();
 
         $bestSellingGameCategoryIds = Product::query()
             ->join('order_items', 'order_items.product_id', '=', 'products.id')

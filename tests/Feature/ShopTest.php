@@ -10,7 +10,6 @@ use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -200,7 +199,7 @@ it('uses the most specific manual category description and falls back up the hie
         ->assertSee('name="description" content="Manual game page description."', false);
 });
 
-it('replaces category SEO placeholders and uses subcategory then parent descriptions for products', function () {
+it('keeps item category SEO descriptions separate from product metadata', function () {
     $itemCategory = ItemCategory::factory()->create([
         'name' => 'Joki',
         'meta_description' => 'Custom [kategori item] [nama produk] Blox Fruits terpercaya di MeoXStore.',
@@ -213,17 +212,22 @@ it('replaces category SEO placeholders and uses subcategory then parent descript
     $product = Product::factory()->create([
         'name' => 'Carry Sea 3',
         'item_category_id' => $itemCategory->id,
-        'description' => 'Product description should not override category SEO.',
+        'description' => 'A useful product description.',
     ]);
     $product->variants()->update(['stock' => 3]);
     $product->itemSubcategories()->attach($subcategory);
 
     $this->get(route('product-details.show', $product))
-        ->assertSee('name="description" content="Layanan Sea 3 untuk Carry Sea 3 di Blox Fruits."', false);
+        ->assertSee('name="description" content="Carry Sea 3. A useful product description."', false)
+        ->assertDontSee('Layanan Sea 3 untuk Carry Sea 3 di Blox Fruits.');
 
-    $subcategory->update(['meta_description' => null]);
+    $product->update(['description' => null]);
     $this->get(route('product-details.show', $product))
-        ->assertSee('name="description" content="Custom Joki Carry Sea 3 Blox Fruits terpercaya di MeoXStore."', false);
+        ->assertSee('name="description" content="'.e(__('store.product_meta_description', [
+            'product' => 'Carry Sea 3',
+        ])).'"', false)
+        ->assertDontSee('Layanan Sea 3 untuk Carry Sea 3 di Blox Fruits.')
+        ->assertDontSee('Custom Joki Carry Sea 3 Blox Fruits terpercaya di MeoXStore.');
 
     $this->get(route('shop', ['item_category' => $itemCategory->slug]))
         ->assertSee('name="description" content="Custom Joki produk Blox Fruits terpercaya di MeoXStore."', false);
@@ -251,39 +255,80 @@ it('redirects legacy public-directory URLs to the same path and preserves query 
         ->assertRedirect(url('/'));
 });
 
-it('shows a stable daily selection of five to ten available products', function () {
+it('shows the last completed purchase as the single daily pick and includes cashier sales', function () {
     $this->travelTo(Carbon::parse('2026-01-15 10:00:00'));
-    Cache::forget('homepage.daily-picks.2026-01-15');
+    $buyer = User::factory()->create();
+    $olderProduct = Product::factory()->create(['name' => 'Older completed purchase']);
+    $cashierProduct = Product::factory()->create(['name' => 'Latest cashier purchase']);
+    $soldOutProduct = Product::factory()->create(['name' => 'Sold-out recent purchase']);
+    $pendingProduct = Product::factory()->create(['name' => 'Pending purchase']);
+    $products = [$olderProduct, $cashierProduct, $soldOutProduct, $pendingProduct];
+    foreach ($products as $product) {
+        $product->variants()->update([
+            'stock' => $product->is($soldOutProduct) ? 0 : 10,
+            'maximum_quantity' => 10,
+        ]);
+    }
 
-    $availableProducts = Product::factory()->count(12)->create();
-    $availableProducts->each(fn (Product $product) => $product->variants()->update([
-        'stock' => 10,
-        'maximum_quantity' => 10,
-    ]));
-    $soldOutProduct = Product::factory()->create(['name' => 'Sold out daily pick']);
-    $soldOutProduct->variants()->update(['stock' => 0]);
+    $recordPurchase = function (Product $product, string $status, ?string $completedAt, string $source = 'storefront') use ($buyer): void {
+        $order = Order::query()->create([
+            'user_id' => $buyer->id,
+            'status' => $status,
+            'source' => $source,
+            'total' => 500,
+            'completed_at' => $completedAt,
+        ]);
+        $variant = $product->variants()->firstOrFail();
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_variant_id' => $variant->id,
+            'product_name' => $product->name,
+            'variant_name' => $variant->name,
+            'quantity' => 1,
+            'unit_price' => 500,
+        ]);
+    };
+    $recordPurchase($olderProduct, 'completed', '2026-01-15 09:00:00');
+    $recordPurchase($cashierProduct, 'completed', '2026-01-15 09:30:00', 'cashier');
+    $recordPurchase($soldOutProduct, 'completed', '2026-01-15 09:45:00');
+    $recordPurchase($pendingProduct, 'pending', null);
 
-    $firstPickIds = [];
     $this->get(route('home'))
         ->assertSee(__('store.daily_picks_title'))
         ->assertSee('data-daily-picks', false)
-        ->assertViewHas('dailyPicks', function ($dailyPicks) use (&$firstPickIds, $soldOutProduct): bool {
-            $firstPickIds = $dailyPicks->pluck('id')->all();
+        ->assertViewHas('dailyPicks', fn ($dailyPicks): bool => $dailyPicks->modelKeys() === [$cashierProduct->id]);
 
-            return count($firstPickIds) >= 5
-                && count($firstPickIds) <= 10
-                && ! $dailyPicks->contains('id', $soldOutProduct->id);
-        });
+    $newestProduct = Product::factory()->create(['name' => 'New purchase after page load']);
+    $newestProduct->variants()->update(['stock' => 10, 'maximum_quantity' => 10]);
+    $this->travelTo(Carbon::parse('2026-01-15 10:01:00'));
+    $recordPurchase($newestProduct, 'completed', now()->toDateTimeString());
 
-    $secondPickIds = [];
     $this->get(route('home'))
-        ->assertViewHas('dailyPicks', function ($dailyPicks) use (&$secondPickIds): bool {
-            $secondPickIds = $dailyPicks->pluck('id')->all();
+        ->assertViewHas('dailyPicks', fn ($dailyPicks): bool => $dailyPicks->modelKeys() === [$newestProduct->id]);
+});
 
-            return count($secondPickIds) >= 5 && count($secondPickIds) <= 10;
-        });
+it('does not show a daily pick before any completed purchase', function () {
+    $buyer = User::factory()->create();
+    $product = Product::factory()->create(['name' => 'Pending only product']);
+    $product->variants()->update(['stock' => 10, 'maximum_quantity' => 10]);
+    $variant = $product->variants()->firstOrFail();
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'pending',
+        'total' => 500,
+    ]);
+    $order->items()->create([
+        'product_id' => $product->id,
+        'product_variant_id' => $variant->id,
+        'product_name' => $product->name,
+        'variant_name' => $variant->name,
+        'quantity' => 1,
+        'unit_price' => 500,
+    ]);
 
-    expect($secondPickIds)->toBe($firstPickIds);
+    $this->get(route('home'))
+        ->assertSee(__('store.daily_picks_empty'))
+        ->assertViewHas('dailyPicks', fn ($dailyPicks): bool => $dailyPicks->isEmpty());
 });
 
 it('uses actual sales and review ratings for daily picks', function () {
@@ -318,8 +363,6 @@ it('uses actual sales and review ratings for daily picks', function () {
         'rating' => 4,
         'comment' => 'A real review.',
     ]);
-    Cache::put('homepage.daily-picks.2026-01-15', $dailyPickProducts->modelKeys(), now()->endOfDay());
-
     $this->get(route('home'))
         ->assertViewHas('dailyPicks', function ($dailyPicks) use ($product): bool {
             $dailyPick = $dailyPicks->firstWhere('id', $product->id);

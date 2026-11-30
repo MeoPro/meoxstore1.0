@@ -152,7 +152,7 @@ return [
     'trending_items_empty' => 'No items have been sold yet.',
     'daily_picks_label' => 'Daily Picks',
     'daily_picks_title' => "Today's Picks",
-    'daily_picks_empty' => 'No products are available today.',
+    'daily_picks_empty' => 'No products have been sold yet.',
     'daily_pick_badge' => "Today's Pick",
     'best_selling_game_categories' => 'Best-Selling Game Categories',
     'best_selling_item_categories' => 'Best-Selling Item Categories',
