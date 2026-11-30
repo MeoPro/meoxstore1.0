@@ -18,7 +18,7 @@
         <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
     @endif
 
-    @if ($products->isEmpty())
+    @if (! $hasProducts)
         <section class="panel p-4">
             <p class="mb-0 text-muted">Create a product before recording a cashier sale.</p>
         </section>
@@ -37,47 +37,99 @@
                         </div>
                     </div>
 
-                    <div class="row g-3" data-cashier-products>
-                        @foreach ($products as $product)
-                            @foreach ($product->variants as $variant)
-                                @php($unitPrice = $product->priceInIdr((float) $variant->price, $currencyRates))
-                                <div class="col-12 col-md-6" data-cashier-product-card data-search-text="{{ \Illuminate\Support\Str::lower($product->name.' '.$variant->name) }}">
-                                    <button
-                                        class="btn btn-light border text-start w-100 h-100 p-3 rounded-4"
-                                        type="button"
-                                        data-cashier-add
-                                        data-variant-id="{{ $variant->id }}"
-                                        data-product-name="{{ $product->name }}"
-                                        data-variant-name="{{ $variant->name }}"
-                                        data-unit-price="{{ number_format($unitPrice, 2, '.', '') }}"
-                                    >
-                                        <span class="d-flex align-items-center gap-3">
-                                            @if ($product->image)
-                                                <img
-                                                    class="rounded-3 flex-shrink-0"
-                                                    src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}"
-                                                    alt=""
-                                                    width="56"
-                                                    height="56"
-                                                    style="object-fit: cover;"
-                                                >
-                                            @else
-                                                <span class="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary fw-bold flex-shrink-0" style="width: 56px; height: 56px;">
-                                                    {{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}
+                    <form method="GET" action="{{ route('admin.cashier.index') }}" class="row g-2 align-items-end mb-3">
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <label class="form-label small" for="cashier-game-category">Game category</label>
+                            <select class="form-select" id="cashier-game-category" name="game_category_id">
+                                <option value="">All game categories</option>
+                                @foreach ($gameCategories as $gameCategory)
+                                    <option value="{{ $gameCategory->id }}" @selected((int) ($filters['game_category_id'] ?? 0) === $gameCategory->id)>
+                                        {{ $gameCategory->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <label class="form-label small" for="cashier-item-category">Item category</label>
+                            <select class="form-select" id="cashier-item-category" name="item_category_id">
+                                <option value="">All item categories</option>
+                                @foreach ($itemCategories as $itemCategory)
+                                    <option value="{{ $itemCategory->id }}" @selected((int) ($filters['item_category_id'] ?? 0) === $itemCategory->id)>
+                                        {{ $itemCategory->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <label class="form-label small" for="cashier-item-subcategory">Subcategory</label>
+                            <select class="form-select" id="cashier-item-subcategory" name="item_subcategory_id">
+                                <option value="">All subcategories</option>
+                                @foreach ($itemSubcategories as $itemSubcategory)
+                                    <option value="{{ $itemSubcategory->id }}" @selected((int) ($filters['item_subcategory_id'] ?? 0) === $itemSubcategory->id)>
+                                        {{ $itemSubcategory->parent->name }} / {{ $itemSubcategory->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <label class="form-label small" for="cashier-sort">Sort products</label>
+                            <select class="form-select" id="cashier-sort" name="sort">
+                                <option value="name" @selected(($filters['sort'] ?? 'name') === 'name')>Name (A-Z)</option>
+                                <option value="best_selling" @selected(($filters['sort'] ?? 'name') === 'best_selling')>Best sellers</option>
+                            </select>
+                        </div>
+                        <div class="col-12 d-flex gap-2">
+                            <button class="btn btn-primary" type="submit">Apply filters</button>
+                            <a class="btn btn-outline-secondary" href="{{ route('admin.cashier.index') }}">Reset</a>
+                        </div>
+                    </form>
+
+                    @if ($products->isEmpty())
+                        <p class="text-muted text-center py-4 mb-0">No products match these filters.</p>
+                    @else
+                        <div class="row g-3" data-cashier-products>
+                            @foreach ($products as $product)
+                                @foreach ($product->variants as $variant)
+                                    @php($unitPrice = $product->priceInIdr((float) $variant->price, $currencyRates))
+                                    <div class="col-12 col-md-6" data-cashier-product-card data-search-text="{{ \Illuminate\Support\Str::lower($product->name.' '.$variant->name) }}">
+                                        <button
+                                            class="btn btn-light border text-start w-100 h-100 p-3 rounded-4"
+                                            type="button"
+                                            data-cashier-add
+                                            data-variant-id="{{ $variant->id }}"
+                                            data-product-name="{{ $product->name }}"
+                                            data-variant-name="{{ $variant->name }}"
+                                            data-unit-price="{{ number_format($unitPrice, 2, '.', '') }}"
+                                        >
+                                            <span class="d-flex align-items-center gap-3">
+                                                @if ($product->image)
+                                                    <img
+                                                        class="rounded-3 flex-shrink-0"
+                                                        src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}"
+                                                        alt=""
+                                                        width="56"
+                                                        height="56"
+                                                        style="object-fit: cover;"
+                                                    >
+                                                @else
+                                                    <span class="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary fw-bold flex-shrink-0" style="width: 56px; height: 56px;">
+                                                        {{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}
+                                                    </span>
+                                                @endif
+                                                <span class="min-w-0 flex-grow-1">
+                                                    <strong class="d-block text-body">{{ $product->name }}</strong>
+                                                    <span class="d-block text-muted small">{{ $variant->name }}</span>
+                                                    <span class="d-block fw-semibold mt-1">Rp {{ number_format($unitPrice, 0, ',', '.') }}</span>
+                                                    <span class="d-block text-muted small mt-1">{{ __('store.sold_count', ['count' => number_format((int) $product->sold_quantity)]) }}</span>
                                                 </span>
-                                            @endif
-                                            <span class="min-w-0 flex-grow-1">
-                                                <strong class="d-block text-body">{{ $product->name }}</strong>
-                                                <span class="d-block text-muted small">{{ $variant->name }}</span>
-                                                <span class="d-block fw-semibold mt-1">Rp {{ number_format($unitPrice, 0, ',', '.') }}</span>
+                                                <span class="badge rounded-pill text-bg-primary">Add</span>
                                             </span>
-                                            <span class="badge rounded-pill text-bg-primary">Add</span>
-                                        </span>
-                                    </button>
-                                </div>
+                                        </button>
+                                    </div>
+                                @endforeach
                             @endforeach
-                        @endforeach
-                    </div>
+                        </div>
+                    @endif
                 </div>
             </section>
 

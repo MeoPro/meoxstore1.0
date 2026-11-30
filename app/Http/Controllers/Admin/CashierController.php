@@ -3,32 +3,80 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\GameCategory;
+use App\Models\ItemCategory;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductCurrencyRate;
 use App\Models\ProductReview;
 use App\Models\ProductVariant;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class CashierController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $products = Product::query()
+        $filters = $request->validate([
+            'game_category_id' => ['nullable', 'integer', 'exists:game_categories,id'],
+            'item_category_id' => ['nullable', 'integer', 'exists:item_categories,id'],
+            'item_subcategory_id' => ['nullable', 'integer', 'exists:item_categories,id'],
+            'sort' => ['nullable', 'in:name,best_selling'],
+        ]);
+        $sort = $filters['sort'] ?? 'name';
+        $productQuery = Product::query()
             ->with([
                 'itemCategory:id,bobux_type,uses_robux',
                 'variants',
             ])
+            ->withSum([
+                'orderItems as sold_quantity' => fn (Builder $query) => $query
+                    ->whereHas('order', fn (Builder $orders) => $orders->where('status', 'completed')),
+            ], DB::raw("CASE WHEN EXISTS (SELECT 1 FROM orders WHERE orders.id = order_items.order_id AND orders.source = 'cashier') THEN order_items.quantity ELSE COALESCE(order_items.robux_amount, order_items.quantity) END"));
+
+        if (isset($filters['game_category_id'])) {
+            $productQuery->where('game_category_id', $filters['game_category_id']);
+        }
+
+        if (isset($filters['item_category_id'])) {
+            $productQuery->where('item_category_id', $filters['item_category_id']);
+        }
+
+        if (isset($filters['item_subcategory_id'])) {
+            $productQuery->whereHas(
+                'itemSubcategories',
+                fn (Builder $query) => $query->whereKey($filters['item_subcategory_id']),
+            );
+        }
+
+        if ($sort === 'best_selling') {
+            $productQuery->orderByDesc('sold_quantity');
+        }
+
+        $products = $productQuery
             ->orderBy('name')
+            ->orderBy('id')
             ->get();
         $currencyRates = ProductCurrencyRate::current();
+        $itemSubcategoriesQuery = ItemCategory::query()
+            ->whereNotNull('parent_id')
+            ->with('parent:id,name');
+
+        if (isset($filters['item_category_id'])) {
+            $itemSubcategoriesQuery->where('parent_id', $filters['item_category_id']);
+        }
 
         return view('admin.cashier.index', [
             'products' => $products,
             'currencyRates' => $currencyRates,
+            'gameCategories' => GameCategory::query()->orderBy('name')->get(['id', 'name']),
+            'itemCategories' => ItemCategory::query()->whereNull('parent_id')->orderBy('name')->get(['id', 'name']),
+            'itemSubcategories' => $itemSubcategoriesQuery->orderBy('name')->get(['id', 'parent_id', 'name']),
+            'filters' => $filters,
+            'hasProducts' => Product::query()->exists(),
         ]);
     }
 

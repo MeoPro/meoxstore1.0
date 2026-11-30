@@ -66,85 +66,41 @@ class AccountListingFormatter
      */
     private function renderHtml(array $data, array $rates, ?string $productUrl): string
     {
-        if (($data['account_template'] ?? 'blox_fruit') === 'generic') {
+        $template = $data['account_template'] ?? 'blox_fruit';
+
+        if ($template === 'generic') {
             return $this->genericTelegramHtml($data, $rates, $productUrl);
         }
 
-        $items = $data['items'] ?? [];
-        $headlineItems = array_map(fn (array $item): string => $this->escape($item['name']), $items);
-        $headline = $headlineItems === [] ? $this->escape($data['username']) : implode(' + ', $headlineItems);
-        $race = (string) ($data['race'] ?? 'V3 HUMAN');
-        $awakenItems = [];
-        foreach ($items as $item) {
-            if (mb_strtolower(trim($item['category'])) === 'race') {
-                if ($race === 'V3 HUMAN') {
-                    $race = $item['name'];
-                }
-
-                continue;
-            }
-
-            if (mb_strtolower(trim($item['category'])) === 'awaken') {
-                $awakenItems[] = $this->escape($item['name']);
-            }
+        if ($template === 'fisch') {
+            return $this->fischTelegramHtml($data, $rates);
         }
-        $awakenValues = array_values(array_unique(array_filter(
-            array_merge([$this->escape((string) ($data['awaken'] ?? '-'))], $awakenItems),
-            static fn (string $value): bool => $value !== '' && $value !== '-',
-        )));
-        $awaken = $awakenValues === [] ? '-' : implode(', ', $awakenValues);
 
-        $price = (float) $data['price_idr'];
-        $priceInThousands = number_format($price / 1000, 2, '.', ',');
-        $priceInThousands = rtrim(rtrim($priceInThousands, '0'), '.');
-        $myrPrice = number_format(
-            ProductCurrencyRate::roundToNearestFiveCents($price / (float) $rates['idr_per_myr']),
-            2,
-        );
-        $usdPrice = number_format(
-            ProductCurrencyRate::roundToNearestFiveCents(($price + 10_000) / (float) $rates['idr_per_usd']),
-            2,
-        );
+        return $this->bloxFruitTelegramHtml($data, $rates, $productUrl);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array{idr_per_myr: float|int|string, idr_per_usd: float|int|string}  $rates
+     */
+    private function bloxFruitTelegramHtml(array $data, array $rates, ?string $productUrl): string
+    {
         $lines = [
             '<b>#'.$this->escape($data['status_label'] ?? 'READY✅').'</b>',
             '',
-            '&gt; <b>'.$headline.'</b>',
-            '',
-            '💵<b>𝙋𝙍𝙄𝘾𝙀 :</b> '.$priceInThousands.'K | RM '.$myrPrice.' | $'.$usdPrice,
+            '💵<b>𝙋𝙍𝙄𝘾𝙀 :</b> '.$this->formattedPrice((float) ($data['price_idr'] ?? 0), $rates),
             '',
             '⚙️<b>𝙎𝙏𝘼𝙏𝙐𝙎 :</b> 🛡'.$this->escape($data['account_status'] ?? '100% SAFE ANTI HB, NO VERIFIKASI'),
             '❌<b>𝙉𝙊𝙍𝙀𝙁𝙁</b>',
             '👀<b>𝙉𝘼𝙈𝙀 :</b> '.$this->escape($data['username']),
-            '➡️<b>𝙇𝙀𝙑𝙀𝙇 :</b> '.$this->escape($data['level']),
+            '➡️<b>𝘿𝘼𝙔 :</b> '.$this->escape((string) ($data['day'] ?? '-')),
+            '➡️<b>𝘿𝙄𝘼𝙈𝙊𝙉𝘿 :</b> '.$this->escape((string) ($data['diamond'] ?? '-')),
+            '➡️<b>𝘾𝙇𝘼𝙎𝙎 :</b> '.$this->escape((string) ($data['class'] ?? '-')),
         ];
 
-        foreach ($this->itemsByCategory($items) as $category => $categoryItems) {
-            if (in_array(mb_strtolower(trim($category)), ['race', 'awaken'], true)) {
-                continue;
-            }
-
-            $categoryLabel = $this->stylizeCategoryName($category);
-            $lines[] = '➡️<b>'.$this->escape($categoryLabel).' :</b> '.implode(', ', $categoryItems);
-        }
-
-        $lines = array_merge($lines, [
-            '➡️<b>𝘽𝙀𝙇𝙇𝙔 :</b> '.$this->escape($data['belly'] ?? '-'),
-            '➡️<b>𝙁𝙍𝘼𝙂𝙈𝙀𝙉𝙏 :</b> '.$this->escape($data['fragment'] ?? '-'),
-            '➡️<b>𝙃𝘼𝙆𝙄 :</b> '.$this->escape($data['haki'] ?? 'SKY JUMP, BODY, FLASH STEP'),
-            '➡️<b>𝙍𝘼𝘾𝙀 :</b> '.$this->escape($race),
-            '➡️<b>'.$this->stylizeCategoryName('Awaken').' :</b> '.$awaken,
-            '➡️<b>𝙋𝙀𝙍𝙈𝘼𝙉𝙀𝙉𝙏 :</b> '.$this->escape($data['permanent'] ?? '-'),
-            '➡️<b>𝙂𝘼𝙈𝙀𝙋𝘼𝙎𝙎 :</b> '.$this->escape($data['gamepass'] ?? '-'),
-            '➡️<b>𝙎𝙏𝘼𝙏 𝙍𝙀𝙁𝙐𝙉𝘿 :</b> '.(int) ($data['stat_refund'] ?? 2).' (KODE)',
-        ]);
-
-        if (($data['post_chat'] ?? '') !== '') {
-            $lines[] = '🌐<b>CHAT :</b> '.$this->escape($data['post_chat']);
-        }
-
-        if (($data['post_instagram'] ?? '') !== '') {
-            $lines[] = '📷<b>'.$this->escape($data['post_instagram']).'</b>';
-        }
+        $lines[] = '';
+        $lines[] = '🌐Telegram : t.me/Meoxstores';
+        $lines[] = 'Instagram : @akunbloxfruit.store';
 
         if ($productUrl !== null) {
             $lines[] = '';
@@ -152,6 +108,32 @@ class AccountListingFormatter
         }
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array{idr_per_myr: float|int|string, idr_per_usd: float|int|string}  $rates
+     */
+    private function fischTelegramHtml(array $data, array $rates): string
+    {
+        return implode("\n", [
+            '<b>#'.$this->escape($data['status_label'] ?? 'READY✅').'</b>',
+            '',
+            '💵<b>𝙋𝙍𝙄𝘾𝙀 :</b> '.$this->formattedPrice((float) ($data['price_idr'] ?? 0), $rates),
+            '',
+            '⚙️<b>𝙎𝙏𝘼𝙏𝙐𝙎 :</b> 🛡'.$this->escape($data['account_status'] ?? '100% SAFE ANTI HB, NO VERIFIKASI'),
+            '❌<b>𝙉𝙊𝙍𝙀𝙁𝙁</b>',
+            '👀<b>𝙉𝘼𝙈𝙀 :</b> '.$this->escape($data['username']),
+            '➡️<b>𝙇𝙀𝙑𝙀𝙇 :</b> '.$this->escape((string) ($data['level'] ?? '-')),
+            '➡️<b>ROD :</b> '.$this->escape((string) ($data['rod'] ?? '-')),
+            '➡️<b>MONEY :</b> 💰'.$this->escape((string) ($data['money'] ?? '-')),
+            '➡️<b>AQUARIUM MONEY :</b> '.$this->escape((string) ($data['aquarium_money'] ?? '-')),
+            '➡️<b>AQUARIUM EXP :</b> '.$this->escape((string) ($data['aquarium_exp'] ?? '-')),
+            '➡️<b>𝙂𝘼𝙈𝙀𝙋𝘼𝙎𝙎 :</b> '.$this->escape((string) ($data['gamepass'] ?? '-')),
+            '',
+            '💬telegram : <b>t.me/MeoXStores💖</b>',
+            '<b>Instagram : akunfisch.store</b>',
+        ]);
     }
 
     public function stylizeCategoryName(string $category): string
@@ -185,16 +167,6 @@ class AccountListingFormatter
         $gameName = (string) ($data['game_category_name'] ?? 'Game');
         $websiteTitle = (string) ($data['website_title'] ?? $gameName.' Account - '.($data['username'] ?? ''));
         $price = (float) ($data['price_idr'] ?? 0);
-        $priceInThousands = number_format($price / 1000, 2, '.', ',');
-        $priceInThousands = rtrim(rtrim($priceInThousands, '0'), '.');
-        $myrPrice = number_format(
-            ProductCurrencyRate::roundToNearestFiveCents($price / (float) $rates['idr_per_myr']),
-            2,
-        );
-        $usdPrice = number_format(
-            ProductCurrencyRate::roundToNearestFiveCents(($price + 10_000) / (float) $rates['idr_per_usd']),
-            2,
-        );
         $lines = [
             '<b>'.$this->escape($gameName).' ACCOUNT</b>',
             '',
@@ -202,7 +174,7 @@ class AccountListingFormatter
             '👤<b>ACCOUNT : '.$this->escape((string) ($data['username'] ?? '')).'</b>',
             '📝<b>DETAIL : '.$this->escape((string) ($data['details'] ?? '-')).'</b>',
             '',
-            '💵<b>𝙋𝙍𝙄𝘾𝙀 : '.$priceInThousands.'K | RM '.$myrPrice.' | $'.$usdPrice.'</b>',
+            '💵<b>𝙋𝙍𝙄𝘾𝙀 : '.$this->formattedPrice($price, $rates).'</b>',
         ];
 
         if (($data['post_chat'] ?? '') !== '') {
@@ -222,18 +194,22 @@ class AccountListingFormatter
     }
 
     /**
-     * @param  array<int, array{category: string, name: string}>  $items
-     * @return array<string, array<int, string>>
+     * @param  array{idr_per_myr: float|int|string, idr_per_usd: float|int|string}  $rates
      */
-    private function itemsByCategory(array $items): array
+    private function formattedPrice(float $price, array $rates): string
     {
-        $grouped = [];
+        $priceInThousands = number_format($price / 1000, 2, '.', ',');
+        $priceInThousands = rtrim(rtrim($priceInThousands, '0'), '.');
+        $myrPrice = number_format(
+            ProductCurrencyRate::roundToNearestFiveCents($price / (float) $rates['idr_per_myr']),
+            2,
+        );
+        $usdPrice = number_format(
+            ProductCurrencyRate::roundToNearestFiveCents(($price + 10_000) / (float) $rates['idr_per_usd']),
+            2,
+        );
 
-        foreach ($items as $item) {
-            $grouped[$item['category']][] = $this->escape($item['name']);
-        }
-
-        return $grouped;
+        return $priceInThousands.'K | RM '.$myrPrice.' | $'.$usdPrice;
     }
 
     private function escape(string $value): string

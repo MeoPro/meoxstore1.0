@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\GameCategory;
+use App\Models\ItemCategory;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductReview;
@@ -156,4 +158,88 @@ it('requires admin access and valid cashier quantities', function () {
         ->assertInvalid(['items.0.quantity']);
 
     $this->assertDatabaseCount('orders', 0);
+});
+
+it('filters cashier products by game, item category and subcategory and ranks best sellers', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $buyer = User::factory()->create();
+    $gameCategory = GameCategory::factory()->create(['name' => 'Cashier Game']);
+    $itemCategory = ItemCategory::factory()->create(['name' => 'Cashier Item']);
+    $subcategory = ItemCategory::factory()->create([
+        'name' => 'Cashier Subcategory',
+        'parent_id' => $itemCategory->id,
+    ]);
+    $otherSubcategory = ItemCategory::factory()->create([
+        'name' => 'Other Subcategory',
+        'parent_id' => $itemCategory->id,
+    ]);
+
+    $bestSeller = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+        'name' => 'Cashier best seller',
+    ]);
+    $secondSeller = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+        'name' => 'Cashier second seller',
+    ]);
+    $otherSubcategoryProduct = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+        'name' => 'Cashier other subcategory',
+    ]);
+    $bestSeller->itemSubcategories()->attach($subcategory);
+    $secondSeller->itemSubcategories()->attach($subcategory);
+    $otherSubcategoryProduct->itemSubcategories()->attach($otherSubcategory);
+
+    $this->actingAs($admin)->post(route('admin.cashier.store'), [
+        'items' => [
+            ['variant_id' => $bestSeller->variants()->firstOrFail()->id, 'quantity' => 4],
+            ['variant_id' => $secondSeller->variants()->firstOrFail()->id, 'quantity' => 2],
+            ['variant_id' => $otherSubcategoryProduct->variants()->firstOrFail()->id, 'quantity' => 6],
+        ],
+    ])->assertRedirect(route('admin.cashier.index'));
+
+    $uncompletedOrder = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'pending',
+        'total' => '100000.00',
+    ]);
+    $uncompletedOrder->items()->create([
+        'product_id' => $secondSeller->id,
+        'product_name' => $secondSeller->name,
+        'variant_name' => 'Default',
+        'quantity' => 100,
+        'unit_price' => '1000.00',
+    ]);
+
+    $this->get(route('admin.cashier.index', [
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+        'item_subcategory_id' => $subcategory->id,
+        'sort' => 'best_selling',
+    ]))
+        ->assertSee('Cashier Game')
+        ->assertSee('Cashier Item')
+        ->assertSee('Cashier Subcategory')
+        ->assertSee(__('store.sold_count', ['count' => number_format(4)]))
+        ->assertViewHas('products', fn ($products): bool => $products->map(
+            fn (Product $product): array => [$product->name, (int) $product->sold_quantity],
+        )->all() === [
+            ['Cashier best seller', 4],
+            ['Cashier second seller', 2],
+        ]);
+});
+
+it('keeps the cashier cart visible when filters have no matching products', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    Product::factory()->create();
+    $emptyGameCategory = GameCategory::factory()->create();
+
+    $this->actingAs($admin)
+        ->get(route('admin.cashier.index', ['game_category_id' => $emptyGameCategory->id]))
+        ->assertSee('No products match these filters.')
+        ->assertSee('Sale cart')
+        ->assertSee('data-cashier-form', false);
 });

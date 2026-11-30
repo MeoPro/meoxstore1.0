@@ -171,6 +171,156 @@ it('records the selected active game before asking for account photos', function
         && str_contains(json_encode($request['reply_markup']), 'draft:back'));
 });
 
+it('selects the Fisch account template for the Fisch game category', function () {
+    config([
+        'services.telegram.admin_ids' => ['12345'],
+        'services.telegram.bot_token' => 'test-token',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 2]]),
+    ]);
+    $gameCategory = GameCategory::factory()->create(['name' => 'Fisch']);
+    $draft = TelegramAccountDraft::query()->create([
+        'telegram_user_id' => '12345',
+        'chat_id' => '12345',
+        'status' => 'active',
+        'step' => 'game',
+        'data' => [],
+        'images' => [],
+        'processed_message_ids' => [],
+        'last_update_id' => 871236,
+    ]);
+    $update = TelegramUpdate::query()->create([
+        'telegram_update_id' => 871237,
+        'payload' => [
+            'callback_query' => [
+                'id' => 'fisch-game-callback',
+                'from' => ['id' => 12345],
+                'message' => [
+                    'message_id' => 2,
+                    'chat' => ['id' => 12345, 'type' => 'private'],
+                ],
+                'data' => 'game:'.$gameCategory->id,
+            ],
+        ],
+    ]);
+
+    app(TelegramAccountPostingBot::class)->handle($update);
+
+    expect($draft->fresh()->data['account_template'])->toBe('fisch')
+        ->and($draft->fresh()->step)->toBe('photos');
+});
+
+it('collects Fisch account fields one by one for the preview', function () {
+    config([
+        'services.telegram.admin_ids' => ['12345'],
+        'services.telegram.bot_token' => 'test-token',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 2]]),
+    ]);
+    $draft = TelegramAccountDraft::query()->create([
+        'telegram_user_id' => '12345',
+        'chat_id' => '12345',
+        'status' => 'active',
+        'step' => 'website_title',
+        'data' => [
+            'account_template' => 'fisch',
+            'game_category_name' => 'Fisch',
+            'username' => 'Fisch player',
+        ],
+        'images' => ['products/one.jpg'],
+        'processed_message_ids' => [],
+        'last_update_id' => 871236,
+    ]);
+    $sendText = function (int $updateId, string $text): void {
+        $update = TelegramUpdate::query()->create([
+            'telegram_update_id' => $updateId,
+            'payload' => ['message' => [
+                'from' => ['id' => 12345],
+                'chat' => ['id' => 12345, 'type' => 'private'],
+                'text' => $text,
+            ]],
+        ]);
+        app(TelegramAccountPostingBot::class)->handle($update);
+    };
+
+    $sendText(871237, '/skip');
+    $sendText(871238, 'not-a-number');
+    expect($draft->fresh()->step)->toBe('level');
+    $sendText(871239, '220');
+    $sendText(871240, 'Celestial Rod');
+    $sendText(871241, '1,000,000');
+    $sendText(871242, '500,000');
+    $sendText(871243, '3,000');
+    $sendText(871244, 'x2 EXP');
+    $sendText(871245, '50');
+
+    $draft->refresh();
+    expect($draft->step)->toBe('preview')
+        ->and($draft->data['level'])->toBe('220')
+        ->and($draft->data['rod'])->toBe('Celestial Rod')
+        ->and($draft->data['money'])->toBe('1,000,000')
+        ->and($draft->data['aquarium_money'])->toBe('500,000')
+        ->and($draft->data['aquarium_exp'])->toBe('3,000')
+        ->and($draft->data['gamepass'])->toBe('x2 EXP');
+    Http::assertSent(fn (Request $request): bool => str_contains($request['text'], 'AQUARIUM MONEY : 500,000')
+        && str_contains($request['text'], '𝙂𝘼𝙈𝙀𝙋𝘼𝙎𝙎 : x2 EXP'));
+});
+
+it('collects Blox Fruit Day, Diamond and Class instead of the previous fields', function () {
+    config([
+        'services.telegram.admin_ids' => ['12345'],
+        'services.telegram.bot_token' => 'test-token',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 2]]),
+    ]);
+    $draft = TelegramAccountDraft::query()->create([
+        'telegram_user_id' => '12345',
+        'chat_id' => '12345',
+        'status' => 'active',
+        'step' => 'website_title',
+        'data' => [
+            'account_template' => 'blox_fruit',
+            'game_category_name' => 'Blox Fruit',
+            'username' => 'Blox player',
+        ],
+        'images' => ['products/one.jpg'],
+        'processed_message_ids' => [],
+        'last_update_id' => 871236,
+    ]);
+    $sendText = function (int $updateId, string $text): void {
+        $update = TelegramUpdate::query()->create([
+            'telegram_update_id' => $updateId,
+            'payload' => ['message' => [
+                'from' => ['id' => 12345],
+                'chat' => ['id' => 12345, 'type' => 'private'],
+                'text' => $text,
+            ]],
+        ]);
+        app(TelegramAccountPostingBot::class)->handle($update);
+    };
+
+    $sendText(871237, '/skip');
+    $sendText(871238, '30');
+    $sendText(871239, '2500');
+    $sendText(871240, 'Warrior');
+    $sendText(871241, '70');
+
+    $draft->refresh();
+    expect($draft->step)->toBe('preview')
+        ->and($draft->data['day'])->toBe('30')
+        ->and($draft->data['diamond'])->toBe('2500')
+        ->and($draft->data['class'])->toBe('Warrior');
+    Http::assertSent(fn (Request $request): bool => str_contains($request['text'], '𝘿𝘼𝙔 : 30')
+        && str_contains($request['text'], '𝘿𝙄𝘼𝙈𝙊𝙉𝘿 : 2500')
+        && str_contains($request['text'], '𝘾𝙇𝘼𝙎𝙎 : Warrior'));
+});
+
 it('asks for a custom website title after the account name', function () {
     config([
         'services.telegram.admin_ids' => ['12345'],
@@ -242,14 +392,14 @@ it('uses a custom website title or the generated title when skipped', function (
 
     app(TelegramAccountPostingBot::class)->handle($update);
 
-    expect($draft->fresh()->step)->toBe('level')
+    expect($draft->fresh()->step)->toBe('day')
         ->and($draft->fresh()->data['website_title'])->toBe($expectedTitle);
 })->with([
     'custom title' => ['Premium Blox Fruit Account', 'Premium Blox Fruit Account'],
     'automatic title' => ['/skip', 'Blox Fruit Account - Wetoxxa'],
 ]);
 
-it('converts an entered price in thousands and shows the preview with defaults', function () {
+it('converts an entered price and previews the new Blox Fruit fields', function () {
     config(['services.telegram.admin_ids' => ['12345']]);
     config(['services.telegram.bot_token' => 'test-token']);
     Http::preventStrayRequests();
@@ -272,18 +422,11 @@ it('converts an entered price in thousands and shows the preview with defaults',
         'status' => 'active',
         'step' => 'price',
         'data' => [
+            'account_template' => 'blox_fruit',
             'username' => 'Dearamko',
-            'level' => '2805',
-            'items' => [
-                ['category' => 'Fruit', 'name' => '🦊Kitsune'],
-                ['category' => 'Sword', 'name' => '⚓ Shark Anchor'],
-            ],
-            'haki' => 'SKY JUMP, BODY, FLASH STEP',
-            'race' => 'V3 HUMAN',
-            'awaken' => '-',
-            'permanent' => '-',
-            'gamepass' => '-',
-            'stat_refund' => 2,
+            'day' => '30',
+            'diamond' => '2500',
+            'class' => 'Warrior',
             'post_chat' => '',
             'post_instagram' => '',
         ],
@@ -311,11 +454,12 @@ it('converts an entered price in thousands and shows the preview with defaults',
 
     Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/sendMessage')
         && str_contains($request['text'], '50K | RM 20.00 | $6.00')
-        && str_contains($request['text'], 'SKY JUMP, BODY, FLASH STEP')
-        && str_contains($request['text'], '𝙎𝙏𝘼𝙏 𝙍𝙀𝙁𝙐𝙉𝘿 : 2'));
+        && str_contains($request['text'], '𝘿𝘼𝙔 : 30')
+        && str_contains($request['text'], '𝘿𝙄𝘼𝙈𝙊𝙉𝘿 : 2500')
+        && str_contains($request['text'], '𝘾𝙇𝘼𝙎𝙎 : Warrior'));
 });
 
-it('returns from the price prompt to item selection with a back button', function () {
+it('returns from the Blox Fruit price prompt to Class with a back button', function () {
     config([
         'services.telegram.admin_ids' => ['12345'],
         'services.telegram.bot_token' => 'test-token',
@@ -324,22 +468,18 @@ it('returns from the price prompt to item selection with a back button', functio
     Http::fake([
         'api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 4]]),
     ]);
-    $item = TelegramAccountItem::query()->create([
-        'category' => 'Fruit',
-        'name' => 'Kitsune',
-        'emoji' => '🦊',
-    ]);
     $draft = TelegramAccountDraft::query()->create([
         'telegram_user_id' => '12345',
         'chat_id' => '12345',
         'status' => 'active',
-        'step' => 'items',
+        'step' => 'price',
         'data' => [
             'account_template' => 'blox_fruit',
-            'category_options' => ['fruit' => 'Fruit'],
-            'selected_categories' => ['fruit'],
-            'selected_item_ids' => [$item->id],
-            'items' => [],
+            'username' => 'Blox player',
+            'day' => '30',
+            'diamond' => '2500',
+            'class' => 'Warrior',
+            'bot_message_id' => 4,
         ],
         'images' => ['products/one.jpg'],
         'processed_message_ids' => [],
@@ -362,20 +502,12 @@ it('returns from the price prompt to item selection with a back button', functio
         app(TelegramAccountPostingBot::class)->handle($update);
     };
 
-    $processCallback(871237, 'item:done');
+    $processCallback(871237, 'draft:back');
 
-    expect($draft->fresh()->step)->toBe('price');
-    Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/sendMessage')
-        && str_contains($request['text'], 'Masukkan harga dalam ribuan')
-        && str_contains(json_encode($request['reply_markup']), 'draft:back'));
-
-    $processCallback(871238, 'draft:back');
-
-    expect($draft->fresh()->step)->toBe('items');
+    expect($draft->fresh()->step)->toBe('class');
     Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/editMessageText')
-        && str_contains($request['text'], 'Pilih kategori untuk membuka daftar jenis item')
-        && str_contains(json_encode($request['reply_markup']), 'draft:back')
-        && str_contains(json_encode($request['reply_markup']), 'item:done'));
+        && str_contains($request['text'], 'Masukkan Class akun Blox Fruit')
+        && str_contains(json_encode($request['reply_markup']), 'draft:back'));
 });
 
 it('removes selected items from categories that are deselected after going back', function () {
@@ -780,19 +912,13 @@ it('creates an active one-stock product with a gallery when the admin confirms t
         'status' => 'active',
         'step' => 'preview',
         'data' => [
+            'account_template' => 'blox_fruit',
             'username' => 'Dearamko',
             'website_title' => 'Dearamko Blox Fruit Account - Premium',
-            'level' => '2805',
-            'items' => [['category' => 'Fruit', 'name' => '🦊Kitsune']],
+            'day' => '30',
+            'diamond' => '2500',
+            'class' => 'Warrior',
             'price_idr' => 50000,
-            'haki' => 'SKY JUMP, BODY, FLASH STEP',
-            'race' => 'V3 HUMAN',
-            'awaken' => '-',
-            'permanent' => '-',
-            'gamepass' => '-',
-            'stat_refund' => 2,
-            'post_chat' => '',
-            'post_instagram' => '',
         ],
         'images' => ['products/one.jpg', 'products/two.jpg'],
         'processed_message_ids' => [],
@@ -823,7 +949,9 @@ it('creates an active one-stock product with a gallery when the admin confirms t
         ->and($product->variants()->sole()->price)->toBe('50000.00')
         ->and($product->variants()->sole()->stock)->toBe(1)
         ->and($draft->fresh()->status)->toBe('publishing')
-        ->and($draft->fresh()->data['description'])->toContain('𝙎𝙏𝘼𝙏 𝙍𝙀𝙁𝙐𝙉𝘿 : 2');
+        ->and($draft->fresh()->data['description'])->toContain('𝘿𝘼𝙔 : 30')
+        ->and($draft->fresh()->data['description'])->toContain('𝘿𝙄𝘼𝙈𝙊𝙉𝘿 : 2500')
+        ->and($draft->fresh()->data['description'])->toContain('𝘾𝙇𝘼𝙎𝙎 : Warrior');
     expect($draft->fresh()->data['description'])->toContain('RM 12.50 | $4.00');
 
     Queue::assertPushed(PublishTelegramAccountListing::class, fn (PublishTelegramAccountListing $job): bool => $job->telegramAccountDraftId === $draft->id);
@@ -977,7 +1105,7 @@ it('sends product photos and formatted account details to the configured Telegra
     expect($mediaGroupBody)
         ->toContain('"caption"')
         ->toContain('RM 20.00 | $6.00')
-        ->toContain('jokibloxfruit.roblox')
+        ->toContain('@akunbloxfruit.store')
         ->toContain(str_replace('/', '\/', route('product-details.show', ['product' => $product->slug])));
     Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/sendMediaGroup'));
     Http::assertSentCount(2);
@@ -989,34 +1117,33 @@ it('escapes free-text values in the Telegram account template', function () {
         'idr_per_usd' => '15000.0000',
     ];
     $html = app(AccountListingFormatter::class)->telegramHtml([
+        'account_template' => 'blox_fruit',
         'username' => '<script>alert(1)</script>',
-        'level' => '1',
-        'items' => [['category' => 'Fruit', 'name' => '<b>unsafe</b>']],
+        'day' => '<b>unsafe</b>',
+        'diamond' => '<img src=x>',
+        'class' => '<i>unsafe</i>',
         'price_idr' => 50000,
-        'post_chat' => '',
-        'post_instagram' => '',
     ], $rates);
 
     expect($html)
         ->toContain('&lt;script&gt;')
         ->toContain('&lt;b&gt;unsafe&lt;/b&gt;')
+        ->toContain('&lt;img src=x&gt;')
+        ->toContain('&lt;i&gt;unsafe&lt;/i&gt;')
         ->not->toContain('<script>alert(1)</script>')
-        ->not->toContain('<b>unsafe</b>');
+        ->not->toContain('<b>unsafe</b>')
+        ->not->toContain('<img src=x>');
 });
 
-it('formats account item categories with the same typeface as listing fields', function () {
+it('formats the Blox Fruit Day, Diamond and Class fields', function () {
     $formatter = app(AccountListingFormatter::class);
     $data = [
+        'account_template' => 'blox_fruit',
         'username' => 'Example account',
-        'level' => '1',
-        'items' => [
-            ['category' => 'Melee', 'name' => 'Combat'],
-            ['category' => 'Sword', 'name' => 'Koko'],
-            ['category' => 'Gun', 'name' => 'Kabucha'],
-        ],
+        'day' => '30',
+        'diamond' => '2500',
+        'class' => 'Warrior',
         'price_idr' => 50000,
-        'post_chat' => '',
-        'post_instagram' => '',
     ];
     $rates = [
         'idr_per_myr' => '4000.0000',
@@ -1027,71 +1154,67 @@ it('formats account item categories with the same typeface as listing fields', f
     $plainText = $formatter->plainText($data, $rates);
 
     expect($telegramHtml)
-        ->toContain('𝙈𝙀𝙇𝙀𝙀')
-        ->toContain('𝙎𝙒𝙊𝙍𝘿')
-        ->toContain('𝙂𝙐𝙉')
+        ->toContain('<b>𝘿𝘼𝙔 :</b> 30')
+        ->toContain('<b>𝘿𝙄𝘼𝙈𝙊𝙉𝘿 :</b> 2500')
+        ->toContain('<b>𝘾𝙇𝘼𝙎𝙎 :</b> Warrior')
         ->and($plainText)
-        ->toContain('𝙈𝙀𝙇𝙀𝙀 : Combat')
-        ->toContain('𝙎𝙒𝙊𝙍𝘿 : Koko')
-        ->toContain('𝙂𝙐𝙉 : Kabucha')
-        ->not->toContain('MELEE : Combat');
+        ->toContain('𝘿𝘼𝙔 : 30')
+        ->toContain('𝘿𝙄𝘼𝙈𝙊𝙉𝘿 : 2500')
+        ->toContain('𝘾𝙇𝘼𝙎𝙎 : Warrior')
+        ->not->toContain('𝙇𝙀𝙑𝙀𝙇');
 });
 
-it('prints the race once and keeps Blox Fruit values after colons in normal weight', function () {
-    $formatter = app(AccountListingFormatter::class);
-    $rates = [
-        'idr_per_myr' => '4000.0000',
-        'idr_per_usd' => '15000.0000',
-    ];
-    $data = [
-        'username' => 'Example account',
-        'level' => '1',
-        'items' => [
-            ['category' => 'Fruit', 'name' => 'Kitsune'],
-            ['category' => 'Race', 'name' => 'Human'],
-        ],
-        'race' => 'Rabbit',
-        'price_idr' => 50000,
-        'post_chat' => '',
-        'post_instagram' => '',
-    ];
-
-    $telegramHtml = $formatter->telegramHtml($data, $rates);
-
-    expect($telegramHtml)
-        ->toContain('<b>𝙍𝘼𝘾𝙀 :</b> Rabbit')
-        ->toContain('<b>𝙁𝙍𝙐𝙄𝙏 :</b> Kitsune')
-        ->toContain('<b>𝙇𝙀𝙑𝙀𝙇 :</b> 1')
-        ->not->toContain('<b>𝙍𝘼𝘾𝙀 : Rabbit</b>')
-        ->not->toContain('<b>𝙁𝙍𝙐𝙄𝙏 : Kitsune</b>')
-        ->and(substr_count($telegramHtml, '𝙍𝘼𝘾𝙀'))->toBe(1);
-
-    $data['race'] = 'V3 HUMAN';
-    $data['items'][1]['name'] = 'Rabbit';
-    $telegramHtml = $formatter->telegramHtml($data, $rates);
-
-    expect($telegramHtml)
-        ->toContain('<b>𝙍𝘼𝘾𝙀 :</b> Rabbit')
-        ->not->toContain('V3 HUMAN')
-        ->and(substr_count($telegramHtml, '𝙍𝘼𝘾𝙀'))->toBe(1);
-});
-
-it('prints Awaken once when the account also has Awaken catalog items', function () {
+it('formats the Fisch template fields and uses its Telegram and Instagram details', function () {
     $html = app(AccountListingFormatter::class)->telegramHtml([
+        'account_template' => 'fisch',
+        'status_label' => 'READY✅',
+        'account_status' => '100% SAFE ANTI HB, NO VERIFIKASI',
         'username' => 'Example account',
-        'level' => '1',
-        'items' => [['category' => 'Awaken', 'name' => 'Dough']],
-        'awaken' => 'Fully Awakened',
+        'level' => '220',
+        'rod' => 'Celestial Rod',
+        'money' => '1,000,000',
+        'aquarium_money' => '500,000',
+        'aquarium_exp' => '3,000',
+        'gamepass' => 'x2 EXP',
         'price_idr' => 50000,
-        'post_chat' => '',
-        'post_instagram' => '',
     ], [
         'idr_per_myr' => '4000.0000',
         'idr_per_usd' => '15000.0000',
     ]);
 
-    expect(substr_count($html, '<b>𝘼𝙒'))->toBe(1)
-        ->and($html)->toContain('Fully Awakened, Dough');
+    expect($html)
+        ->toContain('<b>#READY✅</b>')
+        ->toContain('<b>𝙇𝙀𝙑𝙀𝙇 :</b> 220')
+        ->toContain('<b>ROD :</b> Celestial Rod')
+        ->toContain('<b>MONEY :</b> 💰1,000,000')
+        ->toContain('<b>AQUARIUM MONEY :</b> 500,000')
+        ->toContain('<b>AQUARIUM EXP :</b> 3,000')
+        ->toContain('<b>𝙂𝘼𝙈𝙀𝙋𝘼𝙎𝙎 :</b> x2 EXP')
+        ->toContain('t.me/MeoXStores💖')
+        ->toContain('Instagram : akunfisch.store')
+        ->not->toContain('Lihat di website');
+});
+
+it('omits retired Blox Fruit fields and uses its new channel details', function () {
+    $html = app(AccountListingFormatter::class)->telegramHtml([
+        'account_template' => 'blox_fruit',
+        'username' => 'Example account',
+        'level' => '1',
+        'items' => [['category' => 'Awaken', 'name' => 'Dough']],
+        'awaken' => 'Fully Awakened',
+        'race' => 'Rabbit',
+        'price_idr' => 50000,
+    ], [
+        'idr_per_myr' => '4000.0000',
+        'idr_per_usd' => '15000.0000',
+    ]);
+
+    expect($html)
+        ->not->toContain('𝙇𝙀𝙑𝙀𝙇')
+        ->not->toContain('Awaken')
+        ->not->toContain('Rabbit')
+        ->toContain('t.me/Meoxstores')
+        ->toContain('@akunbloxfruit.store');
 });
 
 it('escapes generic account details in Telegram listings', function () {

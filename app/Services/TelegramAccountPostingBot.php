@@ -28,6 +28,14 @@ class TelegramAccountPostingBot
     private const DEFAULT_ACCOUNT_VALUES = [
         'account_status' => '100% SAFE ANTI HB, NO VERIFIKASI',
         'status_label' => 'READY✅',
+        'level' => '-',
+        'rod' => '-',
+        'money' => '-',
+        'aquarium_money' => '-',
+        'aquarium_exp' => '-',
+        'day' => '-',
+        'diamond' => '-',
+        'class' => '-',
         'haki' => 'SKY JUMP, BODY, FLASH STEP',
         'race' => 'V3 HUMAN',
         'awaken' => '-',
@@ -909,7 +917,9 @@ class TelegramAccountPostingBot
             return;
         }
 
-        if ($step === 'level' && (! ctype_digit($text) || (int) $text < 1 || (int) $text > 100_000)) {
+        if ($step === 'level'
+            && ! $this->isCommand($text, '/skip')
+            && (! ctype_digit($text) || (int) $text < 1 || (int) $text > 100_000)) {
             $this->sendDraftMessage($draft, 'Level harus berupa angka antara 1 dan 100000.');
 
             return;
@@ -1002,18 +1012,27 @@ class TelegramAccountPostingBot
             };
         }
 
+        if ($accountTemplate === 'fisch') {
+            return match ($step) {
+                'username' => 'website_title',
+                'website_title' => 'level',
+                'level' => 'rod',
+                'rod' => 'money',
+                'money' => 'aquarium_money',
+                'aquarium_money' => 'aquarium_exp',
+                'aquarium_exp' => 'gamepass',
+                'gamepass' => 'price',
+                'price' => 'preview',
+                default => 'preview',
+            };
+        }
+
         return match ($step) {
             'username' => 'website_title',
-            'website_title' => 'level',
-            'level' => 'belly',
-            'belly' => 'fragment',
-            'fragment' => 'categories',
-            'haki' => 'race',
-            'race' => 'awaken',
-            'awaken' => 'permanent',
-            'permanent' => 'gamepass',
-            'gamepass' => 'stat_refund',
-            'stat_refund' => 'price',
+            'website_title' => 'day',
+            'day' => 'diamond',
+            'diamond' => 'class',
+            'class' => 'price',
             'price' => 'preview',
             default => 'preview',
         };
@@ -1025,7 +1044,14 @@ class TelegramAccountPostingBot
             'username' => 'Masukkan nama akun yang akan ditampilkan.',
             'website_title' => 'Masukkan judul produk untuk website (maksimal 255 karakter), atau /skip untuk memakai judul otomatis: '.($draft->data['website_title'] ?? $this->defaultWebsiteTitle($draft->data)),
             'details' => 'Masukkan detail akun (fitur, item, progres, dan informasi penting lainnya), atau /skip jika tidak ada.',
-            'level' => 'Masukkan level akun (angka).',
+            'level' => 'Masukkan Level akun Fisch (angka), atau /skip jika tidak ada.',
+            'rod' => 'Masukkan nama Rod akun Fisch, atau /skip jika tidak ada.',
+            'money' => 'Masukkan jumlah Money Fisch, atau /skip jika tidak ada.',
+            'aquarium_money' => 'Masukkan jumlah Aquarium Money, atau /skip jika tidak ada.',
+            'aquarium_exp' => 'Masukkan jumlah Aquarium EXP, atau /skip jika tidak ada.',
+            'day' => 'Masukkan jumlah Day akun Blox Fruit, atau /skip jika tidak ada.',
+            'diamond' => 'Masukkan jumlah Diamond, atau /skip jika tidak ada.',
+            'class' => 'Masukkan Class akun Blox Fruit, atau /skip jika tidak ada.',
             'belly' => 'Masukkan jumlah Belly, atau /skip jika kosong.',
             'fragment' => 'Masukkan jumlah Fragment, atau /skip jika kosong.',
             'haki' => 'Masukkan Haki. Default: SKY JUMP, BODY, FLASH STEP. Kirim /skip untuk memakai default.',
@@ -1441,21 +1467,44 @@ class TelegramAccountPostingBot
 
     private function previousStep(string $step, string $accountTemplate): ?string
     {
+        if ($accountTemplate === 'generic') {
+            return match ($step) {
+                'photos' => 'game',
+                'username' => 'photos',
+                'website_title' => 'username',
+                'details' => 'website_title',
+                'price' => 'details',
+                'preview' => 'price',
+                default => null,
+            };
+        }
+
+        if ($accountTemplate === 'fisch') {
+            return match ($step) {
+                'photos' => 'game',
+                'username' => 'photos',
+                'website_title' => 'username',
+                'level' => 'website_title',
+                'rod' => 'level',
+                'money' => 'rod',
+                'aquarium_money' => 'money',
+                'aquarium_exp' => 'aquarium_money',
+                'gamepass' => 'aquarium_exp',
+                'price' => 'gamepass',
+                'preview' => 'price',
+                default => null,
+            };
+        }
+
         return match ($step) {
             'photos' => 'game',
             'username' => 'photos',
             'website_title' => 'username',
-            'level' => 'website_title',
-            'belly' => 'level',
-            'fragment' => 'belly',
-            'categories' => 'fragment',
-            'items' => 'categories',
-            'details' => 'website_title',
-            'price' => $accountTemplate === 'generic' ? 'details' : 'items',
+            'day' => 'website_title',
+            'diamond' => 'day',
+            'class' => 'diamond',
+            'price' => 'class',
             'preview' => 'price',
-            'new_category' => 'categories',
-            'new_item_name' => 'items',
-            'new_item_emoji' => 'new_item_name',
             default => null,
         };
     }
@@ -1764,9 +1813,11 @@ class TelegramAccountPostingBot
         $data = $draft->data;
         $data['game_category_id'] = $gameCategory->id;
         $data['game_category_name'] = $gameCategory->name;
-        $data['account_template'] = mb_strtolower(trim($gameCategory->name)) === 'blox fruit'
-            ? 'blox_fruit'
-            : 'generic';
+        $data['account_template'] = match (mb_strtolower(trim($gameCategory->name))) {
+            'blox fruit' => 'blox_fruit',
+            'fisch' => 'fisch',
+            default => 'generic',
+        };
         $draft->update(['data' => $data, 'step' => 'photos']);
         $this->sendDraftMessage(
             $draft->fresh(),
