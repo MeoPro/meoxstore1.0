@@ -193,7 +193,7 @@ it('reserves stock for a customer order and counts sales only after completion',
         ->assertSee('2 terjual');
 });
 
-it('deactivates a product when a customer reserves its final stock', function () {
+it('keeps a product active when a customer reserves its final stock', function () {
     $buyer = User::factory()->create();
     $product = Product::factory()->create(['status' => 'active']);
     $variant = $product->variants()->firstOrFail();
@@ -209,7 +209,7 @@ it('deactivates a product when a customer reserves its final stock', function ()
         ->assertRedirect();
 
     expect($variant->fresh()->stock)->toBe(0)
-        ->and($product->fresh()->status)->toBe('inactive');
+        ->and($product->fresh()->status)->toBe('active');
     $this->assertDatabaseCount('orders', 1);
 });
 

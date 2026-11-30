@@ -147,8 +147,6 @@ class ProductController extends Controller
                     $product->variants()->create(Arr::except($variant, ['id']));
                 }
 
-                $product->deactivateIfOutOfStock();
-
                 return $product;
             });
         } catch (Throwable $exception) {
@@ -189,7 +187,6 @@ class ProductController extends Controller
         $product->update([
             'status' => $validated['status'] ?? ($product->status === 'active' ? 'inactive' : 'active'),
         ]);
-        $product->deactivateIfOutOfStock();
 
         return back()->with('success', 'Product status updated.');
     }
@@ -251,7 +248,6 @@ class ProductController extends Controller
                 ]);
             }
 
-            $lockedProduct->deactivateIfOutOfStock();
         });
 
         return back()->with('success', 'Variant stock quantities updated.');
@@ -331,7 +327,6 @@ class ProductController extends Controller
                 }
 
                 $product->variants()->whereNotIn('id', $keptVariantIds)->delete();
-                $product->deactivateIfOutOfStock();
             });
         } catch (Throwable $exception) {
             if ($imagePath !== null) {

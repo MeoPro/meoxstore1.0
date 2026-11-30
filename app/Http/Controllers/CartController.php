@@ -4,21 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Models\ProductCurrencyRate;
 use App\Models\ProductVariant;
+use App\Services\CartUnits;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 class CartController extends Controller
 {
+    public function __construct(private readonly CartUnits $cartUnits) {}
+
     public function index(Request $request): View
     {
         $cart = $request->session()->get('cart', []);
+        $cartDetails = $request->session()->get('cart_details', []);
         $variants = ProductVariant::query()
             ->with([
                 'product' => fn ($query) => $query
@@ -30,57 +33,110 @@ class CartController extends Controller
             ->whereIn('id', array_keys($cart))
             ->get()
             ->keyBy('id');
-        $cartDetails = $request->session()->get('cart_details', []);
+
+        $cartChanged = false;
+        foreach ($cart as $variantId => $quantity) {
+            $variant = $variants->get($variantId);
+            if ($variant === null) {
+                continue;
+            }
+
+            $quantity = max(0, (int) $quantity);
+            $availableQuantity = min($quantity, (int) $variant->stock);
+            if ($availableQuantity === $quantity) {
+                continue;
+            }
+
+            $cart[$variantId] = $availableQuantity;
+            $cartChanged = true;
+
+            if ($availableQuantity > 0) {
+                $units = $this->cartUnits->decryptDetails(
+                    $cartDetails[$variantId] ?? null,
+                    $quantity,
+                );
+                $cartDetails[$variantId] = $this->cartUnits->encryptDetails(
+                    array_slice($units, 0, $availableQuantity),
+                );
+            }
+        }
+
+        if ($cartChanged) {
+            $request->session()->put('cart', $cart);
+            $request->session()->put('cart_details', $cartDetails);
+        }
+
         $cartCurrencies = $request->session()->get('cart_currencies', []);
+        $firstCartVariantId = array_key_first($cart);
         $currency = $this->currency($request->query('currency', $request->session()->get(
             'cart_currency',
-            $cartCurrencies[array_key_first($cart)] ?? 'idr',
+            $firstCartVariantId === null ? 'idr' : ($cartCurrencies[$firstCartVariantId] ?? 'idr'),
         )));
         if ($request->query('currency') !== null) {
             $request->session()->put('cart_currency', $currency);
         }
+
         $currencyRates = ProductCurrencyRate::current();
-        $items = collect($cart)->map(function (int $quantity, string $variantId) use ($variants, $cartDetails, $currency, $currencyRates): array {
+        $items = collect($cart)->flatMap(function (int $quantity, string $variantId) use ($variants, $cartDetails, $currency, $currencyRates): array {
+            $quantity = max(0, $quantity);
             $variant = $variants->get($variantId);
-            $isAvailable = $variant !== null
-                && $variant->status === 'active'
-                && $variant->product->status === 'active'
-                && (! $variant->product->usesRobuxPricing()
-                    || $currencyRates->bobuxTransactionsEnabled($variant->product->bobuxType()))
-                && $variant->stock >= $quantity;
             $isRobuxUnavailable = $variant !== null
                 && $variant->product->usesRobuxPricing()
                 && ! $currencyRates->bobuxTransactionsEnabled($variant->product->bobuxType());
-            $details = $this->decryptDetails($cartDetails[$variantId] ?? null);
+            $canChangeQuantity = $variant !== null
+                && $variant->status === 'active'
+                && $variant->product->status === 'active'
+                && $variant->stock > 0
+                && ! $isRobuxUnavailable;
+            $maximumQuantity = $variant === null
+                ? 0
+                : min((int) $variant->maximum_quantity, (int) $variant->stock);
+            $isAvailable = $canChangeQuantity
+                && $quantity > 0
+                && $quantity >= $variant->minimum_quantity
+                && $quantity <= $maximumQuantity;
             $purchaseFields = $variant?->product->purchaseFields() ?? [];
-
+            $unitDetails = $this->cartUnits->decryptDetails(
+                $cartDetails[$variantId] ?? null,
+                max(1, $quantity),
+            );
             $unitPrice = $variant === null
                 ? 0
                 : $variant->product->priceInIdr((float) $variant->price, $currencyRates);
-            $subtotal = $unitPrice * $quantity;
             [$displayUnitPrice, $currencySymbol] = $this->convertPrice($unitPrice, $currency, $currencyRates);
-            $displaySubtotal = $displayUnitPrice * $quantity;
+            $unitCount = $variant === null ? 1 : max(1, $quantity);
+            $items = [];
 
-            return [
-                'variant' => $variant,
-                'quantity' => $quantity,
-                'available' => $isAvailable,
-                'robuxUnavailable' => $isRobuxUnavailable,
-                'displayUnitPrice' => $displayUnitPrice,
-                'subtotal' => $subtotal,
-                'displaySubtotal' => $displaySubtotal,
-                'details' => $details,
-                'purchaseFields' => $purchaseFields,
-                'currency' => $currency,
-                'currencySymbol' => $currencySymbol,
-            ];
-        });
-        $displayTotal = $items->sum('displaySubtotal');
+            for ($unitIndex = 0; $unitIndex < $unitCount; $unitIndex++) {
+                $displaySubtotal = $quantity > 0 ? $displayUnitPrice : 0;
+                $items[] = [
+                    'variant' => $variant,
+                    'variantId' => (int) $variantId,
+                    'unitIndex' => $unitIndex,
+                    'quantity' => $quantity > 0 ? 1 : 0,
+                    'groupQuantity' => $quantity,
+                    'available' => $isAvailable,
+                    'canChangeQuantity' => $canChangeQuantity,
+                    'canDecreaseQuantity' => $canChangeQuantity && $quantity > $variant->minimum_quantity,
+                    'canIncreaseQuantity' => $canChangeQuantity && $quantity < $maximumQuantity,
+                    'maximumQuantity' => $maximumQuantity,
+                    'robuxUnavailable' => $isRobuxUnavailable,
+                    'displayUnitPrice' => $displayUnitPrice,
+                    'displaySubtotal' => $displaySubtotal,
+                    'details' => $unitDetails[$unitIndex] ?? [],
+                    'purchaseFields' => $purchaseFields,
+                    'currency' => $currency,
+                    'currencySymbol' => $currencySymbol,
+                ];
+            }
+
+            return $items;
+        })->values();
         $currencySymbol = $this->currencySymbol($currency);
 
         return view('cart.index', [
             'items' => $items,
-            'total' => $displayTotal,
+            'total' => $items->sum('displaySubtotal'),
             'currency' => $currency,
             'currencySymbol' => $currencySymbol,
             'hasUnavailableItems' => $items->contains(fn (array $item): bool => ! $item['available']),
@@ -116,7 +172,8 @@ class CartController extends Controller
             'seller_note' => ['nullable', 'string'],
         ], $this->purchaseFieldRules($purchaseFields)));
         $cart = $request->session()->get('cart', []);
-        $quantity = (int) ($cart[$variant->id] ?? 0) + (int) $validated['quantity'];
+        $existingQuantity = (int) ($cart[$variant->id] ?? 0);
+        $quantity = $existingQuantity + (int) $validated['quantity'];
 
         $this->validateQuantity($variant, $quantity);
 
@@ -127,10 +184,17 @@ class CartController extends Controller
         if (filled($validated['seller_note'] ?? null)) {
             $customerDetails['seller_note'] = $validated['seller_note'];
         }
+
         $cart[$variant->id] = $quantity;
         $request->session()->put('cart', $cart);
         $cartDetails = $request->session()->get('cart_details', []);
-        $cartDetails[$variant->id] = Crypt::encryptString(json_encode($customerDetails, JSON_THROW_ON_ERROR));
+        $units = $this->cartUnits->decryptDetails(
+            $cartDetails[$variant->id] ?? null,
+            $existingQuantity,
+        );
+        $units = array_merge($units, array_fill(0, (int) $validated['quantity'], []));
+        $units[$existingQuantity] = $customerDetails;
+        $cartDetails[$variant->id] = $this->cartUnits->encryptDetails($units);
         $request->session()->put('cart_details', $cartDetails);
         $cartCurrencies = $request->session()->get('cart_currencies', []);
         $cartCurrencies[$variant->id] = $validated['currency'] ?? 'idr';
@@ -151,14 +215,39 @@ class CartController extends Controller
     {
         $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1'],
+            'unit_index' => ['sometimes', 'required', 'integer', 'min:0'],
         ]);
 
         $cart = $request->session()->get('cart', []);
         abort_unless(array_key_exists($variant->id, $cart), 404);
-        $this->validateQuantity($variant, (int) $validated['quantity']);
+        $currentQuantity = (int) $cart[$variant->id];
+        $quantity = (int) $validated['quantity'];
+        $this->validateQuantity($variant, $quantity);
 
-        $cart[$variant->id] = (int) $validated['quantity'];
+        $cartDetails = $request->session()->get('cart_details', []);
+        $units = $this->cartUnits->decryptDetails(
+            $cartDetails[$variant->id] ?? null,
+            $currentQuantity,
+        );
+
+        if ($quantity < $currentQuantity && array_key_exists('unit_index', $validated)) {
+            $unitIndex = (int) $validated['unit_index'];
+            if ($unitIndex >= $currentQuantity) {
+                abort(404);
+            }
+
+            array_splice($units, $unitIndex, $currentQuantity - $quantity);
+        }
+
+        $units = array_slice($units, 0, $quantity);
+        while (count($units) < $quantity) {
+            $units[] = [];
+        }
+
+        $cart[$variant->id] = $quantity;
         $request->session()->put('cart', $cart);
+        $cartDetails[$variant->id] = $this->cartUnits->encryptDetails($units);
+        $request->session()->put('cart_details', $cartDetails);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -173,11 +262,21 @@ class CartController extends Controller
     public function updateDetails(Request $request, ProductVariant $variant): RedirectResponse
     {
         $cart = $request->session()->get('cart', []);
-        abort_unless(array_key_exists($variant->id, $cart), 404);
+        abort_unless(array_key_exists($variant->id, $cart) && (int) $cart[$variant->id] > 0, 404);
 
         $variant->load('product.gameCategory');
+        $quantity = (int) $cart[$variant->id];
+        $validatedUnit = $request->validate([
+            'unit_index' => ['sometimes', 'required', 'integer', 'min:0'],
+        ]);
+        $unitIndex = (int) ($validatedUnit['unit_index'] ?? 0);
+        if ($unitIndex >= $quantity) {
+            abort(404);
+        }
+
         $cartDetails = $request->session()->get('cart_details', []);
-        $existingDetails = $this->decryptDetails($cartDetails[$variant->id] ?? null);
+        $units = $this->cartUnits->decryptDetails($cartDetails[$variant->id] ?? null, $quantity);
+        $existingDetails = $units[$unitIndex];
         $cartCurrencies = $request->session()->get('cart_currencies', []);
         if (! isset($cartCurrencies[$variant->id]) && isset($existingDetails['currency'])) {
             $cartCurrencies[$variant->id] = $existingDetails['currency'];
@@ -193,11 +292,11 @@ class CartController extends Controller
         }
 
         $validated = $request->validate(array_merge($purchaseRules, [
+            'unit_index' => ['sometimes', 'required', 'integer', 'min:0'],
             'seller_note' => ['nullable', 'string'],
         ]));
 
         $updatedDetails = [];
-
         if ($purchaseFields !== []) {
             $updatedPurchaseDetails = $existingPurchaseDetails;
             foreach ($purchaseFields as $field) {
@@ -217,7 +316,8 @@ class CartController extends Controller
             $updatedDetails['seller_note'] = $sellerNote;
         }
 
-        $cartDetails[$variant->id] = Crypt::encryptString(json_encode($updatedDetails, JSON_THROW_ON_ERROR));
+        $units[$unitIndex] = $updatedDetails;
+        $cartDetails[$variant->id] = $this->cartUnits->encryptDetails($units);
         $request->session()->put('cart_details', $cartDetails);
         if (isset($cartCurrencies[$variant->id])) {
             $request->session()->put('cart_currencies', $cartCurrencies);
@@ -232,9 +332,7 @@ class CartController extends Controller
         $cartDetails = $request->session()->get('cart_details', []);
         $cartCurrencies = $request->session()->get('cart_currencies', []);
         $cartCurrency = $request->session()->get('cart_currency');
-        unset($cart[$variantId]);
-        unset($cartDetails[$variantId]);
-        unset($cartCurrencies[$variantId]);
+        unset($cart[$variantId], $cartDetails[$variantId], $cartCurrencies[$variantId]);
         $request->session()->put('cart', $cart);
         $request->session()->put('cart_details', $cartDetails);
         $request->session()->put('cart_currencies', $cartCurrencies);
@@ -247,20 +345,64 @@ class CartController extends Controller
         return redirect()->route('cart.index')->with('success', __('store.cart_removed'));
     }
 
+    public function destroyUnit(Request $request, ProductVariant $variant, int $unitIndex): RedirectResponse
+    {
+        $cart = $request->session()->get('cart', []);
+        abort_unless(array_key_exists($variant->id, $cart), 404);
+
+        $quantity = (int) $cart[$variant->id];
+        abort_unless($quantity > 0 && $unitIndex >= 0 && $unitIndex < $quantity, 404);
+
+        $cartDetails = $request->session()->get('cart_details', []);
+        $units = $this->cartUnits->decryptDetails($cartDetails[$variant->id] ?? null, $quantity);
+        array_splice($units, $unitIndex, 1);
+        $cartCurrencies = $request->session()->get('cart_currencies', []);
+        if ($units === []) {
+            unset($cart[$variant->id], $cartDetails[$variant->id], $cartCurrencies[$variant->id]);
+        } else {
+            $cart[$variant->id] = count($units);
+            $cartDetails[$variant->id] = $this->cartUnits->encryptDetails($units);
+        }
+
+        $request->session()->put('cart', $cart);
+        $request->session()->put('cart_details', $cartDetails);
+        $request->session()->put('cart_currencies', $cartCurrencies);
+        if ($cart === []) {
+            $request->session()->forget('cart_currency');
+        }
+
+        return redirect()->route('cart.index')->with('success', __('store.cart_removed'));
+    }
+
     public function destroySelected(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
-            'items.*' => ['accepted'],
         ]);
 
         $cart = $request->session()->get('cart', []);
         $cartDetails = $request->session()->get('cart_details', []);
         $cartCurrencies = $request->session()->get('cart_currencies', []);
-        $selectedIds = array_map('strval', array_keys($validated['items']));
+        foreach ($validated['items'] as $variantId => $selection) {
+            if (! array_key_exists($variantId, $cart)) {
+                throw ValidationException::withMessages([
+                    'items' => __('store.cart_item_unavailable'),
+                ]);
+            }
 
-        foreach ($selectedIds as $variantId) {
-            unset($cart[$variantId], $cartDetails[$variantId], $cartCurrencies[$variantId]);
+            $quantity = (int) $cart[$variantId];
+            $selectedIndexes = $this->cartUnits->selectedIndexes($selection, $quantity);
+            $units = $this->cartUnits->decryptDetails($cartDetails[$variantId] ?? null, $quantity);
+            foreach (array_reverse($selectedIndexes) as $unitIndex) {
+                array_splice($units, $unitIndex, 1);
+            }
+
+            if ($units === []) {
+                unset($cart[$variantId], $cartDetails[$variantId], $cartCurrencies[$variantId]);
+            } else {
+                $cart[$variantId] = count($units);
+                $cartDetails[$variantId] = $this->cartUnits->encryptDetails($units);
+            }
         }
 
         $request->session()->put('cart', $cart);
@@ -296,19 +438,6 @@ class CartController extends Controller
                 'quantity' => __('store.cart_quantity_invalid'),
             ]);
         }
-
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function decryptDetails(?string $encryptedDetails): array
-    {
-        if ($encryptedDetails === null) {
-            return [];
-        }
-
-        return json_decode(Crypt::decryptString($encryptedDetails), true, 512, JSON_THROW_ON_ERROR);
     }
 
     private function currency(string $currency): string

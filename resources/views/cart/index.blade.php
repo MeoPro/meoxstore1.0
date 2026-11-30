@@ -29,12 +29,11 @@
         .cart-item-subtotal { color: #798394; display: block; font-size: 12px; font-weight: 400; margin-top: 4px; }
         .cart-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
         .cart-quantity-form { align-items: center; display: inline-flex; gap: 0; }
-        .cart-quantity { border: 1px solid #dce3ec; border-left: 0; border-radius: 0; border-right: 0; font-weight: 650; min-height: 38px; padding: 5px 3px; text-align: center; width: 44px; }
-        .cart-quantity::-webkit-inner-spin-button, .cart-quantity::-webkit-outer-spin-button { appearance: none; margin: 0; }
-        .cart-quantity { -moz-appearance: textfield; }
+        .cart-quantity-form form { display: flex; margin: 0; }
+        .cart-quantity { border: 1px solid #dce3ec; border-left: 0; border-radius: 0; border-right: 0; display: inline-flex; font-weight: 650; justify-content: center; min-height: 38px; padding: 5px 3px; text-align: center; width: 44px; }
         .cart-quantity-step { align-items: center; background: #fff; border: 1px solid #dce3ec; color: #344054; display: inline-flex; font-size: 17px; height: 38px; justify-content: center; width: 36px; }
-        .cart-quantity-step:first-child { border-radius: 8px 0 0 8px; }
-        .cart-quantity-step:last-child { border-radius: 0 8px 8px 0; }
+        .cart-quantity-step[data-quantity-decrease] { border-radius: 8px 0 0 8px; }
+        .cart-quantity-step[data-quantity-increase] { border-radius: 0 8px 8px 0; }
         .cart-quantity-step:hover:not(:disabled) { background: #f1f6fd; color: #2877c9; }
         .cart-quantity-step:disabled { color: #aab3c0; }
         .cart-item-details { position: relative; }
@@ -71,6 +70,7 @@
                 border-radius: 0;
                 color: #182230;
                 padding: 128px 0 12px;
+                text-align: left;
             }
             .cart-page .page-heading.header-text h3 { color: #182230; font-size: 26px; margin: 0; text-transform: none; }
             .cart-page .page-heading.header-text .breadcrumb,
@@ -79,7 +79,7 @@
             .cart-toolbar .form-check-input { accent-color: #2877c9; }
             .cart-toolbar-actions [data-delete-selected] { color: #2877c9 !important; font-size: 15px; font-weight: 600; }
             .cart-item-price { text-align: right; }
-            .cart-unit-price-desktop { color: #697586; font-size: 13px; margin-top: 4px; }
+            .cart-unit-price-desktop { color: #697586; font-size: 13px; }
             .cart-item-subtotal { color: #1976bd; font-size: 20px; font-weight: 700; }
             .cart-actions {
                 align-items: start;
@@ -344,6 +344,7 @@
                 height: 44px;
                 padding: 0 4px;
             }
+            .cart-quantity-form form { display: flex; margin: 0; }
             .cart-quantity-step {
                 align-items: center;
                 background: transparent;
@@ -373,8 +374,8 @@
                 line-height: 1;
                 position: relative;
             }
-            .cart-quantity-step:last-of-type::before { background: var(--accent); }
-            .cart-quantity-step:last-of-type::after { color: #fff; content: "+"; }
+            .cart-quantity-step[data-quantity-increase]::before { background: var(--accent); }
+            .cart-quantity-step[data-quantity-increase]::after { color: #fff; content: "+"; }
             .cart-quantity-step:disabled::before { background: #e5e7eb; }
             .cart-quantity-step:disabled::after { color: #5b6472; }
             .cart-quantity {
@@ -636,13 +637,14 @@
                                 @php($purchaseSummaryValue = $purchaseSummaryField ? ($item['details']['purchase_details'][$purchaseSummaryField['key']] ?? $item['details'][$purchaseSummaryField['key']] ?? '') : '')
                                 @php($purchaseDetailsComplete = collect($purchaseFields)->every(fn (array $field): bool => filled($item['details']['purchase_details'][$field['key']] ?? $item['details'][$field['key']] ?? null)))
                                 @php($sellerNote = $item['details']['seller_note'] ?? '')
+                                @php($purchaseDetailsId = 'cart-purchase-details-'.$item['variantId'].'-'.$item['unitIndex'])
                                 <article class="cart-item">
                                     <div class="cart-item-main">
                                         <input
                                             class="form-check-input"
                                             form="cart-checkout-form"
                                             type="checkbox"
-                                            name="items[{{ $variant?->id ?? $loop->index }}]"
+                                            name="items[{{ $item['variantId'] }}][{{ $item['unitIndex'] }}]"
                                             value="1"
                                             aria-label="{{ __('store.select_for_checkout') }}"
                                             data-cart-select
@@ -658,12 +660,10 @@
                                         @endif
                                         <div class="cart-item-main-info">
                                             <h2>{{ $variant?->product?->localizedName() ?? __('store.unavailable') }}</h2>
-                                            @if ($variant)
-                                                <span class="cart-unit-price-desktop d-none d-md-block">{{ $item['currencySymbol'] }} {{ number_format($item['displayUnitPrice'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
-                                            @endif
                                             <div class="cart-item-variant-line">
                                                 <span class="cart-item-variant {{ $variant?->product?->variants_count == 1 ? 'cart-item-variant-single' : '' }}">{{ $variant?->name ?? __('store.unavailable') }}</span>
                                                 @if ($variant)
+                                                    <span class="cart-unit-price-desktop d-none d-md-inline">@if ($variant->product->variants_count > 1) · @endif {{ $item['currencySymbol'] }} {{ number_format($item['displayUnitPrice'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
                                                     <span class="cart-unit-price-mobile d-md-none">@if ($variant->product->variants_count > 1) · @endif {{ $item['currencySymbol'] }} {{ number_format($item['displayUnitPrice'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
                                                 @endif
                                             </div>
@@ -684,82 +684,98 @@
                                         <span class="cart-item-subtotal">{{ $item['currencySymbol'] }} {{ number_format($item['displaySubtotal'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</span>
                                     </div>
                                     <div class="cart-actions">
-                                        @if ($variant && $item['available'])
-                                            <form method="POST" action="{{ route('cart.items.update', $variant) }}" class="cart-quantity-form" data-cart-quantity-form>
-                                                @csrf
-                                                @method('PATCH')
-                                                <button class="cart-quantity-step" type="button" data-quantity-decrease aria-label="{{ __('store.quantity_decrease') }}">−</button>
-                                                <label class="visually-hidden" for="quantity-{{ $variant->id }}">{{ __('store.quantity') }}</label>
-                                                <input class="cart-quantity" id="quantity-{{ $variant->id }}" type="number" name="quantity" min="{{ $variant->minimum_quantity }}" max="{{ min($variant->maximum_quantity, $variant->stock) }}" value="{{ $item['quantity'] }}" data-saved-quantity="{{ $item['quantity'] }}" data-unit-price="{{ $item['displayUnitPrice'] }}" data-stock="{{ $variant->stock }}" data-stock-error-label="{{ __('store.stock_not_enough') }}" required>
-                                                <button class="cart-quantity-step" type="button" data-quantity-increase aria-label="{{ __('store.quantity_increase') }}">+</button>
-                                            </form>
+                                        @if ($variant && $item['canChangeQuantity'])
+                                            <div class="cart-quantity-form">
+                                                <form method="POST" action="{{ route('cart.items.update', $variant) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="quantity" value="{{ max(1, $item['groupQuantity'] - 1) }}">
+                                                    <input type="hidden" name="unit_index" value="{{ $item['unitIndex'] }}">
+                                                    <button class="cart-quantity-step" type="submit" data-quantity-decrease aria-label="{{ __('store.quantity_decrease') }}" @disabled(! $item['canDecreaseQuantity'])>−</button>
+                                                </form>
+                                                <span class="cart-quantity" aria-live="polite">{{ $item['quantity'] }}</span>
+                                                <form method="POST" action="{{ route('cart.items.update', $variant) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="quantity" value="{{ $item['groupQuantity'] > 0 ? $item['groupQuantity'] + 1 : max(1, $variant->minimum_quantity) }}">
+                                                    <input type="hidden" name="unit_index" value="{{ $item['unitIndex'] }}">
+                                                    <button class="cart-quantity-step" type="submit" data-quantity-increase aria-label="{{ __('store.quantity_increase') }}" @disabled(! $item['canIncreaseQuantity'])>+</button>
+                                                </form>
+                                            </div>
+                                        @elseif ($variant && $item['groupQuantity'] === 0)
+                                            <div class="cart-quantity-form is-disabled">
+                                                <span class="cart-quantity" aria-live="polite">0</span>
+                                            </div>
                                         @endif
                                         <strong class="cart-item-subtotal-mobile d-md-none">{{ $item['currencySymbol'] }} {{ number_format($item['displaySubtotal'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</strong>
                                         @if ($variant)
                                             <div class="cart-item-details">
-                                                <button class="cart-item-details-toggle d-md-none" type="button" aria-expanded="false" aria-controls="cart-purchase-details-{{ $variant->id }}" data-cart-purchase-toggle>
-                                                    <i class="fa-regular fa-user" aria-hidden="true"></i>
-                                                    @if (filled($purchaseSummaryValue))
-                                                        <span class="cart-details-summary-value">{{ $purchaseSummaryValue }}</span>
-                                                    @else
-                                                        <span class="cart-details-summary-placeholder">Isi data order</span>
-                                                    @endif
-                                                    @if (! $purchaseDetailsComplete && $purchaseFields !== [])
-                                                        <span class="cart-details-required">Wajib</span>
-                                                    @endif
-                                                    <i class="fa-solid fa-chevron-down cart-details-chevron" aria-hidden="true"></i>
-                                                </button>
-                                                <div class="cart-desktop-purchase-summary">
-                                                    <div class="cart-desktop-purchase-heading">
-                                                        <strong>{{ __('store.order_information') }}</strong>
-                                                        <button class="cart-desktop-details-toggle" type="button" aria-expanded="false" aria-controls="cart-purchase-details-{{ $variant->id }}" data-cart-purchase-toggle data-cart-desktop-purchase-toggle>Atur</button>
-                                                    </div>
-                                                    <div class="cart-desktop-purchase-rows">
-                                                        @foreach (collect($purchaseFields)->filter(fn (array $field): bool => $field['type'] !== 'password')->take(2) as $field)
-                                                            @php($savedFieldValue = $item['details']['purchase_details'][$field['key']] ?? $item['details'][$field['key']] ?? '')
+                                                @if ($item['groupQuantity'] > 0)
+                                                    <button class="cart-item-details-toggle d-md-none" type="button" aria-expanded="false" aria-controls="{{ $purchaseDetailsId }}" data-cart-purchase-toggle>
+                                                        <i class="fa-regular fa-user" aria-hidden="true"></i>
+                                                        @if (filled($purchaseSummaryValue))
+                                                            <span class="cart-details-summary-value">{{ $purchaseSummaryValue }}</span>
+                                                        @else
+                                                            <span class="cart-details-summary-placeholder">Isi data order</span>
+                                                        @endif
+                                                        @if (! $purchaseDetailsComplete && $purchaseFields !== [])
+                                                            <span class="cart-details-required">Wajib</span>
+                                                        @endif
+                                                        <i class="fa-solid fa-chevron-down cart-details-chevron" aria-hidden="true"></i>
+                                                    </button>
+                                                    <div class="cart-desktop-purchase-summary">
+                                                        <div class="cart-desktop-purchase-heading">
+                                                            <strong>{{ __('store.order_information') }}</strong>
+                                                            <button class="cart-desktop-details-toggle" type="button" aria-expanded="false" aria-controls="{{ $purchaseDetailsId }}" data-cart-purchase-toggle data-cart-desktop-purchase-toggle>Atur</button>
+                                                        </div>
+                                                        <div class="cart-desktop-purchase-rows">
+                                                            @foreach (collect($purchaseFields)->filter(fn (array $field): bool => $field['type'] !== 'password')->take(2) as $field)
+                                                                @php($savedFieldValue = $item['details']['purchase_details'][$field['key']] ?? $item['details'][$field['key']] ?? '')
+                                                                <div class="cart-desktop-purchase-row">
+                                                                    <span>{{ $field['label'] }}</span>
+                                                                    <span>{{ filled($savedFieldValue) ? $savedFieldValue : '-' }}</span>
+                                                                </div>
+                                                            @endforeach
                                                             <div class="cart-desktop-purchase-row">
-                                                                <span>{{ $field['label'] }}</span>
-                                                                <span>{{ filled($savedFieldValue) ? $savedFieldValue : '-' }}</span>
+                                                                <span>{{ __('store.seller_note') }}</span>
+                                                                <span>{{ filled($sellerNote) ? $sellerNote : '-' }}</span>
                                                             </div>
-                                                        @endforeach
-                                                        <div class="cart-desktop-purchase-row">
-                                                            <span>{{ __('store.seller_note') }}</span>
-                                                            <span>{{ filled($sellerNote) ? $sellerNote : '-' }}</span>
                                                         </div>
                                                     </div>
-                                                </div>
-                                                <details id="cart-purchase-details-{{ $variant->id }}" data-cart-purchase-details>
-                                                    <summary>{{ __('store.purchase_details') }}</summary>
-                                                    <form method="POST" action="{{ route('cart.items.details.update', $variant) }}" data-cart-purchase-form>
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        @foreach ($purchaseFields as $field)
-                                                            @php($savedFieldValue = $item['details']['purchase_details'][$field['key']] ?? $item['details'][$field['key']] ?? '')
-                                                            @php($hasSavedFieldValue = filled($savedFieldValue))
-                                                            <div class="mb-3">
-                                                                <label class="form-label" for="purchase-field-{{ $variant->id }}-{{ $field['key'] }}">
-                                                                    {{ $field['label'] }}
-                                                                    @if ($field['type'] !== 'password' || ! $hasSavedFieldValue)
-                                                                        <span class="cart-required-mark d-md-none" aria-hidden="true">*</span>
+                                                    <details id="{{ $purchaseDetailsId }}" data-cart-purchase-details>
+                                                        <summary>{{ __('store.purchase_details') }}</summary>
+                                                        <form method="POST" action="{{ route('cart.items.details.update', $variant) }}" data-cart-purchase-form>
+                                                            @csrf
+                                                            @method('PATCH')
+                                                            <input type="hidden" name="unit_index" value="{{ $item['unitIndex'] }}">
+                                                            @foreach ($purchaseFields as $field)
+                                                                @php($savedFieldValue = $item['details']['purchase_details'][$field['key']] ?? $item['details'][$field['key']] ?? '')
+                                                                @php($hasSavedFieldValue = filled($savedFieldValue))
+                                                                <div class="mb-3">
+                                                                    <label class="form-label" for="purchase-field-{{ $item['variantId'] }}-{{ $item['unitIndex'] }}-{{ $field['key'] }}">
+                                                                        {{ $field['label'] }}
+                                                                        @if ($field['type'] !== 'password' || ! $hasSavedFieldValue)
+                                                                            <span class="cart-required-mark d-md-none" aria-hidden="true">*</span>
+                                                                        @endif
+                                                                    </label>
+                                                                    <input class="form-control" id="purchase-field-{{ $item['variantId'] }}-{{ $item['unitIndex'] }}-{{ $field['key'] }}" name="purchase_details[{{ $field['key'] }}]" type="{{ $field['type'] }}" autocomplete="{{ $field['type'] === 'password' ? 'new-password' : 'off' }}" value="{{ $field['type'] === 'password' ? '' : $savedFieldValue }}" maxlength="255" {{ $field['type'] !== 'password' || ! $hasSavedFieldValue ? 'required' : '' }}>
+                                                                    @if ($field['type'] === 'password')
+                                                                        <small class="form-text">{{ ! $hasSavedFieldValue ? __('store.password_missing') : __('store.password_unchanged_help') }}</small>
                                                                     @endif
-                                                                </label>
-                                                                <input class="form-control" id="purchase-field-{{ $variant->id }}-{{ $field['key'] }}" name="purchase_details[{{ $field['key'] }}]" type="{{ $field['type'] }}" autocomplete="{{ $field['type'] === 'password' ? 'new-password' : 'off' }}" value="{{ $field['type'] === 'password' ? '' : $savedFieldValue }}" maxlength="255" {{ $field['type'] !== 'password' || ! $hasSavedFieldValue ? 'required' : '' }}>
-                                                                @if ($field['type'] === 'password')
-                                                                    <small class="form-text">{{ ! $hasSavedFieldValue ? __('store.password_missing') : __('store.password_unchanged_help') }}</small>
-                                                                @endif
+                                                                </div>
+                                                            @endforeach
+                                                            <div class="mb-3">
+                                                                <label class="form-label" for="seller-note-{{ $item['variantId'] }}-{{ $item['unitIndex'] }}">{{ __('store.seller_note') }}</label>
+                                                                <textarea class="form-control" id="seller-note-{{ $item['variantId'] }}-{{ $item['unitIndex'] }}" name="seller_note" rows="2">{{ $sellerNote }}</textarea>
                                                             </div>
-                                                        @endforeach
-                                                        <div class="mb-3">
-                                                            <label class="form-label" for="seller-note-{{ $variant->id }}">{{ __('store.seller_note') }}</label>
-                                                            <textarea class="form-control" id="seller-note-{{ $variant->id }}" name="seller_note" rows="2">{{ $sellerNote }}</textarea>
-                                                        </div>
-                                                        <button class="btn btn-outline-primary btn-sm d-none d-md-inline-block" type="submit" data-cart-details-save>{{ __('store.save_details') }}</button>
-                                                        <button class="btn btn-outline-primary btn-sm d-md-none" type="submit" data-cart-details-save @disabled(! $purchaseDetailsComplete)>Simpan</button>
-                                                    </form>
-                                                </details>
+                                                            <button class="btn btn-outline-primary btn-sm d-none d-md-inline-block" type="submit" data-cart-details-save>{{ __('store.save_details') }}</button>
+                                                            <button class="btn btn-outline-primary btn-sm d-md-none" type="submit" data-cart-details-save @disabled(! $purchaseDetailsComplete)>Simpan</button>
+                                                        </form>
+                                                    </details>
+                                                @endif
                                             </div>
                                         @endif
-                                        <form method="POST" action="{{ route('cart.items.destroy', $variant?->id ?? 0) }}" class="cart-item-remove-form">
+                                        <form method="POST" action="{{ $variant && $item['groupQuantity'] > 0 ? route('cart.items.units.destroy', ['variant' => $variant, 'unitIndex' => $item['unitIndex']]) : route('cart.items.destroy', $item['variantId']) }}" class="cart-item-remove-form">
                                             @csrf
                                             @method('DELETE')
                                             <button class="btn btn-link text-danger btn-sm cart-item-remove-button" type="submit" aria-label="{{ __('store.remove') }}">
@@ -784,7 +800,7 @@
                             @if ($hasUnavailableItems)
                                 <p class="text-danger small">{{ __('store.cart_item_unavailable') }}</p>
                             @endif
-                            <button class="btn btn-checkout w-100" type="submit" form="cart-checkout-form" data-checkout-button @disabled($selectedProductCount === 0)>
+                            <button class="btn btn-checkout w-100" type="submit" form="cart-checkout-form" data-checkout-button @disabled($selectedProductCount === 0 || ! $selectedItemsHaveRequiredDetails)>
                                 {{ __('store.buy_selected') }} (<span data-selected-item-label>{{ $selectedProductCount }}</span>)
                             </button>
                             <a class="d-block text-center mt-3" href="{{ route('shop') }}">{{ __('store.continue_shopping') }}</a>
@@ -914,7 +930,7 @@
                     deleteButton.disabled = selected.length === 0;
                 }
                 checkoutButtons.forEach((button) => {
-                    button.disabled = selected.length === 0 || (button.hasAttribute('data-mobile-checkout') && !selectedDetailsComplete);
+                    button.disabled = selected.length === 0 || !selectedDetailsComplete;
                 });
             };
 

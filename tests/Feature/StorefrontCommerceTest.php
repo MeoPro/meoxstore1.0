@@ -367,7 +367,8 @@ it('keeps guest cart items and checks out them together after sign in', function
     $order = Order::query()->with('items')->sole();
     expect($order->status)->toBe('pending')
         ->and((float) $order->total)->toBe(40000.0)
-        ->and($order->items)->toHaveCount(2)
+        ->and($order->items)->toHaveCount(3)
+        ->and($order->items->sum('quantity'))->toBe(3)
         ->and($firstVariant->fresh()->stock)->toBe(3)
         ->and($secondVariant->fresh()->stock)->toBe(3);
 });
@@ -391,7 +392,7 @@ it('disables mobile cart checkout when selected order details are incomplete', f
         ->assertSee('Isi data order')
         ->assertSee('Wajib');
 
-    expect(preg_match_all('/<button\b[^>]*data-checkout-button\b[^>]*disabled[^>]*>/', $response->getContent()))->toBe(1);
+    expect(preg_match_all('/<button\b[^>]*data-checkout-button\b[^>]*disabled[^>]*>/', $response->getContent()))->toBe(2);
 });
 
 it('renders expandable desktop order details for products with more than two fields', function () {
@@ -413,7 +414,8 @@ it('renders expandable desktop order details for products with more than two fie
         ->assertSee('data-cart-purchase-details', false)
         ->assertSee('name="purchase_details[region]"', false)
         ->assertSee('grid-template-columns: minmax(0, 1fr) auto auto', false)
-        ->assertSee('position: static;', false);
+        ->assertSee('position: static;', false)
+        ->assertSee('text-align: left;', false);
 });
 
 it('hides a sole variant on all cart viewports and places unit price under the product name', function () {
@@ -442,7 +444,7 @@ it('hides a sole variant on all cart viewports and places unit price under the p
         ->assertSee('class="cart-item-variant cart-item-variant-single"', false)
         ->assertSee('Premium')
         ->assertSee('.cart-item-variant.cart-item-variant-single { display: none; }', false)
-        ->assertSee('class="cart-unit-price-desktop d-none d-md-block"', false)
+        ->assertSee('class="cart-unit-price-desktop d-none d-md-inline"', false)
         ->assertSee('class="cart-unit-price-mobile d-md-none"', false)
         ->assertSee('.cart-item-subtotal { color: #1976bd; font-size: 20px; font-weight: 700; }', false)
         ->assertDontSee(__('store.unit_price'));
@@ -517,8 +519,8 @@ it('shows a stock-specific message when quantity in the cart exceeds stock', fun
 
     $this->withSession(['cart' => [$variant->id => 1]])
         ->get(route('cart.index'))
-        ->assertSee('data-stock="1"', false)
-        ->assertSee('data-stock-error-label="Stok tidak cukup."', false);
+        ->assertSee('Stok 1')
+        ->assertSee('data-quantity-increase', false);
 
     $this->from(route('cart.index'))
         ->patch(route('cart.items.update', $variant), ['quantity' => 2])
@@ -733,10 +735,12 @@ it('shows and edits only cart account details without exposing the saved passwor
     $rawDetails = session('cart_details')[$variant->id];
     expect($rawDetails)->not->toContain($password)
         ->and(json_decode(Crypt::decryptString($rawDetails), true))->toBe([
-            'purchase_details' => [
-                'game_username' => 'new-player',
-                'game_password' => $password,
-            ],
+            'units' => [[
+                'purchase_details' => [
+                    'game_username' => 'new-player',
+                    'game_password' => $password,
+                ],
+            ]],
         ]);
 
     $buyer = User::factory()->create([
@@ -857,10 +861,12 @@ it('uses custom per-product account fields through cart and checkout', function 
     $encryptedDetails = session('cart_details')[$variant->id];
     expect($encryptedDetails)->not->toContain($password)
         ->and(json_decode(Crypt::decryptString($encryptedDetails), true))->toBe([
-            'purchase_details' => [
-                'account_email' => 'updated-game@example.com',
-                'account_password' => $password,
-            ],
+            'units' => [[
+                'purchase_details' => [
+                    'account_email' => 'updated-game@example.com',
+                    'account_password' => $password,
+                ],
+            ]],
         ]);
 
     $buyer = User::factory()->create([
@@ -899,6 +905,172 @@ it('uses custom per-product account fields through cart and checkout', function 
         ->assertSee('Game account email')
         ->assertSee('updated-game@example.com')
         ->assertSee($password);
+});
+
+it('keeps order details separate for each cart unit through checkout', function () {
+    $product = Product::factory()->create([
+        'name' => 'Multi-account product',
+        'purchase_fields' => [
+            ['key' => 'username', 'label' => 'Username', 'type' => 'text'],
+        ],
+    ]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 4, 'maximum_quantity' => 4]);
+    $paymentSetting = PaymentSetting::query()->create([
+        'type' => 'bank_transfer',
+        'name' => 'BCA',
+        'is_active' => true,
+    ]);
+    Mail::fake();
+
+    $this->postJson(route('cart.items.store'), [
+        'variant_id' => $variant->id,
+        'quantity' => 2,
+        'purchase_details' => ['username' => 'first-player'],
+    ])->assertCreated();
+
+    expect(json_decode(Crypt::decryptString(session('cart_details')[$variant->id]), true))
+        ->toBe([
+            'units' => [
+                ['purchase_details' => ['username' => 'first-player']],
+                [],
+            ],
+        ]);
+
+    $this->post(route('cart.checkout'), [
+        'items' => [$variant->id => ['0' => '1', '1' => '1']],
+    ])->assertSessionHasErrors('items')
+        ->assertSessionMissing('checkout');
+
+    $this->patch(route('cart.items.details.update', $variant), [
+        'unit_index' => 1,
+        'purchase_details' => ['username' => 'second-player'],
+    ])->assertRedirect(route('cart.index'));
+
+    $this->get(route('cart.index'))
+        ->assertSee('value="first-player"', false)
+        ->assertSee('value="second-player"', false)
+        ->assertSee('cart-purchase-details-'.$variant->id.'-0', false)
+        ->assertSee('cart-purchase-details-'.$variant->id.'-1', false);
+
+    $buyer = User::factory()->create(['is_admin' => false]);
+    $this->actingAs($buyer)
+        ->post(route('cart.checkout'), [
+            'items' => [$variant->id => ['0' => '1', '1' => '1']],
+        ])->assertRedirect(route('checkout.show'))
+        ->assertSessionHas('checkout.items.'.$variant->id, 2);
+
+    $this->post(route('checkout.store'), [
+        'payment_method_id' => $paymentSetting->id,
+        'customer_email' => $buyer->email,
+        'customer_phone' => '08123456789',
+    ])->assertRedirect();
+
+    $order = Order::query()->with('items')->sole();
+    expect($order->items)->toHaveCount(2)
+        ->and($order->items->pluck('quantity')->all())->toBe([1, 1])
+        ->and($order->items->map(
+            fn ($item): string => $item->customer_details['purchase_details']['username'],
+        )->all())->toBe(['first-player', 'second-player'])
+        ->and($variant->fresh()->stock)->toBe(2);
+});
+
+it('retains the unselected unit and its details after a partial checkout', function () {
+    $product = Product::factory()->create([
+        'purchase_fields' => [
+            ['key' => 'username', 'label' => 'Username', 'type' => 'text'],
+        ],
+    ]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 3, 'maximum_quantity' => 3]);
+    $paymentSetting = PaymentSetting::query()->create([
+        'type' => 'bank_transfer',
+        'name' => 'BCA',
+        'is_active' => true,
+    ]);
+    Mail::fake();
+
+    $this->postJson(route('cart.items.store'), [
+        'variant_id' => $variant->id,
+        'quantity' => 2,
+        'purchase_details' => ['username' => 'first-player'],
+    ])->assertCreated();
+    $this->patch(route('cart.items.details.update', $variant), [
+        'unit_index' => 1,
+        'purchase_details' => ['username' => 'second-player'],
+    ])->assertRedirect(route('cart.index'));
+
+    $buyer = User::factory()->create(['is_admin' => false]);
+    $this->actingAs($buyer)
+        ->post(route('cart.checkout'), [
+            'items' => [$variant->id => ['0' => '1']],
+        ])->assertRedirect(route('checkout.show'));
+    $this->post(route('checkout.store'), [
+        'payment_method_id' => $paymentSetting->id,
+        'customer_email' => $buyer->email,
+        'customer_phone' => '08123456789',
+    ])->assertRedirect()
+        ->assertSessionHas('cart.'.$variant->id, 1);
+
+    $remainingDetails = json_decode(Crypt::decryptString(session('cart_details')[$variant->id]), true);
+    $order = Order::query()->with('items')->sole();
+    expect($remainingDetails)->toBe([
+        'units' => [['purchase_details' => ['username' => 'second-player']]],
+    ])->and($order->items->sole()->customer_details['purchase_details']['username'])
+        ->toBe('first-player');
+
+    $this->get(route('cart.index'))
+        ->assertSee('value="second-player"', false)
+        ->assertDontSee('value="first-player"', false);
+
+    $this->delete(route('cart.items.units.destroy', [
+        'variant' => $variant,
+        'unitIndex' => 0,
+    ]))->assertRedirect(route('cart.index'))
+        ->assertSessionMissing('cart.'.$variant->id);
+});
+
+it('retains a zero-stock cart item as removable and blocks purchasing it', function () {
+    $product = Product::factory()->create([
+        'name' => 'Sold-out cart product',
+        'status' => 'active',
+    ]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 1, 'maximum_quantity' => 1]);
+
+    $this->postJson(route('cart.items.store'), [
+        'variant_id' => $variant->id,
+        'quantity' => 1,
+    ])->assertCreated();
+
+    $variant->update(['stock' => 0, 'maximum_quantity' => 0]);
+
+    $this->get(route('cart.index'))
+        ->assertOk()
+        ->assertSee('Sold-out cart product')
+        ->assertSee('class="cart-quantity" aria-live="polite">0</span>', false)
+        ->assertDontSee('name="_method" value="PATCH"', false);
+
+    expect(session('cart.'.$variant->id))->toBe(0)
+        ->and($product->fresh()->status)->toBe('active');
+
+    $this->get(route('shop'))
+        ->assertSee('Sold-out cart product')
+        ->assertSee(__('store.sold_out_badge'));
+    $this->get(route('product-details.show', $product))
+        ->assertOk()
+        ->assertSee('data-purchase-action="cart" data-order-submit disabled', false)
+        ->assertSee('data-purchase-action="buy" data-order-submit disabled', false);
+
+    $this->postJson(route('cart.items.store'), [
+        'variant_id' => $variant->id,
+        'quantity' => 1,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('quantity');
+
+    $this->delete(route('cart.items.destroy', $variant->id))
+        ->assertRedirect(route('cart.index'))
+        ->assertSessionMissing('cart.'.$variant->id);
 });
 
 it('calculates customer spend from paid orders and shows only that customers history', function () {

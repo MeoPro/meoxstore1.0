@@ -110,7 +110,7 @@ it('blocks the selected Bobux type while leaving regular purchases available', f
         ->and(Order::query()->sole()->total)->toBe('10000.00');
 });
 
-it('deactivates a product when checkout consumes its remaining stock', function () {
+it('keeps a product active when checkout consumes its remaining stock', function () {
     $product = Product::factory()->create(['status' => 'active']);
     $variant = $product->variants()->firstOrFail();
     $variant->update(['stock' => 1, 'maximum_quantity' => 1]);
@@ -131,7 +131,7 @@ it('deactivates a product when checkout consumes its remaining stock', function 
     ])->assertRedirect();
 
     expect($variant->fresh()->stock)->toBe(0)
-        ->and($product->fresh()->status)->toBe('inactive');
+        ->and($product->fresh()->status)->toBe('active');
 });
 
 it('blocks only the Bobux delivery type whose transaction switch is off', function (
@@ -249,9 +249,10 @@ it('checks out only the selected cart products and keeps the other items in the 
         ->assertSessionHas('cart', [$remainingVariant->id => 1]);
 
     $order = Order::query()->with('items')->sole();
-    expect($order->items)->toHaveCount(1)
-        ->and($order->items->sole()->product_name)->toBe('Selected Product')
-        ->and($order->items->sole()->robux_amount)->toBeNull()
+    expect($order->items)->toHaveCount(2)
+        ->and($order->items->first()->product_name)->toBe('Selected Product')
+        ->and($order->items->sum('quantity'))->toBe(2)
+        ->and($order->items->sum(fn ($item): float => (float) $item->robux_amount))->toBe(0.0)
         ->and((float) $order->total)->toBe(24000.0)
         ->and($selectedVariant->fresh()->stock)->toBe(2)
         ->and($remainingVariant->fresh()->stock)->toBe(5)
@@ -343,6 +344,7 @@ it('records Bobux value multiplied by quantity as soon as checkout creates an or
         'game_category_id' => $gameCategory->id,
         'item_category_id' => $robuxCategory->id,
         'status' => 'active',
+        'purchase_fields' => [],
     ]);
     $variant = $product->variants()->firstOrFail();
     $variant->update(['price' => '400.00', 'stock' => 5, 'maximum_quantity' => 5]);
@@ -364,7 +366,8 @@ it('records Bobux value multiplied by quantity as soon as checkout creates an or
     ])->assertRedirect();
 
     $order = Order::query()->with('items')->sole();
-    expect($order->items->sole()->robux_amount)->toBe('800.00');
+    expect($order->items)->toHaveCount(2)
+        ->and($order->items->sum(fn ($item): float => (float) $item->robux_amount))->toBe(800.0);
     $this->get(route('home'))
         ->assertSee('800 Bobux')
         ->assertSee(__('store.items_sold'))
@@ -541,6 +544,7 @@ it('uses the separate Gamepass rate and records the purchased Bobux amount', fun
         'game_category_id' => $gameCategory->id,
         'item_category_id' => $itemCategory->id,
         'status' => 'active',
+        'purchase_fields' => [],
     ]);
     $variant = $product->variants()->firstOrFail();
     $variant->update(['price' => '100.00', 'stock' => 3, 'maximum_quantity' => 3]);
@@ -567,7 +571,8 @@ it('uses the separate Gamepass rate and records the purchased Bobux amount', fun
 
     $order = Order::query()->with('items')->sole();
     expect((float) $order->total)->toBe(30000.0)
-        ->and($order->items->sole()->robux_amount)->toBe('200.00');
+        ->and($order->items)->toHaveCount(2)
+        ->and($order->items->sum(fn ($item): float => (float) $item->robux_amount))->toBe(200.0);
 });
 
 it('uses manual Rupiah pricing and records the manual Bobux amount for login products', function () {
@@ -580,6 +585,7 @@ it('uses manual Rupiah pricing and records the manual Bobux amount for login pro
         'game_category_id' => $gameCategory->id,
         'item_category_id' => $itemCategory->id,
         'status' => 'active',
+        'purchase_fields' => [],
     ]);
     $variant = $product->variants()->firstOrFail();
     $variant->update([
@@ -611,7 +617,8 @@ it('uses manual Rupiah pricing and records the manual Bobux amount for login pro
 
     $order = Order::query()->with('items')->sole();
     expect((float) $order->total)->toBe(50000.0)
-        ->and($order->items->sole()->robux_amount)->toBe('2400.00');
+        ->and($order->items)->toHaveCount(2)
+        ->and($order->items->sum(fn ($item): float => (float) $item->robux_amount))->toBe(2400.0);
     $this->get(route('home'))->assertSee('2,4K Bobux');
 });
 

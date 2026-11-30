@@ -77,6 +77,7 @@ Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::post('/cart/items', [CartController::class, 'store'])->name('cart.items.store');
 Route::patch('/cart/items/{variant}', [CartController::class, 'update'])->name('cart.items.update');
 Route::patch('/cart/items/{variant}/details', [CartController::class, 'updateDetails'])->name('cart.items.details.update');
+Route::delete('/cart/items/{variant}/units/{unitIndex}', [CartController::class, 'destroyUnit'])->whereNumber('unitIndex')->name('cart.items.units.destroy');
 Route::post('/cart/items/selected/destroy', [CartController::class, 'destroySelected'])->name('cart.items.selected.destroy');
 Route::delete('/cart/items/{variantId}', [CartController::class, 'destroy'])->whereNumber('variantId')->name('cart.items.destroy');
 Route::post('/cart/checkout', [CheckoutController::class, 'fromCart'])->name('cart.checkout');

@@ -11,6 +11,7 @@ use App\Models\PaymentSetting;
 use App\Models\ProductCurrencyRate;
 use App\Models\ProductVariant;
 use App\Models\StoreSetting;
+use App\Services\CartUnits;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,26 +26,58 @@ class CheckoutController extends Controller
     public function __construct(
         private QueueBuyerOrderUpdate $queueBuyerOrderUpdate,
         private CancelOrder $cancelOrder,
+        private CartUnits $cartUnits,
     ) {}
 
     public function fromCart(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
-            'items.*' => ['required', Rule::in(['1'])],
             'currency' => ['sometimes', 'string', Rule::in(['idr', 'myr', 'usd'])],
         ]);
         $cart = $request->session()->get('cart', []);
+        $cartDetails = $request->session()->get('cart_details', []);
+        $variants = ProductVariant::query()
+            ->with(['product.gameCategory:id,name', 'product.itemCategory:id,bobux_type,uses_robux'])
+            ->whereIn('id', array_map('intval', array_keys($validated['items'])))
+            ->get()
+            ->keyBy('id');
         $checkoutItems = [];
+        $unitIndexes = [];
 
-        foreach (array_keys($validated['items']) as $variantId) {
-            if (! array_key_exists((string) $variantId, $cart)) {
+        foreach ($validated['items'] as $variantId => $selection) {
+            $variantId = (int) $variantId;
+            if (! array_key_exists($variantId, $cart)) {
                 throw ValidationException::withMessages([
                     'items' => __('store.cart_item_unavailable'),
                 ]);
             }
 
-            $checkoutItems[(int) $variantId] = (int) $cart[$variantId];
+            $variant = $variants->get($variantId);
+            if ($variant === null) {
+                throw ValidationException::withMessages([
+                    'items' => __('store.cart_item_unavailable'),
+                ]);
+            }
+
+            $cartQuantity = (int) $cart[$variantId];
+            $selectedIndexes = $this->cartUnits->selectedIndexes($selection, $cartQuantity);
+            $unitDetails = $this->cartUnits->decryptDetails(
+                $cartDetails[$variantId] ?? null,
+                $cartQuantity,
+            );
+            foreach ($selectedIndexes as $unitIndex) {
+                foreach ($variant->product->purchaseFields() as $field) {
+                    if (! filled($unitDetails[$unitIndex]['purchase_details'][$field['key']] ?? null)) {
+                        throw ValidationException::withMessages([
+                            'items' => __('store.cart_item_unavailable'),
+                        ]);
+                    }
+                }
+            }
+
+            $checkoutItems[$variantId] = count($selectedIndexes);
+            $unitIndexes[$variantId] = $selectedIndexes;
         }
 
         $currencyRates = ProductCurrencyRate::current();
@@ -63,6 +96,7 @@ class CheckoutController extends Controller
         $request->session()->put('checkout', [
             'source' => 'cart',
             'items' => $checkoutItems,
+            'unit_indexes' => $unitIndexes,
             'currencies' => $checkoutCurrencies->all(),
         ]);
 
@@ -334,9 +368,10 @@ class CheckoutController extends Controller
         $checkoutCurrency = $this->checkoutCurrency($checkout);
         $currencyRates = ProductCurrencyRate::current();
         $cartDetails = $request->session()->get('cart_details', []);
+        $cart = $request->session()->get('cart', []);
         $couponCode = $request->session()->get('checkout_coupon_code');
 
-        $order = DB::transaction(function () use ($request, $validated, $customerEmail, $customerPhone, $checkout, $cartDetails, $checkoutCurrency, $currencyRates, $couponCode): Order {
+        $order = DB::transaction(function () use ($request, $validated, $customerEmail, $customerPhone, $checkout, $cartDetails, $cart, $checkoutCurrency, $currencyRates, $couponCode): Order {
             $currencyRates = ProductCurrencyRate::query()
                 ->whereKey($currencyRates->id)
                 ->lockForUpdate()
@@ -383,6 +418,36 @@ class CheckoutController extends Controller
                     throw ValidationException::withMessages([
                         'cart' => __('store.cart_item_unavailable'),
                     ]);
+                }
+
+                if ($checkout['source'] === 'cart') {
+                    $cartQuantity = (int) ($cart[$variantId] ?? 0);
+                    $indexes = $checkout['unit_indexes'][$variantId] ?? range(0, $quantity - 1);
+                    if (! is_array($indexes) || count($indexes) !== $quantity) {
+                        throw ValidationException::withMessages([
+                            'cart' => __('store.cart_item_unavailable'),
+                        ]);
+                    }
+
+                    $unitDetails = $this->cartUnits->decryptDetails(
+                        $cartDetails[$variantId] ?? null,
+                        $cartQuantity,
+                    );
+                    foreach ($indexes as $unitIndex) {
+                        if (! is_int($unitIndex) || $unitIndex < 0 || $unitIndex >= $cartQuantity) {
+                            throw ValidationException::withMessages([
+                                'cart' => __('store.cart_item_unavailable'),
+                            ]);
+                        }
+
+                        foreach ($variant->product->purchaseFields() as $field) {
+                            if (! filled($unitDetails[$unitIndex]['purchase_details'][$field['key']] ?? null)) {
+                                throw ValidationException::withMessages([
+                                    'cart' => __('store.cart_item_unavailable'),
+                                ]);
+                            }
+                        }
+                    }
                 }
 
                 $unitPriceInIdr = $variant->product->priceInIdr((float) $variant->price, $currencyRates);
@@ -477,43 +542,57 @@ class CheckoutController extends Controller
             foreach ($checkout['items'] as $variantId => $quantity) {
                 $variant = $variants->get($variantId);
                 $variant->decrement('stock', $quantity);
-                $variant->product->deactivateIfOutOfStock();
 
-                $encryptedDetails = $checkout['source'] === 'direct'
-                    ? ($checkout['details'][$variantId] ?? null)
-                    : ($cartDetails[$variantId] ?? null);
-                $savedDetails = $encryptedDetails === null
-                    ? []
-                    : json_decode(Crypt::decryptString($encryptedDetails), true, 512, JSON_THROW_ON_ERROR);
-                $customerDetails = [
-                    'contact_email' => $customerEmail,
-                    'contact_phone' => $customerPhone,
-                ];
-
-                if (isset($savedDetails['purchase_details'])) {
-                    $customerDetails['purchase_details'] = $savedDetails['purchase_details'];
+                if ($checkout['source'] === 'direct') {
+                    $encryptedDetails = $checkout['details'][$variantId] ?? null;
+                    $savedDetails = $encryptedDetails === null
+                        ? []
+                        : json_decode(Crypt::decryptString($encryptedDetails), true, 512, JSON_THROW_ON_ERROR);
+                    $orderUnits = [[$quantity, $savedDetails]];
+                } else {
+                    $cartQuantity = (int) ($cart[$variantId] ?? 0);
+                    $unitDetails = $this->cartUnits->decryptDetails(
+                        $cartDetails[$variantId] ?? null,
+                        $cartQuantity,
+                    );
+                    $selectedIndexes = $checkout['unit_indexes'][$variantId] ?? range(0, $quantity - 1);
+                    $orderUnits = array_map(
+                        fn (int $unitIndex): array => [1, $unitDetails[$unitIndex]],
+                        $selectedIndexes,
+                    );
                 }
-                if (isset($savedDetails['seller_note'])) {
-                    $customerDetails['seller_note'] = $savedDetails['seller_note'];
-                }
 
-                $order->items()->create([
-                    'product_id' => $variant->product_id,
-                    'product_variant_id' => $variant->id,
-                    'product_name' => $variant->product->name,
-                    'product_description' => $variant->product->description,
-                    'variant_name' => $variant->name,
-                    'quantity' => $quantity,
-                    'unit_price' => $variant->product->priceInIdr((float) $variant->price, $currencyRates),
-                    'robux_amount' => $variant->product->usesRobuxPricing()
-                        ? (float) $variant->product->bobuxAmount(
-                            (float) $variant->price,
-                            $variant->bobux_amount === null ? null : (float) $variant->bobux_amount,
-                        ) * $quantity
-                        : null,
-                    'customer_details' => $customerDetails,
-                    'customer_password_field_keys' => $variant->product->passwordPurchaseFieldKeys(),
-                ]);
+                foreach ($orderUnits as [$unitQuantity, $savedDetails]) {
+                    $customerDetails = [
+                        'contact_email' => $customerEmail,
+                        'contact_phone' => $customerPhone,
+                    ];
+
+                    if (isset($savedDetails['purchase_details'])) {
+                        $customerDetails['purchase_details'] = $savedDetails['purchase_details'];
+                    }
+                    if (isset($savedDetails['seller_note'])) {
+                        $customerDetails['seller_note'] = $savedDetails['seller_note'];
+                    }
+
+                    $order->items()->create([
+                        'product_id' => $variant->product_id,
+                        'product_variant_id' => $variant->id,
+                        'product_name' => $variant->product->name,
+                        'product_description' => $variant->product->description,
+                        'variant_name' => $variant->name,
+                        'quantity' => $unitQuantity,
+                        'unit_price' => $variant->product->priceInIdr((float) $variant->price, $currencyRates),
+                        'robux_amount' => $variant->product->usesRobuxPricing()
+                            ? (float) $variant->product->bobuxAmount(
+                                (float) $variant->price,
+                                $variant->bobux_amount === null ? null : (float) $variant->bobux_amount,
+                            ) * $unitQuantity
+                            : null,
+                        'customer_details' => $customerDetails,
+                        'customer_password_field_keys' => $variant->product->passwordPurchaseFieldKeys(),
+                    ]);
+                }
             }
 
             return $order;
@@ -523,8 +602,23 @@ class CheckoutController extends Controller
             $cart = $request->session()->get('cart', []);
             $cartDetails = $request->session()->get('cart_details', []);
             $cartCurrencies = $request->session()->get('cart_currencies', []);
-            foreach (array_keys($checkout['items']) as $variantId) {
-                unset($cart[$variantId], $cartDetails[$variantId], $cartCurrencies[$variantId]);
+            foreach ($checkout['items'] as $variantId => $quantity) {
+                $cartQuantity = (int) ($cart[$variantId] ?? 0);
+                $unitIndexes = $checkout['unit_indexes'][$variantId] ?? range(0, $quantity - 1);
+                $units = $this->cartUnits->decryptDetails(
+                    $cartDetails[$variantId] ?? null,
+                    $cartQuantity,
+                );
+                foreach (array_reverse($unitIndexes) as $unitIndex) {
+                    array_splice($units, $unitIndex, 1);
+                }
+
+                if ($units === []) {
+                    unset($cart[$variantId], $cartDetails[$variantId], $cartCurrencies[$variantId]);
+                } else {
+                    $cart[$variantId] = count($units);
+                    $cartDetails[$variantId] = $this->cartUnits->encryptDetails($units);
+                }
             }
             if ($cart === []) {
                 $request->session()->forget(['cart', 'cart_details', 'cart_currencies', 'cart_currency']);

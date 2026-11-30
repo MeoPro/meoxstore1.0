@@ -338,8 +338,9 @@ it('uses the cheapest available variant for shop prices and price filters', func
         ->assertViewHas('products', fn ($products): bool => $products->getCollection()->pluck('name')->all() === [
             'Middle available',
             'Cheapest available variant',
+            'Sold-out fallback',
         ])
-        ->assertDontSee('Sold-out fallback')
+        ->assertSee('Sold-out fallback')
         ->assertSee('data-idr="Rp 50,000"', false)
         ->assertDontSee('data-idr="Rp 10,000"', false);
 
@@ -349,7 +350,7 @@ it('uses the cheapest available variant for shop prices and price filters', func
         ->assertDontSee('Middle available');
 });
 
-it('hides sold-out products from storefront lists while keeping their reviews accessible', function () {
+it('shows active sold-out products in the shop while keeping them out of recommendations', function () {
     $buyer = User::factory()->create();
     $gameCategory = GameCategory::factory()->create(['name' => 'Sold-out game']);
     $itemCategory = ItemCategory::factory()->create(['name' => 'Sold-out category']);
@@ -385,9 +386,8 @@ it('hides sold-out products from storefront lists while keeping their reviews ac
     ]);
 
     $this->get(route('shop'))
-        ->assertDontSee('Sold-out review product')
-        ->assertDontSee('Sold-out game')
-        ->assertDontSee('Sold-out category');
+        ->assertSee('Sold-out review product')
+        ->assertSee(__('store.sold_out_badge'));
 
     $this->get(route('home'))
         ->assertDontSee('Sold-out review product')
@@ -434,7 +434,6 @@ it('keeps sold account listings visible and opens their unavailable product deta
     ]);
     $variant = $product->variants()->firstOrFail();
     $variant->update(['stock' => 0]);
-    $product->deactivateIfOutOfStock();
 
     $this->get(route('shop', ['item_category' => $itemCategory->slug]))
         ->assertViewHas('products', fn ($products): bool => $products->contains('id', $product->id))
@@ -468,7 +467,6 @@ it('places sold account listings after available products when sorting by newest
         'created_at' => '2026-01-02 10:00:00',
     ]);
     $soldProduct->variants()->update(['stock' => 0]);
-    $soldProduct->deactivateIfOutOfStock();
 
     $this->get(route('shop', ['sort' => 'newest']))
         ->assertViewHas('products', fn ($products): bool => $products->getCollection()->pluck('id')->all() === [
@@ -481,12 +479,12 @@ it('rejects sold account listings from the cart', function () {
     $product = Product::factory()->create(['is_account_listing' => true]);
     $variant = $product->variants()->firstOrFail();
     $variant->update(['stock' => 0]);
-    $product->deactivateIfOutOfStock();
 
     $response = $this->postJson(route('cart.items.store'), [
         'variant_id' => $variant->id,
         'quantity' => 1,
-    ])->assertNotFound();
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('quantity');
 
     $response->assertSessionMissing('cart');
 });
@@ -495,12 +493,11 @@ it('rejects sold account listings from direct checkout', function () {
     $product = Product::factory()->create(['is_account_listing' => true]);
     $variant = $product->variants()->firstOrFail();
     $variant->update(['stock' => 0]);
-    $product->deactivateIfOutOfStock();
 
     $response = $this->post(route('checkout.direct'), [
         'variant_id' => $variant->id,
         'quantity' => 1,
-    ])->assertNotFound();
+    ])->assertSessionHasErrors('quantity');
 
     $response->assertSessionMissing('checkout');
 });
@@ -1018,6 +1015,20 @@ it('filters shop products by selected game and renders server-side item category
         ->assertSee('Buah')
         ->assertDontSee('World Lock')
         ->assertDontSee('data-shop-filter-group="game"', false);
+});
+
+it('shows game-linked item categories before products are assigned', function () {
+    $gameCategory = GameCategory::factory()->create(['name' => 'King Legacy']);
+    $fruitCategory = ItemCategory::factory()->create(['name' => 'Fruit']);
+    $gameCategory->itemCategories()->attach($fruitCategory);
+
+    $this->get(route('shop', ['game' => $gameCategory->slug]))
+        ->assertOk()
+        ->assertSee(e(route('shop.category', [
+            'game' => $gameCategory->slug,
+            'item_category' => $fruitCategory->slug,
+        ])), false)
+        ->assertSee('Buah');
 });
 
 it('uses name-based slugs for storefront filters and product detail links', function () {
@@ -2009,7 +2020,7 @@ it('selects the cheapest in-stock variant and disables sold-out variants', funct
     ]);
 
     $response = $this->get(route('product-details.show', $product))
-        ->assertSee('Rp 50,000')
+        ->assertSee('Rp 50.000')
         ->assertSee('aria-disabled="true"', false)
         ->assertSee('aria-disabled="false"', false);
 

@@ -58,10 +58,10 @@ class ShopController extends Controller
         $listedProducts = function (Builder $query) use ($activeVariants, $availableVariants): Builder {
             return $query->where(function (Builder $products) use ($activeVariants, $availableVariants): void {
                 $products
-                    ->where(function (Builder $availableProducts) use ($availableVariants): void {
+                    ->where(function (Builder $availableProducts) use ($activeVariants): void {
                         $availableProducts
                             ->where('status', 'active')
-                            ->whereHas('variants', $availableVariants);
+                            ->whereHas('variants', $activeVariants);
                     })
                     ->orWhere(function (Builder $soldAccountProducts) use ($activeVariants, $availableVariants): void {
                         $soldAccountProducts
@@ -91,9 +91,18 @@ class ShopController extends Controller
         $availableItemCategories = ItemCategory::query()
             ->whereNull('parent_id')
             ->where('status', 'active')
-            ->whereHas('products', function (Builder $query) use ($listedProducts, $selectedGameCategoryId, $hasGameFilter): void {
-                $listedProducts($query)
-                    ->when($hasGameFilter, fn (Builder $productQuery) => $productQuery->where('game_category_id', $selectedGameCategoryId));
+            ->where(function (Builder $categoryQuery) use ($listedProducts, $selectedGameCategoryId, $hasGameFilter): void {
+                $categoryQuery->whereHas('products', function (Builder $query) use ($listedProducts, $selectedGameCategoryId, $hasGameFilter): void {
+                    $listedProducts($query)
+                        ->when($hasGameFilter, fn (Builder $productQuery) => $productQuery->where('game_category_id', $selectedGameCategoryId));
+                });
+
+                if ($hasGameFilter) {
+                    $categoryQuery->orWhereHas(
+                        'gameCategories',
+                        fn (Builder $query) => $query->whereKey($selectedGameCategoryId),
+                    );
+                }
             })
             ->orderBy('name')
             ->get(['id', 'name', 'slug', 'meta_description']);
@@ -195,14 +204,14 @@ class ShopController extends Controller
             ], DB::raw('COALESCE(order_items.robux_amount, order_items.quantity)'));
 
         $productQuery->orderByRaw(
-            'CASE WHEN products.is_account_listing = ? AND NOT EXISTS (
+            'CASE WHEN NOT EXISTS (
             SELECT 1
             FROM product_variants
             WHERE product_variants.product_id = products.id
                 AND product_variants.status = ?
                 AND product_variants.stock > 0
             ) THEN 1 ELSE 0 END ASC',
-            [true, 'active'],
+            ['active'],
         );
 
         if ($selectedSort === 'price_asc') {
