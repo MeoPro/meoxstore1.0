@@ -441,7 +441,7 @@ it('hides a sole variant on all cart viewports and places unit price under the p
     $response
         ->assertSee('class="cart-item-variant cart-item-variant-single"', false)
         ->assertSee('Premium')
-        ->assertSee('.cart-item-variant-single { display: none; }', false)
+        ->assertSee('.cart-item-variant.cart-item-variant-single { display: none; }', false)
         ->assertSee('class="cart-unit-price-desktop d-none d-md-block"', false)
         ->assertSee('class="cart-unit-price-mobile d-md-none"', false)
         ->assertSee('.cart-item-subtotal { color: #1976bd; font-size: 20px; font-weight: 700; }', false)

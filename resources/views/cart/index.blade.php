@@ -63,7 +63,7 @@
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
         @media (max-width: 900px) { .cart-layout { grid-template-columns: 1fr; } .cart-summary { position: static; } }
-        .cart-item-variant-single { display: none; }
+        .cart-item-variant.cart-item-variant-single { display: none; }
         .cart-desktop-purchase-summary { display: none; }
         @media (min-width: 992px) {
             .cart-page .page-heading.header-text {
