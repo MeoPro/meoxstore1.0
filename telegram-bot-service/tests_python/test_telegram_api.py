@@ -1,9 +1,12 @@
+import io
+import logging
 import tempfile
 import unittest
 from pathlib import Path
 
 import httpx
 
+from python_bot.__main__ import _configure_logging
 from python_bot.telegram_api import TelegramApi, TelegramApiError
 
 
@@ -66,6 +69,24 @@ class TelegramApiTests(unittest.TestCase):
 
         self.assertNotIn("test-token", str(raised.exception))
         self.assertIsNone(raised.exception.__cause__)
+
+    def test_httpx_request_logs_do_not_emit_tokenized_api_urls(self) -> None:
+        root_logger = logging.getLogger()
+        httpx_logger = logging.getLogger("httpx")
+        previous_root_level = root_logger.level
+        previous_httpx_level = httpx_logger.level
+        output = io.StringIO()
+        handler = logging.StreamHandler(output)
+        httpx_logger.addHandler(handler)
+        try:
+            _configure_logging("INFO")
+            root_logger.setLevel(logging.INFO)
+            self.api.call("getMe")
+            self.assertEqual("", output.getvalue())
+        finally:
+            httpx_logger.removeHandler(handler)
+            httpx_logger.setLevel(previous_httpx_level)
+            root_logger.setLevel(previous_root_level)
 
 
 if __name__ == "__main__":

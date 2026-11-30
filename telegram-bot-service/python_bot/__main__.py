@@ -15,6 +15,15 @@ logger = logging.getLogger("telegram_bot")
 STOP_EVENT = threading.Event()
 
 
+def _configure_logging(log_level: str) -> None:
+    logging.basicConfig(
+        level=getattr(logging, log_level, logging.INFO),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
+
+
 def _process_updates(bot: TelegramAccountBot, database: Database) -> None:
     while not STOP_EVENT.is_set():
         job = database.claim_update()
@@ -74,10 +83,7 @@ def _poll_telegram(telegram: TelegramApi, database: Database) -> None:
 
 def main() -> None:
     settings = load_settings()
-    logging.basicConfig(
-        level=getattr(logging, settings.log_level, logging.INFO),
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
+    _configure_logging(settings.log_level)
     settings.media_directory.mkdir(parents=True, exist_ok=True)
     database = Database(settings.database_path)
     database.recover_processing()
