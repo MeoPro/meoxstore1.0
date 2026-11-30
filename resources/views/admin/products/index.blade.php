@@ -92,6 +92,7 @@
                 <label class="form-label small mb-1" for="bulk-product-action">Selected products</label>
                 <select class="form-select" id="bulk-product-action" name="action" required>
                     <option value="">Choose an action</option>
+                    <option value="activate">Activate</option>
                     <option value="archive">Archive / deactivate</option>
                     <option value="delete">Permanently delete</option>
                     <option value="set_purchase_fields" @selected($bulkAction === 'set_purchase_fields')>Set buyer fields</option>

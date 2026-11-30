@@ -1550,6 +1550,7 @@ it('renders multi-select and delete controls for products and categories', funct
         ->assertSee('id="bulk-product-form"', false)
         ->assertSee('id="select-all-products"', false)
         ->assertSee('name="ids[]"', false)
+        ->assertSee('value="activate"', false)
         ->assertSee('value="set_purchase_fields"', false)
         ->assertSee('name="purchase_fields[0][key]"', false)
         ->assertSee('same fields will replace the existing buyer fields', false)
@@ -1577,6 +1578,23 @@ it('archives selected products without changing unselected products', function (
         expect($product->fresh()->status)->toBe('inactive');
     }
     expect($unselectedProduct->fresh()->status)->toBe('active');
+});
+
+it('activates selected products without changing unselected products', function () {
+    $this->actingAs(User::factory()->create());
+    $selectedProducts = Product::factory()->count(2)->create(['status' => 'inactive']);
+    $unselectedProduct = Product::factory()->create(['status' => 'inactive']);
+
+    $this->post(route('admin.products.bulk'), [
+        'action' => 'activate',
+        'ids' => $selectedProducts->modelKeys(),
+    ])->assertRedirect()
+        ->assertSessionHas('success', 'Selected products activated.');
+
+    foreach ($selectedProducts as $product) {
+        expect($product->fresh()->status)->toBe('active');
+    }
+    expect($unselectedProduct->fresh()->status)->toBe('inactive');
 });
 
 it('replaces buyer fields on all selected products without changing unselected products', function () {

@@ -379,7 +379,7 @@ class ProductController extends Controller
     public function bulk(Request $request): RedirectResponse
     {
         $rules = [
-            'action' => ['required', Rule::in(['archive', 'delete', 'set_purchase_fields'])],
+            'action' => ['required', Rule::in(['activate', 'archive', 'delete', 'set_purchase_fields'])],
             'ids' => ['required', 'array', 'min:1', 'max:100'],
             'ids.*' => ['required', 'integer', 'distinct', Rule::exists('products', 'id')],
         ];
@@ -419,6 +419,12 @@ class ProductController extends Controller
                 return [];
             }
 
+            if ($validated['action'] === 'activate') {
+                Product::query()->whereKey($validated['ids'])->update(['status' => 'active']);
+
+                return [];
+            }
+
             if (Product::query()->whereKey($validated['ids'])->whereHas('orderItems')->exists()) {
                 throw ValidationException::withMessages([
                     'ids' => 'Products with order history cannot be permanently deleted. Deactivate them instead.',
@@ -438,6 +444,7 @@ class ProductController extends Controller
         }
 
         $message = match ($validated['action']) {
+            'activate' => 'Selected products activated.',
             'archive' => 'Selected products deactivated.',
             'delete' => 'Selected products permanently deleted.',
             'set_purchase_fields' => 'Customer fields replaced for selected products.',
