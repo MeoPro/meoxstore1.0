@@ -120,8 +120,10 @@ class CartController extends Controller
                     'variant' => $variant,
                     'variantId' => (int) $variantId,
                     'unitIndex' => $unitIndex,
+                    'unitIndexes' => $unitIndexes,
                     'quantity' => $variant === null ? 1 : $groupQuantity,
                     'groupQuantity' => $groupQuantity,
+                    'variantQuantity' => $quantity,
                     'available' => $isAvailable,
                     'canChangeQuantity' => $canChangeQuantity,
                     'canDecreaseQuantity' => $canChangeQuantity && $quantity > $variant->minimum_quantity,
@@ -238,30 +240,34 @@ class CartController extends Controller
 
         if (array_key_exists('unit_index', $validated)) {
             $unitIndex = (int) $validated['unit_index'];
-            if ($unitIndex >= $currentQuantity) {
-                abort(404);
-            }
-
-            $groupIndexes = $this->cartUnits->groupIndexes($units, $unitIndex);
-            $currentGroupQuantity = count($groupIndexes);
             $targetGroupQuantity = (int) $validated['quantity'];
-            $quantity = $currentQuantity + $targetGroupQuantity - $currentGroupQuantity;
-            $this->validateQuantity($variant, $quantity);
+            if ($currentQuantity === 0 && $unitIndex === 0 && $targetGroupQuantity > 0) {
+                $quantity = $targetGroupQuantity;
+                $this->validateQuantity($variant, $quantity);
+                $units = array_fill(0, $quantity, []);
+            } elseif ($unitIndex >= $currentQuantity) {
+                abort(404);
+            } else {
+                $groupIndexes = $this->cartUnits->groupIndexes($units, $unitIndex);
+                $currentGroupQuantity = count($groupIndexes);
+                $quantity = $currentQuantity + $targetGroupQuantity - $currentGroupQuantity;
+                $this->validateQuantity($variant, $quantity);
 
-            if ($targetGroupQuantity < $currentGroupQuantity) {
-                $indexesToRemove = array_slice(
-                    array_reverse($groupIndexes),
-                    0,
-                    $currentGroupQuantity - $targetGroupQuantity,
-                );
-                foreach ($indexesToRemove as $indexToRemove) {
-                    array_splice($units, $indexToRemove, 1);
+                if ($targetGroupQuantity < $currentGroupQuantity) {
+                    $indexesToRemove = array_slice(
+                        array_reverse($groupIndexes),
+                        0,
+                        $currentGroupQuantity - $targetGroupQuantity,
+                    );
+                    foreach ($indexesToRemove as $indexToRemove) {
+                        array_splice($units, $indexToRemove, 1);
+                    }
+                } elseif ($targetGroupQuantity > $currentGroupQuantity) {
+                    $units = array_merge(
+                        $units,
+                        array_fill(0, $targetGroupQuantity - $currentGroupQuantity, $units[$unitIndex]),
+                    );
                 }
-            } elseif ($targetGroupQuantity > $currentGroupQuantity) {
-                $units = array_merge(
-                    $units,
-                    array_fill(0, $targetGroupQuantity - $currentGroupQuantity, $units[$unitIndex]),
-                );
             }
         } else {
             $quantity = (int) $validated['quantity'];

@@ -686,8 +686,18 @@
                                     </div>
                                     <div class="cart-actions">
                                         @if ($variant && $item['canChangeQuantity'])
-                                            <div class="cart-quantity-form">
-                                                <form method="POST" action="{{ route('cart.items.update', $variant) }}">
+                                            <div
+                                                class="cart-quantity-form"
+                                                data-cart-quantity-controls
+                                                data-variant-id="{{ $item['variantId'] }}"
+                                                data-group-quantity="{{ $item['groupQuantity'] }}"
+                                                data-variant-quantity="{{ $item['variantQuantity'] }}"
+                                                data-unit-indexes="{{ json_encode($item['unitIndexes']) }}"
+                                                data-unit-price="{{ $item['displayUnitPrice'] }}"
+                                                data-minimum-quantity="{{ $variant->minimum_quantity }}"
+                                                data-maximum-quantity="{{ $item['maximumQuantity'] }}"
+                                            >
+                                                <form method="POST" action="{{ route('cart.items.update', $variant) }}" data-cart-quantity-form>
                                                     @csrf
                                                     @method('PATCH')
                                                     <input type="hidden" name="quantity" value="{{ max(0, $item['groupQuantity'] - 1) }}">
@@ -695,7 +705,7 @@
                                                     <button class="cart-quantity-step" type="submit" data-quantity-decrease aria-label="{{ __('store.quantity_decrease') }}" @disabled(! $item['canDecreaseQuantity'])>−</button>
                                                 </form>
                                                 <span class="cart-quantity" aria-live="polite">{{ $item['quantity'] }}</span>
-                                                <form method="POST" action="{{ route('cart.items.update', $variant) }}">
+                                                <form method="POST" action="{{ route('cart.items.update', $variant) }}" data-cart-quantity-form>
                                                     @csrf
                                                     @method('PATCH')
                                                     <input type="hidden" name="quantity" value="{{ $item['groupQuantity'] > 0 ? $item['groupQuantity'] + 1 : max(1, $variant->minimum_quantity) }}">
@@ -711,7 +721,7 @@
                                         <strong class="cart-item-subtotal-mobile d-md-none">{{ $item['currencySymbol'] }} {{ number_format($item['displaySubtotal'], $item['currency'] === 'idr' ? 0 : 2, ',', '.') }}</strong>
                                         @if ($variant)
                                             <div class="cart-item-details">
-                                                @if ($item['groupQuantity'] > 0)
+                                                @if ($item['groupQuantity'] > 0 || $item['canChangeQuantity'])
                                                     <button class="cart-item-details-toggle d-md-none" type="button" aria-expanded="false" aria-controls="{{ $purchaseDetailsId }}" data-cart-purchase-toggle>
                                                         <i class="fa-regular fa-user" aria-hidden="true"></i>
                                                         @if (filled($purchaseSummaryValue))
@@ -944,47 +954,36 @@
                 updateSelection();
             });
             document.querySelectorAll('[data-cart-quantity-form]').forEach((form) => {
-                const quantityInput = form.querySelector('input[name="quantity"]');
-                const item = form.closest('.cart-item');
-                const checkbox = item?.querySelector('[data-cart-select]');
-                const subtotalNode = item?.querySelector('.cart-item-subtotal');
-                const mobileSubtotalNode = item?.querySelector('.cart-item-subtotal-mobile');
-                const unitPrice = Number(quantityInput.dataset.unitPrice);
-                let saveTimer;
-                let saving = false;
-                let saveAgain = false;
-                let changeVersion = 0;
+                form.addEventListener('submit', async (event) => {
+                    event.preventDefault();
 
-                const updateQuantityUi = () => {
-                    const quantity = Number(quantityInput.value);
-                    const subtotal = unitPrice * quantity;
-                    if (checkbox) {
-                        checkbox.dataset.subtotal = String(subtotal);
-                    }
-                    if (subtotalNode) {
-                       subtotalNode.textContent = `${currencySymbol} ${formatPrice(subtotal)}`;
-                    }
-                    if (mobileSubtotalNode) {
-                        mobileSubtotalNode.textContent = `${currencySymbol} ${formatPrice(subtotal)}`;
-                    }
-                    form.querySelector('[data-quantity-decrease]').disabled = quantity <= Number(quantityInput.min);
-                    form.querySelector('[data-quantity-increase]').disabled = quantity >= Number(quantityInput.max);
-                    updateSelection();
-                };
+                    const controls = form.closest('[data-cart-quantity-controls]');
+                    const item = form.closest('.cart-item');
+                    const quantityInput = form.querySelector('input[name="quantity"]');
+                    const currentGroupQuantity = Number(controls?.dataset.groupQuantity);
+                    const targetGroupQuantity = Number(quantityInput?.value);
+                    const currentVariantQuantity = Number(controls?.dataset.variantQuantity);
+                    const targetVariantQuantity = currentVariantQuantity + targetGroupQuantity - currentGroupQuantity;
 
-                const saveQuantity = async () => {
-                    if (saving) {
-                        saveAgain = true;
-                        return;
-                    }
-                    if (!form.reportValidity()) {
-                        quantityInput.value = quantityInput.dataset.savedQuantity;
-                        updateQuantityUi();
-                        return;
+                    if (
+                        !controls
+                        || !item
+                        || !quantityInput
+                        || !Number.isInteger(currentGroupQuantity)
+                        || !Number.isInteger(targetGroupQuantity)
+                        || !Number.isInteger(currentVariantQuantity)
+                    ) {
+                        throw new TypeError('Cart quantity form is missing valid quantity data.');
                     }
 
-                    saving = true;
-                    const requestVersion = changeVersion;
+                    const variantId = controls.dataset.variantId;
+                    const affectedControls = [...document.querySelectorAll('[data-cart-quantity-controls]')]
+                        .filter((element) => element.dataset.variantId === variantId);
+                    const affectedItems = affectedControls.map((element) => element.closest('.cart-item'));
+                    const buttons = affectedControls.flatMap((element) => [...element.querySelectorAll('button')]);
+                    buttons.forEach((button) => { button.disabled = true; });
+                    controls.setAttribute('aria-busy', 'true');
+
                     const body = new FormData(form);
                     const updateRequest = cartQuantityUpdateQueue.then(async () => {
                         const response = await fetch(form.action, {
@@ -1001,65 +1000,145 @@
                             throw new Error(result.errors?.quantity?.[0] || result.message || '{{ __('store.cart_update_error') }}');
                         }
 
+                        if (result.quantity !== targetVariantQuantity) {
+                            throw new Error('{{ __('store.cart_update_error') }}');
+                        }
+
                         return result;
                     });
                     cartQuantityUpdateQueue = updateRequest.then(() => undefined, () => undefined);
+
                     try {
-                        const result = await updateRequest;
-                        quantityInput.dataset.savedQuantity = String(result.quantity);
-                        if (changeVersion === requestVersion) {
-                            quantityInput.value = String(result.quantity);
-                        }
+                        await updateRequest;
+                        const currentIndexes = JSON.parse(controls.dataset.unitIndexes);
+                        const removedIndexes = targetGroupQuantity < currentGroupQuantity
+                            ? currentIndexes.slice(targetGroupQuantity).sort((left, right) => right - left)
+                            : [];
+
+                        affectedControls.forEach((affectedControl, index) => {
+                            const affectedItem = affectedItems[index];
+                            const indexes = JSON.parse(affectedControl.dataset.unitIndexes);
+                            let nextIndexes = indexes
+                                .filter((unitIndex) => !removedIndexes.includes(unitIndex))
+                                .map((unitIndex) => unitIndex - removedIndexes.filter((removedIndex) => removedIndex < unitIndex).length);
+
+                            if (affectedControl === controls && targetGroupQuantity > currentGroupQuantity) {
+                                nextIndexes = [
+                                    ...nextIndexes,
+                                    ...Array.from(
+                                        { length: targetGroupQuantity - currentGroupQuantity },
+                                        (_, addedIndex) => currentVariantQuantity + addedIndex,
+                                    ),
+                                ];
+                            }
+
+                            const groupQuantity = affectedControl === controls
+                                ? targetGroupQuantity
+                                : nextIndexes.length;
+                            const previousUnitIndex = indexes[0];
+                            const firstUnitIndex = nextIndexes[0];
+                            const quantityDisplay = affectedControl.querySelector('.cart-quantity');
+                            const subtotal = Number(affectedControl.dataset.unitPrice) * groupQuantity;
+                            const checkbox = affectedItem.querySelector('[data-cart-select]');
+                            const details = affectedItem.querySelector('[data-cart-purchase-details]');
+                            const removeForm = affectedItem.querySelector('.cart-item-remove-form');
+
+                            affectedControl.dataset.unitIndexes = JSON.stringify(nextIndexes);
+                            affectedControl.dataset.groupQuantity = String(groupQuantity);
+                            affectedControl.dataset.variantQuantity = String(targetVariantQuantity);
+                            quantityDisplay.textContent = String(groupQuantity);
+                            affectedItem.querySelector('.cart-item-subtotal').textContent = `${currencySymbol} ${formatPrice(subtotal)}`;
+                            affectedItem.querySelector('.cart-item-subtotal-mobile').textContent = `${currencySymbol} ${formatPrice(subtotal)}`;
+
+                            checkbox.dataset.subtotal = String(subtotal);
+                            checkbox.dataset.selectedQuantity = String(groupQuantity);
+                            checkbox.disabled = targetVariantQuantity < Number(affectedControl.dataset.minimumQuantity);
+                            if (firstUnitIndex !== undefined) {
+                                checkbox.name = `items[${variantId}][${firstUnitIndex}]`;
+                            }
+
+                            affectedItem.querySelectorAll('input[name="unit_index"]').forEach((input) => {
+                                input.value = String(firstUnitIndex ?? 0);
+                            });
+                            if (details && firstUnitIndex !== undefined) {
+                                const detailsId = `cart-purchase-details-${variantId}-${firstUnitIndex}`;
+                                details.id = detailsId;
+                                affectedItem.querySelectorAll('[data-cart-purchase-toggle]').forEach((toggle) => {
+                                    toggle.setAttribute('aria-controls', detailsId);
+                                });
+                                details.querySelectorAll('[id]').forEach((element) => {
+                                    if (element.id.startsWith(`purchase-field-${variantId}-${previousUnitIndex}-`)) {
+                                        element.id = element.id.replace(
+                                            `purchase-field-${variantId}-${previousUnitIndex}-`,
+                                            `purchase-field-${variantId}-${firstUnitIndex}-`,
+                                        );
+                                    } else if (element.id === `seller-note-${variantId}-${previousUnitIndex}`) {
+                                        element.id = `seller-note-${variantId}-${firstUnitIndex}`;
+                                    }
+                                });
+                                details.querySelectorAll('label[for]').forEach((label) => {
+                                    if (label.htmlFor.startsWith(`purchase-field-${variantId}-${previousUnitIndex}-`)) {
+                                        label.htmlFor = label.htmlFor.replace(
+                                            `purchase-field-${variantId}-${previousUnitIndex}-`,
+                                            `purchase-field-${variantId}-${firstUnitIndex}-`,
+                                        );
+                                    } else if (label.htmlFor === `seller-note-${variantId}-${previousUnitIndex}`) {
+                                        label.htmlFor = `seller-note-${variantId}-${firstUnitIndex}`;
+                                    }
+                                });
+                            }
+
+                            const decreaseForm = affectedControl.querySelector('[data-quantity-decrease]')?.closest('form');
+                            const increaseForm = affectedControl.querySelector('[data-quantity-increase]')?.closest('form');
+                            if (decreaseForm) {
+                                decreaseForm.querySelector('input[name="quantity"]').value = String(Math.max(0, groupQuantity - 1));
+                                decreaseForm.querySelector('input[name="unit_index"]').value = String(firstUnitIndex ?? 0);
+                            }
+                            if (increaseForm) {
+                                increaseForm.querySelector('input[name="quantity"]').value = String(
+                                    groupQuantity > 0 ? groupQuantity + 1 : Number(affectedControl.dataset.minimumQuantity),
+                                );
+                                increaseForm.querySelector('input[name="unit_index"]').value = String(firstUnitIndex ?? 0);
+                            }
+                            if (removeForm && firstUnitIndex !== undefined) {
+                                removeForm.action = removeForm.action.replace(/\/units\/\d+$/, `/units/${firstUnitIndex}`);
+                            }
+
+                            if (groupQuantity === 0) {
+                                checkbox.checked = false;
+                                checkbox.disabled = true;
+                                affectedItem.remove();
+                                return;
+                            }
+
+                            const decreaseButton = affectedControl.querySelector('[data-quantity-decrease]');
+                            const increaseButton = affectedControl.querySelector('[data-quantity-increase]');
+                            decreaseButton.disabled = targetVariantQuantity <= Number(affectedControl.dataset.minimumQuantity);
+                            increaseButton.disabled = targetVariantQuantity >= Number(affectedControl.dataset.maximumQuantity);
+                        });
+
+                        document.querySelectorAll('[data-cart-quantity-controls]').forEach((affectedControl) => {
+                            if (affectedControl.dataset.variantId === variantId) {
+                                affectedControl.removeAttribute('aria-busy');
+                            }
+                        });
                         document.querySelector('[data-cart-quantity-error]')?.setAttribute('hidden', '');
+                        updateSelection();
                     } catch (error) {
-                        if (changeVersion === requestVersion) {
-                            quantityInput.value = quantityInput.dataset.savedQuantity;
-                            updateQuantityUi();
-                        }
+                        affectedControls.forEach((affectedControl) => {
+                            const decreaseButton = affectedControl.querySelector('[data-quantity-decrease]');
+                            const increaseButton = affectedControl.querySelector('[data-quantity-increase]');
+                            decreaseButton.disabled = currentVariantQuantity <= Number(affectedControl.dataset.minimumQuantity);
+                            increaseButton.disabled = currentVariantQuantity >= Number(affectedControl.dataset.maximumQuantity);
+                            affectedControl.removeAttribute('aria-busy');
+                        });
                         const notice = document.querySelector('[data-cart-quantity-error]');
                         if (notice) {
                             notice.textContent = error.message || '{{ __('store.cart_update_error') }}';
                             notice.hidden = false;
                         }
-                    } finally {
-                        saving = false;
-                        if (saveAgain || changeVersion !== requestVersion) {
-                            saveAgain = false;
-                            window.clearTimeout(saveTimer);
-                            saveTimer = window.setTimeout(saveQuantity, 0);
-                        }
                     }
-                };
-
-                const scheduleSave = () => {
-                    changeVersion += 1;
-                    updateQuantityUi();
-                    window.clearTimeout(saveTimer);
-                    saveTimer = window.setTimeout(saveQuantity, 250);
-                };
-
-                form.querySelector('[data-quantity-decrease]').addEventListener('click', () => {
-                    quantityInput.value = String(Math.max(Number(quantityInput.min), Number(quantityInput.value) - 1));
-                    scheduleSave();
                 });
-                form.querySelector('[data-quantity-increase]').addEventListener('click', () => {
-                    quantityInput.value = String(Math.min(Number(quantityInput.max), Number(quantityInput.value) + 1));
-                    scheduleSave();
-                });
-                quantityInput.addEventListener('input', () => {
-                    scheduleSave();
-                    document.querySelector('[data-cart-quantity-error]')?.setAttribute('hidden', '');
-                });
-                quantityInput.addEventListener('change', () => {
-                    window.clearTimeout(saveTimer);
-                    saveTimer = window.setTimeout(saveQuantity, 0);
-                });
-                form.addEventListener('submit', (event) => {
-                    event.preventDefault();
-                    window.clearTimeout(saveTimer);
-                    saveQuantity();
-                });
-                updateQuantityUi();
             });
             updateSelection();
         })();

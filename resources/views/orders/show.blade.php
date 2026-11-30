@@ -50,8 +50,6 @@
         .order-details-disclosure > summary::after { content: ' +'; }
         .order-details-disclosure[open] > summary::after { content: ' −'; }
         .order-details-disclosure > p { background: #f7f8fb; border-radius: 8px; color: #637083; line-height: 1.6; margin: 8px 0 0; overflow-wrap: anywhere; padding: 10px 12px; white-space: pre-line; }
-        .order-whatsapp-link { align-items: center; display: inline-flex; gap: 8px; }
-        .order-whatsapp-icon { border-radius: 50%; height: 24px; object-fit: contain; width: 24px; }
         .order-item { align-items: center; border-bottom: 1px solid #edf0f4; display: flex; gap: 12px; justify-content: space-between; padding: 12px 0; }
         .order-product-image, .order-product-placeholder { background: #eef2f6; border-radius: 9px; flex: 0 0 56px; height: 56px; object-fit: cover; width: 56px; }
         .order-product-placeholder { align-items: center; color: #7c8999; display: flex; font-size: 22px; justify-content: center; }
@@ -168,14 +166,6 @@
                 </form>
             @elseif ($order->customer_completed_at)
                 <p class="alert alert-success mt-4 mb-0">{{ __('store.order_customer_completed') }}</p>
-            @endif
-            @if (in_array($order->status, ['payment_submitted', 'payment_confirmed', 'completed'], true))
-                <section class="payment-card">
-                    <a class="btn btn-success order-action order-whatsapp-link" href="https://wa.me/{{ preg_replace('/\D+/', '', config('store.admin_phone')) }}" target="_blank" rel="noopener noreferrer">
-                        <img class="order-whatsapp-icon" src="{{ asset('images/wa.png') }}" alt="" aria-hidden="true">
-                        <span>{{ __('store.whatsapp_chat_label') }}</span>
-                    </a>
-                </section>
             @endif
         </section>
         @if (in_array($order->status, ['payment_submitted', 'payment_confirmed', 'completed'], true) || $order->messages->isNotEmpty())

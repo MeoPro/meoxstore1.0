@@ -520,6 +520,7 @@ it('shows a stock-specific message when quantity in the cart exceeds stock', fun
     $this->withSession(['cart' => [$variant->id => 1]])
         ->get(route('cart.index'))
         ->assertSee('Stok 1')
+        ->assertSee('data-cart-quantity-form', false)
         ->assertSee('data-quantity-increase', false);
 
     $this->from(route('cart.index'))
@@ -544,6 +545,21 @@ it('updates cart quantity through JSON and does not save quantities above stock'
         ->assertUnprocessable()
         ->assertJsonPath('errors.quantity.0', 'Stok tidak cukup.')
         ->assertSessionHas('cart.'.$variant->id, 3);
+});
+
+it('allows a previously empty cart entry to become available through quantity controls', function () {
+    $product = Product::factory()->create(['status' => 'active']);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 3, 'minimum_quantity' => 1, 'maximum_quantity' => 3]);
+
+    $this->withSession(['cart' => [$variant->id => 0]])
+        ->patchJson(route('cart.items.update', $variant), [
+            'quantity' => 1,
+            'unit_index' => 0,
+        ])
+        ->assertOk()
+        ->assertJsonPath('quantity', 1)
+        ->assertSessionHas('cart.'.$variant->id, 1);
 });
 
 it('preserves one cart item quantity while another item is updated', function () {

@@ -299,6 +299,12 @@ if (shopDisclosures.length) {
 			shopDisclosures.forEach(function(otherDisclosure) {
 				setShopDisclosureOpen(otherDisclosure, otherDisclosure === disclosure && shouldOpen);
 			});
+			const searchInput = disclosure.querySelector('#product-search');
+			if (shouldOpen && searchInput instanceof HTMLInputElement) {
+				window.requestAnimationFrame(function() {
+					searchInput.focus();
+				});
+			}
 		});
 	});
 
