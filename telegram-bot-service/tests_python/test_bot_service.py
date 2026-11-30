@@ -179,6 +179,50 @@ class TelegramAccountBotTests(unittest.TestCase):
         self.assertIn("Lihat di website", self.telegram.photo_groups[0][2])
         self.assertIn("Posting selesai", self.telegram.messages[-1][1])
 
+    def test_fisch_flow_collects_aquarium_item_before_gamepass(self) -> None:
+        draft = self.database.create_draft(
+            "fisch-request",
+            "12345",
+            "12345",
+            {
+                "account_template": "fisch",
+                "game_category_name": "Fisch",
+                "username": "Jeremoser",
+            },
+            10,
+        )
+        self.database.update_draft(draft["id"], step="aquarium_exp")
+
+        self.bot.handle_update(
+            {
+                "update_id": 11,
+                "message": {
+                    "from": {"id": 12345},
+                    "chat": {"id": 12345, "type": "private"},
+                    "text": "5,8K",
+                },
+            }
+        )
+
+        draft = self.database.get_draft(draft["id"])
+        self.assertEqual("aquarium_item", draft["step"])
+        self.assertIn("Aquarium Item", self.telegram.messages[-1][1])
+
+        self.bot.handle_update(
+            {
+                "update_id": 12,
+                "message": {
+                    "from": {"id": 12345},
+                    "chat": {"id": 12345, "type": "private"},
+                    "text": "2",
+                },
+            }
+        )
+
+        draft = self.database.get_draft(draft["id"])
+        self.assertEqual("gamepass", draft["step"])
+        self.assertEqual("2", draft["data"]["aquarium_item"])
+
 
 if __name__ == "__main__":
     unittest.main()

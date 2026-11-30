@@ -48,6 +48,36 @@ class AccountListingFormatterTests(unittest.TestCase):
         self.assertIn("Account &quot;A&quot;", output)
         self.assertIn('href="https://meoxstore.com/products/4"', output)
 
+    def test_fisch_listing_adds_hour_suffix_and_keeps_values_unbolded(self) -> None:
+        output = self.formatter.telegram_html(
+            {
+                "account_template": "fisch",
+                "status_label": "READY✅",
+                "account_status": "100% SAFE ANTI HB, NO VERIFIKASI",
+                "username": "Jeremoser",
+                "level": "1054",
+                "rod": "Requiem",
+                "money": "10M",
+                "aquarium_money": "108K",
+                "aquarium_exp": "5,8K /hour",
+                "aquarium_item": "..",
+                "gamepass": "-",
+                "price_idr": 70000,
+            },
+            self.rates,
+        )
+
+        self.assertIn("<b>AQUARIUM MONEY :</b> 108K /hour", output)
+        self.assertIn("<b>AQUARIUM EXP :</b> 5,8K /hour", output)
+        self.assertIn("<b>AQUARIUM ITEM :</b> .. /hour", output)
+        self.assertNotIn("5,8K /hour /hour", output)
+        self.assertIn("<b>ROD :</b> Requiem", output)
+        self.assertIn("<b>MONEY :</b> 💰10M", output)
+        self.assertIn("<b>Telegram :</b> t.me/MeoXStores💖", output)
+        self.assertIn(
+            "<b>Instagram :</b> instagram.com/akunfisch.store", output
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

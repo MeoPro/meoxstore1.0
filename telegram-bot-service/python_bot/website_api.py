@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-import mimetypes
+import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
 import httpx
+from PIL import Image, ImageOps
 
 
 class WebsiteApiError(RuntimeError):
@@ -66,37 +68,50 @@ class WebsiteApi:
             raise WebsiteApiError("The account draft must contain between 1 and 20 photos.")
 
         data = draft["data"]
-        opened_files = []
-        files = []
-        try:
+        self.media_directory.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(
+            prefix="website-webp-",
+            dir=self.media_directory,
+        ) as temporary_directory:
+            webp_paths = []
             for index, image_path in enumerate(images):
+                if not isinstance(image_path, str) or not image_path:
+                    raise WebsiteApiError("The account draft contains an invalid photo path.")
                 path = Path(image_path)
                 if not path.is_file():
                     raise WebsiteApiError(f"Account photo is missing: {path.name}")
-                stream = path.open("rb")
-                opened_files.append(stream)
-                mime_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-                files.append((f"images[{index}]", (path.name, stream, mime_type)))
+                webp_path = Path(temporary_directory) / f"image-{index}.webp"
+                self._convert_image_to_webp(path, webp_path)
+                webp_paths.append(webp_path)
 
-            response = self._request(
-                "POST",
-                "products",
-                data={
-                    "request_id": external_id,
-                    "telegram_user_id": draft["telegram_user_id"],
-                    "chat_id": draft["chat_id"],
-                    "game_category_id": data.get("game_category_id"),
-                    "username": data.get("username"),
-                    "website_title": data.get("website_title"),
-                    "description": data.get("description"),
-                    "price_idr": data.get("price_idr"),
-                },
-                files=files,
-                timeout=180,
-            )
-        finally:
-            for stream in opened_files:
-                stream.close()
+            with ExitStack() as stack:
+                files = [
+                    (
+                        f"images[{index}]",
+                        (
+                            path.name,
+                            stack.enter_context(path.open("rb")),
+                            "image/webp",
+                        ),
+                    )
+                    for index, path in enumerate(webp_paths)
+                ]
+                response = self._request(
+                    "POST",
+                    "products",
+                    data={
+                        "request_id": external_id,
+                        "telegram_user_id": draft["telegram_user_id"],
+                        "chat_id": draft["chat_id"],
+                        "game_category_id": data.get("game_category_id"),
+                        "username": data.get("username"),
+                        "website_title": data.get("website_title"),
+                        "description": data.get("description"),
+                        "price_idr": data.get("price_idr"),
+                    },
+                    files=files,
+                    timeout=180,
+                )
 
         product = response.get("data")
         if (
@@ -106,6 +121,27 @@ class WebsiteApi:
         ):
             raise WebsiteApiError("Website API returned an invalid product response.")
         return product
+
+    @staticmethod
+    def _convert_image_to_webp(source_path: Path, destination_path: Path) -> None:
+        try:
+            with Image.open(source_path) as source:
+                oriented = ImageOps.exif_transpose(source)
+                if oriented is source:
+                    oriented = source.copy()
+                try:
+                    has_alpha = "A" in oriented.getbands() or "transparency" in oriented.info
+                    converted = oriented.convert("RGBA" if has_alpha else "RGB")
+                    try:
+                        converted.save(destination_path, format="WEBP", quality=84, method=6)
+                    finally:
+                        converted.close()
+                finally:
+                    oriented.close()
+        except (Image.DecompressionBombError, OSError, ValueError) as error:
+            raise WebsiteApiError(
+                f"Unable to convert account photo {source_path.name} to WebP."
+            ) from error
 
     def mark_listing_published(self, request_id: str) -> None:
         self._request("POST", f"listings/{request_id}/published", timeout=15)

@@ -25,6 +25,7 @@ DEFAULT_ACCOUNT_VALUES: dict[str, Any] = {
     "money": "-",
     "aquarium_money": "-",
     "aquarium_exp": "-",
+    "aquarium_item": "..",
     "fruit": "-",
     "melee": "-",
     "sword": "-",

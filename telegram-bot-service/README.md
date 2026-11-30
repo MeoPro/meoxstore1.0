@@ -39,6 +39,8 @@ Create and edit `.env` before starting the service. The systemd unit runs one bo
 
 On the first start, the bot removes its Telegram webhook and switches to long polling. Stop any previous bot process before enabling this service so Telegram updates are not handled twice.
 
+After pulling an update to an existing installation, refresh the Python dependencies with `.venv/bin/pip install -r requirements.txt` before restarting the service.
+
 ## Run locally
 
 ```sh

@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 import httpx
+from PIL import Image
 
 from python_bot.website_api import WebsiteApi, WebsiteApiError
 
@@ -59,12 +60,16 @@ class WebsiteApiTests(unittest.TestCase):
 
     def test_product_creation_uploads_images_to_versioned_api_path(self) -> None:
         image_path = self.media_directory / "photo.jpg"
-        image_path.write_bytes(b"fake-jpeg-data")
+        Image.new("RGB", (4, 3), (240, 32, 64)).save(image_path, format="JPEG")
+        original_image = image_path.read_bytes()
 
         def handler(request: httpx.Request) -> httpx.Response:
             self.requests.append(request)
             body = request.read()
-            self.assertIn(b"fake-jpeg-data", body)
+            self.assertIn(b'filename="image-0.webp"', body)
+            self.assertIn(b"Content-Type: image/webp", body)
+            self.assertIn(b"RIFF", body)
+            self.assertIn(b"WEBP", body)
             return httpx.Response(
                 200,
                 json={
@@ -98,6 +103,32 @@ class WebsiteApiTests(unittest.TestCase):
             "/api/v1/telegram-bot/products",
             self.requests[0].url.path,
         )
+        self.assertEqual(original_image, image_path.read_bytes())
+
+    def test_invalid_photo_is_rejected_before_upload(self) -> None:
+        image_path = self.media_directory / "not-an-image.jpg"
+        image_path.write_bytes(b"invalid image content")
+        self.use_mock_transport(
+            lambda _request: self.fail("The invalid photo must not be uploaded.")
+        )
+
+        with self.assertRaisesRegex(WebsiteApiError, "to WebP"):
+            self.api.create_account_product(
+                {
+                    "external_id": "request-invalid-image",
+                    "telegram_user_id": "admin-1",
+                    "chat_id": "chat-1",
+                    "images": [str(image_path)],
+                    "data": {
+                        "game_category_id": 3,
+                        "username": "account",
+                        "description": "Details",
+                        "price_idr": 50000,
+                    },
+                }
+            )
+
+        self.assertEqual([], self.requests)
 
     def test_invalid_category_response_is_rejected(self) -> None:
         self.use_mock_transport(

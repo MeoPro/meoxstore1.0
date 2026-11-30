@@ -147,16 +147,28 @@ class AccountListingFormatter:
                 "➡️<b>ROD :</b> " + self._escape(str(data.get("rod", "-"))),
                 "➡️<b>MONEY :</b> 💰" + self._escape(str(data.get("money", "-"))),
                 "➡️<b>AQUARIUM MONEY :</b> "
-                + self._escape(str(data.get("aquarium_money", "-"))),
+                + self._escape(self._per_hour(data.get("aquarium_money", "-"))),
                 "➡️<b>AQUARIUM EXP :</b> "
-                + self._escape(str(data.get("aquarium_exp", "-"))),
+                + self._escape(self._per_hour(data.get("aquarium_exp", "-"))),
+                "➡️<b>AQUARIUM ITEM :</b> "
+                + self._escape(self._per_hour(data.get("aquarium_item", ".."))),
                 "➡️<b>𝙂𝘼𝙈𝙀𝙋𝘼𝙎𝙎 :</b> "
                 + self._escape(str(data.get("gamepass", "-"))),
                 "",
-                "💬telegram : <b>t.me/MeoXStores💖</b>",
-                "<b>Instagram : akunfisch.store</b>",
+                "💬<b>Telegram :</b> t.me/MeoXStores💖",
+                "<b>Instagram :</b> instagram.com/akunfisch.store",
             ]
         )
+
+    @staticmethod
+    def _per_hour(value: Any) -> str:
+        normalized = str(value).strip()
+        if normalized in ("", "-"):
+            return "-"
+        normalized = re.sub(r"\s*/\s*hour$", "", normalized, flags=re.IGNORECASE).rstrip()
+        if normalized in ("", "-"):
+            return "-"
+        return f"{normalized} /hour"
 
     def _generic_html(
         self,
