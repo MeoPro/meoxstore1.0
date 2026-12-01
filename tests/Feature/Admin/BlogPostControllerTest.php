@@ -39,6 +39,14 @@ it('forbids non-admins from managing blog posts', function () {
     expect(BlogPost::query()->count())->toBe(0);
 });
 
+it('uses a concise All option in the blog post status filter', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->get(route('admin.blog-posts.index'))
+        ->assertOk()
+        ->assertSee('<option value="">All</option>', false)
+        ->assertDontSee('All statuses');
+});
+
 it('provides three independent rich text and SEO editors', function () {
     $response = $this->actingAs(User::factory()->create(['is_admin' => true]))
         ->get(route('admin.blog-posts.create'))

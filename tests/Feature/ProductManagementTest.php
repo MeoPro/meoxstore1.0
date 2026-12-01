@@ -185,7 +185,9 @@ it('renders item category management and creates an active item category', funct
 
     $this->get(route('admin.item-categories.index'))
         ->assertOk()
-        ->assertSee('Item Categories');
+        ->assertSee('Item Categories')
+        ->assertSee('<option value="">All</option>', false)
+        ->assertDontSee('All item categories');
 
     $this->get(route('admin.item-categories.create'))
         ->assertOk()
@@ -849,6 +851,13 @@ it('renders accessible actions and inline editor controls in the product list', 
         ->assertOk()
         ->assertSee('data-price-cancel', false)
         ->assertSee('product-status-active', false)
+        ->assertSee('Change status')
+        ->assertSee('<option value="" selected disabled>Change status</option>', false)
+        ->assertDontSee('<option value="active" selected>Active</option>', false)
+        ->assertSee('<option value="">All</option>', false)
+        ->assertDontSee('All games')
+        ->assertDontSee('All statuses')
+        ->assertDontSee('All stock')
         ->assertSee('data-selected-product-count', false)
         ->assertSee('aria-label="Edit Accessible Product"', false)
         ->assertSee('aria-label="Delete Accessible Product"', false)

@@ -20,7 +20,7 @@
                 <div class="col-sm-6 col-lg-4">
                     <label class="visually-hidden" for="parent-category-filter">Filter by main item category</label>
                     <select class="form-select" id="parent-category-filter" name="parent_id">
-                        <option value="">All item categories</option>
+                        <option value="">All</option>
                         @foreach ($parentCategories as $parentCategory)
                             <option value="{{ $parentCategory->id }}" @selected((string) $selectedParentCategoryId === (string) $parentCategory->id)>{{ $parentCategory->name }}</option>
                         @endforeach

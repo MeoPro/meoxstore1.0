@@ -71,7 +71,7 @@
             <div class="product-filter-field">
                 <label class="form-label" for="game-category">Game category</label>
                 <select class="form-select" id="game-category" name="game_category_id" data-game-filter>
-                    <option value="">All games</option>
+                    <option value="">All</option>
                     @foreach ($gameCategories as $category)
                         <option value="{{ $category->id }}" @selected(($filters['game_category_id'] ?? '') == $category->id)>{{ $category->name }}</option>
                     @endforeach
@@ -102,7 +102,7 @@
             <div class="product-filter-field">
                 <label class="form-label" for="status">Status</label>
                 <select class="form-select" id="status" name="status">
-                    <option value="">All statuses</option>
+                    <option value="">All</option>
                     @foreach (['draft' => 'Draft', 'active' => 'Active', 'inactive' => 'Inactive'] as $value => $label)
                         <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
                     @endforeach
@@ -119,7 +119,7 @@
             <div class="product-filter-field">
                 <label class="form-label" for="stock">Stock</label>
                 <select class="form-select" id="stock" name="stock">
-                    <option value="">All stock</option>
+                    <option value="">All</option>
                     <option value="out_of_stock" @selected(($filters['stock'] ?? '') === 'out_of_stock')>Out of stock</option>
                 </select>
             </div>
@@ -322,10 +322,13 @@
                             <form class="d-flex flex-wrap gap-1 align-items-center" method="POST" action="{{ route('admin.products.status', $product) }}" data-product-status-form>
                                 @csrf
                                 @method('PATCH')
-                                <span class="product-status-pill product-status-{{ $product->status }}" data-product-status-badge>{{ ucfirst($product->status) }}</span>
-                                <select class="form-select form-select-sm" name="status" aria-label="Status for {{ $product->name }}">
+                                <span class="product-status-pill product-status-{{ $product->status }}">{{ ucfirst($product->status) }}</span>
+                                <select class="form-select form-select-sm" name="status" aria-label="Choose a new status for {{ $product->name }}" required>
+                                    <option value="" selected disabled>Change status</option>
                                     @foreach (['draft' => 'Draft', 'active' => 'Active', 'inactive' => 'Inactive'] as $value => $label)
-                                        <option value="{{ $value }}" @selected($product->status === $value)>{{ $label }}</option>
+                                        @if ($product->status !== $value)
+                                            <option value="{{ $value }}">{{ $label }}</option>
+                                        @endif
                                     @endforeach
                                 </select>
                                 <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="submit" title="Save status" aria-label="Save status for {{ $product->name }}">
@@ -510,13 +513,6 @@
             });
 
             document.querySelectorAll('[data-product-status-form]').forEach((statusForm) => {
-                const statusSelect = statusForm.querySelector('select[name="status"]');
-                const statusBadge = statusForm.querySelector('[data-product-status-badge]');
-                const updateStatusBadge = () => {
-                    statusBadge.className = `product-status-pill product-status-${statusSelect.value}`;
-                    statusBadge.textContent = statusSelect.options[statusSelect.selectedIndex].text;
-                };
-                statusSelect.addEventListener('change', updateStatusBadge);
                 statusForm.addEventListener('submit', () => {
                     const submitButton = statusForm.querySelector('button[type="submit"]');
                     submitButton.disabled = true;

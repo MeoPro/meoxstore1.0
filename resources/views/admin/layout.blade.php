@@ -782,6 +782,10 @@
             .admin-content select.form-select:not([multiple]) {
                 appearance: base-select;
                 background-image: none;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                line-height: 1.4;
                 padding-right: 12px;
             }
             .admin-content select.form-select:not([multiple])::picker(select) {
@@ -797,8 +801,11 @@
                 padding: 6px;
             }
             .admin-content select.form-select:not([multiple])::picker-icon {
+                align-self: center;
                 color: #64748b;
+                flex: 0 0 15px;
                 height: 15px;
+                margin-inline-start: auto;
                 transition: transform .16s ease;
                 width: 15px;
             }

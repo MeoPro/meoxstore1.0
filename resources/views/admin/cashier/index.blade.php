@@ -138,7 +138,7 @@
                         <div>
                             <label class="form-label small" for="cashier-game-category">Game category</label>
                             <select class="form-select" id="cashier-game-category" name="game_category_id">
-                                <option value="">All game categories</option>
+                                <option value="">All</option>
                                 @foreach ($gameCategories as $gameCategory)
                                     <option value="{{ $gameCategory->id }}" @selected((int) ($filters['game_category_id'] ?? 0) === $gameCategory->id)>
                                         {{ $gameCategory->name }}
@@ -149,7 +149,7 @@
                         <div>
                             <label class="form-label small" for="cashier-item-category">Item category</label>
                             <select class="form-select" id="cashier-item-category" name="item_category_id">
-                                <option value="">All item categories</option>
+                                <option value="">All</option>
                                 @foreach ($itemCategories as $itemCategory)
                                     <option value="{{ $itemCategory->id }}" @selected((int) ($filters['item_category_id'] ?? 0) === $itemCategory->id)>
                                         {{ $itemCategory->name }}
@@ -160,7 +160,7 @@
                         <div>
                             <label class="form-label small" for="cashier-item-subcategory">Subcategory</label>
                             <select class="form-select" id="cashier-item-subcategory" name="item_subcategory_id">
-                                <option value="">All subcategories</option>
+                                <option value="">All</option>
                                 @foreach ($itemSubcategories as $itemSubcategory)
                                     <option value="{{ $itemSubcategory->id }}" @selected((int) ($filters['item_subcategory_id'] ?? 0) === $itemSubcategory->id)>
                                         {{ $itemSubcategory->parent->name }} / {{ $itemSubcategory->name }}

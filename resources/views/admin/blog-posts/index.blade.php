@@ -22,7 +22,7 @@
             <div class="col-sm-3 col-lg-2">
                 <label class="visually-hidden" for="blog-post-status">Filter by status</label>
                 <select class="form-select" id="blog-post-status" name="status">
-                    <option value="">All statuses</option>
+                    <option value="">All</option>
                     <option value="draft" @selected($status === 'draft')>Draft</option>
                     <option value="published" @selected($status === 'published')>Published</option>
                 </select>
