@@ -2166,6 +2166,45 @@ it('shows up to five available games in the storefront menu and links to the ful
     );
 });
 
+it('marks the selected game active in the storefront shop menu', function () {
+    $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'status' => 'active',
+    ]);
+    $product->variants()->update(['status' => 'active', 'stock' => 1, 'maximum_quantity' => 1]);
+
+    $response = $this->get(route('shop.category', ['game' => $gameCategory->slug]));
+    preg_match(
+        '/<ul class="storefront-shop-dropdown" id="storefront-shop-dropdown">(.*?)<\/ul>/s',
+        $response->getContent(),
+        $dropdownMatches,
+    );
+
+    $response->assertSee('class="storefront-shop-trigger-row is-active"', false);
+    $this->assertSame(1, preg_match('/aria-current="page"\s*>\s*Blox Fruit\s*<\/a>/', $dropdownMatches[1]));
+    $this->assertSame(0, preg_match('/aria-current="page"\s*>\s*All\s*<\/a>/', $dropdownMatches[1]));
+});
+
+it('marks All active in the storefront shop menu only on the shop index', function () {
+    $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'status' => 'active',
+    ]);
+    $product->variants()->update(['status' => 'active', 'stock' => 1, 'maximum_quantity' => 1]);
+
+    $response = $this->get(route('shop'));
+    preg_match(
+        '/<ul class="storefront-shop-dropdown" id="storefront-shop-dropdown">(.*?)<\/ul>/s',
+        $response->getContent(),
+        $dropdownMatches,
+    );
+
+    $this->assertSame(1, preg_match('/aria-current="page"\s*>\s*All\s*<\/a>/', $dropdownMatches[1]));
+    $this->assertSame(0, preg_match('/aria-current="page"\s*>\s*Blox Fruit\s*<\/a>/', $dropdownMatches[1]));
+});
+
 it('shows storefront help links instead of placeholder contact information', function () {
     $this->get(route('contact'))
         ->assertOk()

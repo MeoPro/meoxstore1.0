@@ -2,11 +2,14 @@
     $shopCurrency = request()->query('currency', 'idr');
     $shopCurrency = in_array($shopCurrency, ['idr', 'myr', 'usd'], true) ? $shopCurrency : 'idr';
     $currencyQuery = $shopCurrency === 'idr' ? null : $shopCurrency;
+    $selectedGame = request()->route('game') ?? request()->query('game');
+    $isShopRoute = request()->routeIs('shop', 'shop.category');
+    $isShopIndex = request()->routeIs('shop') && ($selectedGame === null || $selectedGame === '');
 @endphp
 <li class="storefront-shop-menu">
-    <div @class(['storefront-shop-trigger-row', 'is-active' => request()->routeIs('shop', 'games.index')])>
+    <div @class(['storefront-shop-trigger-row', 'is-active' => request()->routeIs('shop', 'shop.category', 'games.index')])>
         <a href="{{ route('games.index', ['currency' => $currencyQuery]) }}"
-           @class(['active' => request()->routeIs('shop', 'games.index')])
+           @class(['active' => request()->routeIs('shop', 'shop.category', 'games.index')])
            @if (request()->routeIs('games.index')) aria-current="page" @endif>
             {{ __('store.shop') }}
         </a>
@@ -22,16 +25,18 @@
     </div>
     <ul class="storefront-shop-dropdown" id="storefront-shop-dropdown">
         @foreach ($featuredGames as $gameCategory)
+            @php($isSelectedGame = $isShopRoute && in_array((string) $selectedGame, [(string) $gameCategory->slug, (string) $gameCategory->id], true))
             <li>
                 <a href="{{ route('shop.category', ['game' => $gameCategory->slug, 'currency' => $currencyQuery]) }}"
                    data-shop-category-link
-                   @if (request()->routeIs('shop') && (string) request('game') === (string) $gameCategory->slug) aria-current="page" @endif>
+                   @if ($isSelectedGame) class="active" aria-current="page" @endif>
                     {{ $gameCategory->name }}
                 </a>
             </li>
         @endforeach
         <li class="storefront-shop-dropdown-more">
-            <a href="{{ route('shop', ['currency' => $currencyQuery]) }}">
+            <a href="{{ route('shop', ['currency' => $currencyQuery]) }}"
+               @if ($isShopIndex) class="active" aria-current="page" @endif>
                 {{ __('store.all_items') }}
             </a>
         </li>
