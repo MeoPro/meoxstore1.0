@@ -261,7 +261,7 @@ it('redirects legacy public-directory URLs to the same path and preserves query 
         ->assertRedirect(url('/'));
 });
 
-it('shows the last completed purchase as the single daily pick and includes cashier sales', function () {
+it('ranks daily picks by completed sales and includes cashier purchases', function () {
     $this->travelTo(Carbon::parse('2026-01-15 10:00:00'));
     $buyer = User::factory()->create();
     $olderProduct = Product::factory()->create(['name' => 'Older completed purchase']);
@@ -276,12 +276,18 @@ it('shows the last completed purchase as the single daily pick and includes cash
         ]);
     }
 
-    $recordPurchase = function (Product $product, string $status, ?string $completedAt, string $source = 'storefront') use ($buyer): void {
+    $recordPurchase = function (
+        Product $product,
+        string $status,
+        ?string $completedAt,
+        string $source = 'storefront',
+        int $quantity = 1,
+    ) use ($buyer): void {
         $order = Order::query()->create([
             'user_id' => $buyer->id,
             'status' => $status,
             'source' => $source,
-            'total' => 500,
+            'total' => 500 * $quantity,
             'completed_at' => $completedAt,
         ]);
         $variant = $product->variants()->firstOrFail();
@@ -290,27 +296,34 @@ it('shows the last completed purchase as the single daily pick and includes cash
             'product_variant_id' => $variant->id,
             'product_name' => $product->name,
             'variant_name' => $variant->name,
-            'quantity' => 1,
+            'quantity' => $quantity,
             'unit_price' => 500,
         ]);
     };
-    $recordPurchase($olderProduct, 'completed', '2026-01-15 09:00:00');
-    $recordPurchase($cashierProduct, 'completed', '2026-01-15 09:30:00', 'cashier');
-    $recordPurchase($soldOutProduct, 'completed', '2026-01-15 09:45:00');
-    $recordPurchase($pendingProduct, 'pending', null);
+    $recordPurchase($olderProduct, 'completed', '2026-01-15 09:00:00', quantity: 3);
+    $recordPurchase($cashierProduct, 'completed', '2026-01-15 09:30:00', 'cashier', 5);
+    $recordPurchase($soldOutProduct, 'completed', '2026-01-15 09:45:00', quantity: 10);
+    $recordPurchase($pendingProduct, 'pending', null, quantity: 20);
 
     $this->get(route('home'))
         ->assertSee(__('store.daily_picks_title'))
         ->assertSee('data-daily-picks', false)
-        ->assertViewHas('dailyPicks', fn ($dailyPicks): bool => $dailyPicks->modelKeys() === [$cashierProduct->id]);
+        ->assertViewHas('dailyPicks', fn ($dailyPicks): bool => $dailyPicks->modelKeys() === [
+            $cashierProduct->id,
+            $olderProduct->id,
+        ]);
 
     $newestProduct = Product::factory()->create(['name' => 'New purchase after page load']);
     $newestProduct->variants()->update(['stock' => 10, 'maximum_quantity' => 10]);
     $this->travelTo(Carbon::parse('2026-01-15 10:01:00'));
-    $recordPurchase($newestProduct, 'completed', now()->toDateTimeString());
+    $recordPurchase($newestProduct, 'completed', now()->toDateTimeString(), quantity: 2);
 
     $this->get(route('home'))
-        ->assertViewHas('dailyPicks', fn ($dailyPicks): bool => $dailyPicks->modelKeys() === [$newestProduct->id]);
+        ->assertViewHas('dailyPicks', fn ($dailyPicks): bool => $dailyPicks->modelKeys() === [
+            $cashierProduct->id,
+            $olderProduct->id,
+            $newestProduct->id,
+        ]);
 });
 
 it('does not show a daily pick before any completed purchase', function () {
@@ -379,29 +392,30 @@ it('uses actual sales and review ratings for daily picks', function () {
         });
 });
 
-it('shows up to ten unique recent products from completed purchases on the homepage', function () {
+it('shows ten best-selling products and removes the recent-purchases section from the homepage', function () {
     $this->travelTo(Carbon::parse('2026-01-15 10:00:00'));
 
     $buyer = User::factory()->create();
     $products = Product::factory()->count(12)->create();
     foreach ($products as $index => $product) {
         $product->variants()->update(['stock' => 10, 'maximum_quantity' => 10]);
+        $quantity = 12 - $index;
         $order = Order::query()->create([
             'user_id' => $buyer->id,
             'status' => 'completed',
             'completed_at' => now()->subMinutes(12 - $index),
-            'total' => 500,
+            'total' => 500 * $quantity,
         ]);
         $order->items()->create([
             'product_id' => $product->id,
             'product_name' => $product->name,
             'variant_name' => 'Standard',
-            'quantity' => 1,
+            'quantity' => $quantity,
             'unit_price' => 500,
         ]);
     }
 
-    $latestProduct = $products->firstOrFail();
+    $latestProduct = $products->lastOrFail();
     $repeatPurchase = Order::query()->create([
         'user_id' => $buyer->id,
         'status' => 'completed',
@@ -432,20 +446,19 @@ it('shows up to ten unique recent products from completed purchases on the homep
     ]);
 
     $response = $this->get(route('home'))
-        ->assertSee(__('store.last_buy_label'))
-        ->assertSee(__('store.last_buy_title'))
-        ->assertViewHas('lastBuyProducts', function ($lastBuyProducts) use ($latestProduct, $products): bool {
-            $expectedProductIds = collect([$latestProduct->id])
-                ->merge($products->slice(3, 9)->reverse()->modelKeys())
-                ->all();
-
-            return $lastBuyProducts->modelKeys() === $expectedProductIds;
+        ->assertSee(__('store.daily_picks_title'))
+        ->assertSee('data-daily-picks', false)
+        ->assertViewHas('dailyPicks', function ($dailyPicks) use ($products): bool {
+            return $dailyPicks->count() === 10
+                && $dailyPicks->modelKeys() === $products->take(10)->modelKeys();
         })
-        ->assertDontSee('Not a completed purchase');
+        ->assertDontSee('Not a completed purchase')
+        ->assertDontSee('data-last-buy', false);
 
-    expect(substr_count($response->getContent(), 'data-last-buy'))
+    expect(substr_count($response->getContent(), 'data-daily-picks'))
         ->toBe(1);
-    $response->assertSee('href="'.route('product-details.show', ['product' => $latestProduct->slug]).'"', false);
+    $response->assertSee('@media (min-width: 1200px)', false)
+        ->assertSee('.home-trending-items .trending-items { width: 20%; }', false);
 });
 
 it('limits mobile shop pagination to five page numbers with arrow-only controls', function () {

@@ -356,31 +356,6 @@
         </div>
     </section>
 
-    <section class="section trending home-trending-items home-last-buy" aria-labelledby="last-buy-heading" data-last-buy>
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-6">
-                    <div class="section-heading" data-scroll-reveal>
-                        <h6>{{ __('store.last_buy_label') }}</h6>
-                        <h2 id="last-buy-heading">{{ __('store.last_buy_title') }}</h2>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="main-button" data-scroll-reveal>
-                        <a href="{{ route('shop') }}">{{ __('store.view_all_products') }}</a>
-                    </div>
-                </div>
-                @forelse ($lastBuyProducts as $product)
-                    <x-home-product-card :product="$product" :currency-rates="$currencyRates" :index="$loop->index" />
-                @empty
-                    <div class="col-12">
-                        <p class="text-center text-secondary">{{ __('store.last_buy_empty') }}</p>
-                    </div>
-                @endforelse
-            </div>
-        </div>
-    </section>
-
     <div class="section most-played home-popular-games">
         <div class="container">
         <div class="row">
