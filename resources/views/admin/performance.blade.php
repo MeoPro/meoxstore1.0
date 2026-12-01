@@ -48,11 +48,11 @@
         <div class="col-sm-6 col-xl-3">
             <section class="performance-stat-card gradient-sunset">
                 <div>
-                    <p class="performance-stat-label">Top product</p>
-                    <strong>{{ number_format($topProductUnits) }} sold</strong>
-                    <span>{{ $topProducts->first()->product_name ?? 'No paid sales yet' }}</span>
+                    <p class="performance-stat-label">Omset harian</p>
+                    <strong>Rp {{ number_format($todayIncome, 0, ',', '.') }}</strong>
+                    <span>Pemasukan dari order terbayar hari ini</span>
                 </div>
-                <span class="performance-stat-icon"><x-admin-icon name="trophy" /></span>
+                <span class="performance-stat-icon"><x-admin-icon name="sales" /></span>
             </section>
         </div>
     </div>
@@ -118,6 +118,16 @@
 
     <div class="row g-3 mt-4" aria-label="Today's cash flow" data-performance-daily-cashflow>
         <div class="col-12 col-md-6">
+            <section class="performance-stat-card gradient-danger">
+                <div>
+                    <p class="performance-stat-label">Expenses today</p>
+                    <strong>Rp {{ number_format($todayExpenses, 0, ',', '.') }}</strong>
+                    <span>Expenses recorded today</span>
+                </div>
+                <span class="performance-stat-icon"><x-admin-icon name="expenses" /></span>
+            </section>
+        </div>
+        <div class="col-12 col-md-6">
             <section class="performance-stat-card gradient-success">
                 <div>
                     <p class="performance-stat-label">Income today</p>
@@ -125,16 +135,6 @@
                     <span>Paid orders confirmed today</span>
                 </div>
                 <span class="performance-stat-icon"><x-admin-icon name="sales" /></span>
-            </section>
-        </div>
-        <div class="col-12 col-md-6">
-            <section class="performance-stat-card gradient-sunset">
-                <div>
-                    <p class="performance-stat-label">Expenses today</p>
-                    <strong>Rp {{ number_format($todayExpenses, 0, ',', '.') }}</strong>
-                    <span>Expenses recorded today</span>
-                </div>
-                <span class="performance-stat-icon"><x-admin-icon name="expenses" /></span>
             </section>
         </div>
     </div>

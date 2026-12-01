@@ -489,6 +489,7 @@
         .gradient-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
         .gradient-ocean { background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); }
         .gradient-sunset { background: linear-gradient(135deg, #f97316 0%, #ef4444 100%); }
+        .gradient-danger { background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); }
         .performance-period {
             align-items: center;
             background: #fff;
