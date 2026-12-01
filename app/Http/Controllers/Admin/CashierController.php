@@ -29,6 +29,7 @@ class CashierController extends Controller
         $sort = $filters['sort'] ?? 'name';
         $productQuery = Product::query()
             ->with([
+                'gameCategory:id,name',
                 'itemCategory:id,bobux_type,uses_robux',
                 'variants',
             ])

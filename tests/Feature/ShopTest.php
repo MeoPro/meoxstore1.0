@@ -415,7 +415,7 @@ it('shows ten best-selling products and removes the recent-purchases section fro
         ]);
     }
 
-    $latestProduct = $products->lastOrFail();
+    $latestProduct = $products[11];
     $repeatPurchase = Order::query()->create([
         'user_id' => $buyer->id,
         'status' => 'completed',

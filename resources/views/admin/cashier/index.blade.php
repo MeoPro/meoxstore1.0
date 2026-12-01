@@ -33,6 +33,7 @@
         .cashier-product-content { display: block; flex: 1 1 auto; min-width: 0; }
         .cashier-product-name-row { align-items: center; display: flex; flex-wrap: wrap; gap: 7px; }
         .cashier-product-name { color: #172033; display: block; font-size: 13px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+        .cashier-product-category { color: #64748b; display: block; font-size: 11px; font-weight: 650; line-height: 1.35; margin-top: 3px; }
         .cashier-product-variant { color: #7b8798; display: block; font-size: 11px; margin-top: 3px; }
         .cashier-discount-badge { background: #fff1f2; border-radius: 999px; color: #be123c; font-size: 9px; font-weight: 750; padding: 3px 7px; }
         .cashier-product-bottom { align-items: center; display: flex; gap: 8px; justify-content: space-between; margin-top: 12px; }
@@ -187,7 +188,7 @@
                             @foreach ($products as $product)
                                 @foreach ($product->variants as $variant)
                                     @php($unitPrice = $product->priceInIdr((float) $variant->price, $currencyRates))
-                                    <div class="cashier-product-slot" data-cashier-product-card data-search-text="{{ \Illuminate\Support\Str::lower($product->name.' '.$variant->name) }}">
+                                    <div class="cashier-product-slot" data-cashier-product-card data-search-text="{{ \Illuminate\Support\Str::lower($product->name.' '.($product->gameCategory?->name ?? '').' '.$variant->name) }}">
                                         <button
                                             class="btn cashier-product-button text-start w-100 h-100"
                                             type="button"
@@ -197,7 +198,7 @@
                                             data-variant-name="{{ $variant->name }}"
                                             data-unit-price="{{ number_format($unitPrice, 2, '.', '') }}"
                                             data-unit-price-before-discount="{{ number_format($product->priceBeforeDiscountInIdr((float) $variant->price, $currencyRates), 2, '.', '') }}"
-                                            aria-label="Add {{ $product->name }} — {{ $variant->name }} to sale"
+                                            aria-label="Add {{ $product->name }} ({{ $product->gameCategory?->name ?? 'Uncategorized' }}) — {{ $variant->name }} to sale"
                                         >
                                             <span class="cashier-product-layout">
                                                 @if ($product->image)
@@ -220,6 +221,9 @@
                                                             <span class="cashier-discount-badge" data-cashier-discount-badge>SALE</span>
                                                         @endif
                                                     </span>
+                                                    @if ($product->gameCategory)
+                                                        <span class="cashier-product-category">{{ $product->gameCategory->name }}</span>
+                                                    @endif
                                                     <span class="cashier-product-variant">{{ $variant->name }}</span>
                                                     <span class="cashier-product-bottom">
                                                         <span>

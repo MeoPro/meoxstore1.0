@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Expense;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
@@ -7,6 +8,66 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 
 uses(RefreshDatabase::class);
+
+it('shows income and expenses recorded during the store-local day below best-selling products', function () {
+    $this->travelTo(Carbon::parse('2026-12-01 10:00:00', 'Asia/Makassar'));
+
+    $admin = User::factory()->create(['is_admin' => true]);
+    $buyer = User::factory()->create();
+    $storeTimeInUtc = fn (string $dateTime): Carbon => Carbon::parse($dateTime, 'Asia/Makassar')->utc();
+    $recordPaidOrder = function (
+        string $status,
+        string $total,
+        Carbon $paymentConfirmedAt,
+        string $source = 'storefront',
+        ?string $cashierActualRevenue = null,
+    ) use ($buyer): void {
+        Order::query()->create([
+            'user_id' => $buyer->id,
+            'status' => $status,
+            'source' => $source,
+            'total' => $total,
+            'cashier_actual_revenue' => $cashierActualRevenue,
+            'payment_confirmed_at' => $paymentConfirmedAt,
+        ]);
+    };
+
+    $recordPaidOrder('completed', '20000.00', $storeTimeInUtc('2026-12-01 01:00:00'));
+    $recordPaidOrder('completed', '50000.00', $storeTimeInUtc('2026-12-01 09:00:00'), 'cashier', '25000.00');
+    $recordPaidOrder('completed', '7000.00', $storeTimeInUtc('2026-11-30 23:59:59'));
+    $recordPaidOrder('completed', '9000.00', $storeTimeInUtc('2026-12-02 00:00:00'));
+    Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'payment_submitted',
+        'total' => '99000.00',
+    ]);
+
+    $recordExpense = function (int $quantity, string $unitPrice, string $createdAt): void {
+        $expense = Expense::factory()->create([
+            'quantity' => $quantity,
+            'unit_price' => $unitPrice,
+        ]);
+        $expense->forceFill([
+            'created_at' => Carbon::parse($createdAt, 'Asia/Makassar')->utc(),
+        ])->save();
+    };
+    $recordExpense(2, '3000.00', '2026-12-01 08:00:00');
+    $recordExpense(1, '4000.00', '2026-12-01 09:00:00');
+    $recordExpense(2, '2500.00', '2026-11-30 23:59:59');
+    $recordExpense(1, '8000.00', '2026-12-02 00:00:00');
+
+    $response = $this->actingAs($admin)->get(route('admin.performance.index'))
+        ->assertSee('Income today')
+        ->assertSee('Expenses today')
+        ->assertSee('Rp 45.000')
+        ->assertSee('Rp 10.000')
+        ->assertViewHas('todayIncome', 45000.0)
+        ->assertViewHas('todayExpenses', 10000.0);
+
+    $html = $response->getContent();
+    expect(strpos($html, 'data-performance-daily-cashflow'))
+        ->toBeGreaterThan(strpos($html, 'class="panel performance-products"'));
+});
 
 it('shows paid sales for the current month and ranks products by units sold', function () {
     $this->travelTo(Carbon::parse('2026-11-25 12:00:00'));

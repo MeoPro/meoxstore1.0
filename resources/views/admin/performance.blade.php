@@ -115,4 +115,27 @@
             </table>
         </div>
     </section>
+
+    <div class="row g-3 mt-4" aria-label="Today's cash flow" data-performance-daily-cashflow>
+        <div class="col-12 col-md-6">
+            <section class="performance-stat-card gradient-success">
+                <div>
+                    <p class="performance-stat-label">Income today</p>
+                    <strong>Rp {{ number_format($todayIncome, 0, ',', '.') }}</strong>
+                    <span>Paid orders confirmed today</span>
+                </div>
+                <span class="performance-stat-icon"><x-admin-icon name="sales" /></span>
+            </section>
+        </div>
+        <div class="col-12 col-md-6">
+            <section class="performance-stat-card gradient-sunset">
+                <div>
+                    <p class="performance-stat-label">Expenses today</p>
+                    <strong>Rp {{ number_format($todayExpenses, 0, ',', '.') }}</strong>
+                    <span>Expenses recorded today</span>
+                </div>
+                <span class="performance-stat-icon"><x-admin-icon name="expenses" /></span>
+            </section>
+        </div>
+    </div>
 @endsection

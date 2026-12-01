@@ -10,6 +10,28 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+it('shows game categories under cashier products with duplicate names', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $firstGame = GameCategory::factory()->create(['name' => 'Dragon Adventures']);
+    $secondGame = GameCategory::factory()->create(['name' => 'Roblox']);
+    Product::factory()->create([
+        'name' => 'Starter Pack',
+        'game_category_id' => $firstGame->id,
+    ]);
+    Product::factory()->create([
+        'name' => 'Starter Pack',
+        'game_category_id' => $secondGame->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.cashier.index'))
+        ->assertOk()
+        ->assertSee('<span class="cashier-product-category">Dragon Adventures</span>', false)
+        ->assertSee('<span class="cashier-product-category">Roblox</span>', false)
+        ->assertSee('starter pack dragon adventures', false)
+        ->assertSee('starter pack roblox', false);
+});
+
 it('records multiple cashier products with bobux amounts and verified-buyer reviews without changing stock', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $product = Product::factory()->create(['name' => 'Cashier Fruit']);
