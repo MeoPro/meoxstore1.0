@@ -14,6 +14,17 @@ body.storefront-page {
     min-height: 100vh;
 }
 
+.not-found-storefront-page > .header-area {
+    background-color: #0071f8;
+    border-radius: 0 0 25px 25px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, .15);
+    z-index: 1000;
+}
+
+.not-found-storefront-page > .header-area:not(.header-has-storefront-rating) {
+    top: 0;
+}
+
 .not-found-page {
     padding-bottom: 48px;
     padding-top: 160px;

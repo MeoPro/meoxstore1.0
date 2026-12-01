@@ -296,7 +296,7 @@ it('renders a branded 404 page with available product recommendations', function
     $this->get('/page-that-does-not-exist')
         ->assertNotFound()
         ->assertSee(__('store.not_found_title'))
-        ->assertSee('<body class="storefront-page">', false)
+        ->assertSee('<body class="storefront-page not-found-storefront-page">', false)
         ->assertSee('storefront-main-navigation', false)
         ->assertSee('<section class="mt-5 home-trending-items"', false)
         ->assertSee('shop-product-card', false)
@@ -304,14 +304,12 @@ it('renders a branded 404 page with available product recommendations', function
         ->assertSee(route('home'), false);
 });
 
-it('redirects legacy public-directory URLs to the same path and preserves query strings', function () {
+it('returns not found for obsolete public-directory URLs', function () {
     $this->get('/meoxstore_public/blog?campaign=legacy')
-        ->assertStatus(301)
-        ->assertRedirect(url('/blog?campaign=legacy'));
+        ->assertNotFound();
 
     $this->get('/meoxstore_public')
-        ->assertStatus(301)
-        ->assertRedirect(url('/'));
+        ->assertNotFound();
 });
 
 it('ranks daily picks by completed sales and includes cashier purchases', function () {

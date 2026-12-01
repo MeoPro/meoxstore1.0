@@ -16,7 +16,7 @@
     ])
     @include('components.home-product-card-styles')
 </head>
-<body class="storefront-page">
+<body class="storefront-page not-found-storefront-page">
     <x-storefront-header />
 
     <main class="container not-found-page">
