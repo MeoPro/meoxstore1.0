@@ -30,7 +30,6 @@
             padding: 24px;
         }
         .cart-empty-state h1 { color: #182230; font-size: 22px; font-weight: 650; margin: 0; }
-        .cart-empty-description { color: #697586; margin: 0 !important; }
         .cart-empty-button { align-items: center; display: inline-flex; min-height: 44px; }
         .cart-layout { align-items: start; display: grid; gap: 36px; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
         .cart-items { min-width: 0; }
@@ -619,8 +618,6 @@
             <section>
                 @if ($items->isEmpty())
                     <div class="cart-panel cart-empty-state">
-                        <h1 class="h3">{{ __('store.cart_title') }}</h1>
-                        <p class="cart-empty-description">{{ __('store.empty_cart') }}</p>
                         <a class="btn btn-primary rounded-pill cart-empty-button" href="{{ route('shop') }}">{{ __('store.continue_shopping') }}</a>
                     </div>
                 @else
@@ -634,7 +631,6 @@
                     @php($selectedItemsHaveRequiredDetails = $availableItems->every(fn (array $item): bool => collect($item['purchaseFields'])->every(fn (array $field): bool => filled($item['details']['purchase_details'][$field['key']] ?? $item['details'][$field['key']] ?? null))))
                     <div class="cart-layout">
                         <div class="cart-items">
-                            <h1 class="h3 mb-2">{{ __('store.cart_title') }}</h1>
                             <div class="cart-toolbar">
                                 <label class="form-check d-flex align-items-center gap-2" for="cart-select-all">
                                     <input class="form-check-input mt-0" id="cart-select-all" type="checkbox" data-cart-select-all @checked($availableItems->isNotEmpty())>

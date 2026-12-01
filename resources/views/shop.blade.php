@@ -12,6 +12,22 @@
 
         return route('shop', $filters);
     };
+    $gameFilterValues = array_filter([
+        'search' => $searchTerm !== '' ? $searchTerm : null,
+        'min_price' => $minimumPriceFilter,
+        'max_price' => $maximumPriceFilter,
+        'sort' => $selectedSort,
+        'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency,
+    ], fn ($value): bool => $value !== null && $value !== '');
+    $gameShopUrl = static function ($gameCategory = null) use ($gameFilterValues): string {
+        if ($gameCategory) {
+            return route('shop.category', array_merge([
+                'game' => $gameCategory->slug,
+            ], $gameFilterValues));
+        }
+
+        return route('shop', $gameFilterValues);
+    };
     $shopTitleParts = array_filter([
         $selectedItemSubcategory?->localizedName(),
         $selectedItemCategory?->localizedName(),
@@ -361,81 +377,31 @@ https://templatemo.com/tm-589-lugx-gaming
             </details>
             </form>
           </div>
-          <div data-shop-item-filters>
-          <div class="shop-category-filter-row">
-            <span class="shop-category-filter-label">{{ __('store.item') }}</span>
-            <ul class="trending-filter" aria-label="{{ __('store.filter_item_category') }}">
+          <div data-shop-game-filters>
+            <div class="shop-category-filter-row">
+              <span class="shop-category-filter-label">{{ __('store.game') }}</span>
+              <ul class="trending-filter" aria-label="{{ __('store.game') }}">
               <li>
                 <a
-                  data-shop-item-category-link
-                  @class(['is_active' => $selectedItemCategory === null])
-                  href="{{ $shopUrl([
-                      'item_category' => null,
-                      'item_subcategory' => null,
-                      'search' => $searchTerm !== '' ? $searchTerm : null,
-                      'min_price' => $minimumPriceFilter,
-                      'max_price' => $maximumPriceFilter,
-                      'sort' => $selectedSort,
-                      'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency,
-                  ]) }}"
-                >{{ __('store.all_items') }}</a>
+                  data-shop-game-category-link
+                  @class(['is_active' => $selectedGameCategory === null])
+                  href="{{ $gameShopUrl() }}"
+                  @if ($selectedGameCategory === null) aria-current="page" @endif
+                >{{ __('store.all_games') }}</a>
               </li>
-              @foreach ($itemCategories as $itemCategory)
+              @foreach ($gameCategories as $gameCategory)
                 <li>
                   <a
-                    data-shop-item-category-link
-                    @class(['is_active' => $selectedItemCategory?->localizedName() === $itemCategory->localizedName()])
-                    href="{{ $shopUrl([
-                        'item_category' => $itemCategory->slug,
-                        'item_subcategory' => null,
-                        'search' => $searchTerm !== '' ? $searchTerm : null,
-                        'min_price' => $minimumPriceFilter,
-                        'max_price' => $maximumPriceFilter,
-                        'sort' => $selectedSort,
-                        'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency,
-                    ]) }}"
-                  >{{ $itemCategory->localizedName() }}</a>
+                    data-shop-game-category-link
+                    data-game-id="{{ $gameCategory->id }}"
+                    @class(['is_active' => $selectedGameCategory?->id === $gameCategory->id])
+                    href="{{ $gameShopUrl($gameCategory) }}"
+                    @if ($selectedGameCategory?->id === $gameCategory->id) aria-current="page" @endif
+                  >{{ $gameCategory->name }}</a>
                 </li>
               @endforeach
-            </ul>
-          </div>
-          @if ($selectedItemCategory && $itemSubcategories->isNotEmpty())
-            <div class="shop-category-filter-row">
-              <span class="shop-category-filter-label">{{ __('store.subcategory') }}</span>
-              <ul class="trending-filter" aria-label="{{ __('store.filter_item_subcategory') }}">
-                <li>
-                  <a
-                    data-shop-subcategory-filter-link
-                    @class(['is_active' => $selectedItemSubcategory === null])
-                    href="{{ $shopUrl([
-                        'item_subcategory' => null,
-                        'search' => $searchTerm !== '' ? $searchTerm : null,
-                        'min_price' => $minimumPriceFilter,
-                        'max_price' => $maximumPriceFilter,
-                        'sort' => $selectedSort,
-                        'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency,
-                    ]) }}"
-                  >{{ __('store.all_subcategories') }}</a>
-                </li>
-                @foreach ($itemSubcategories as $itemSubcategory)
-                  <li>
-                    <a
-                      data-shop-subcategory-filter-link
-                      @class(['is_active' => $selectedItemSubcategory?->localizedName() === $itemSubcategory->localizedName()])
-                      href="{{ $shopUrl([
-                          'item_subcategory' => $itemSubcategory->slug,
-                          'search' => $searchTerm !== '' ? $searchTerm : null,
-                          'min_price' => $minimumPriceFilter,
-                          'max_price' => $maximumPriceFilter,
-                          'sort' => $selectedSort,
-                          'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency,
-                      ]) }}"
-                    >{{ $itemSubcategory->localizedName() }}</a>
-                  </li>
-                @endforeach
               </ul>
             </div>
-          @endif
           </div>
         </div>
       </div>
@@ -464,13 +430,10 @@ https://templatemo.com/tm-589-lugx-gaming
               $minimumUsdPriceBeforeDiscount = $priceVariants->min(
                 fn ($variant) => $product->priceBeforeDiscountInUsd((float) $variant->price, $currencyRates),
               );
-              $subcategoryClasses = $product->itemSubcategories
-                ->map(fn ($subcategory) => 'subcategory-'.$subcategory->id)
-                ->implode(' ');
             @endphp
             @php($fallbackImage = asset('images/trending-0'.(($loop->index % 4) + 1).'.jpg'))
             @php($stockCount = $product->variants->sum('stock'))
-            <div class="col-6 col-md-6 col-lg-3 trending-items game-{{ $product->game_category_id }} item-{{ $product->item_category_id }} {{ $subcategoryClasses }}" data-scroll-reveal style="--scroll-reveal-delay: {{ min($loop->index, 4) * 75 }}ms">
+            <div class="col-6 col-md-6 col-lg-3 trending-items game-{{ $product->game_category_id }} item-{{ $product->item_category_id }}" data-scroll-reveal style="--scroll-reveal-delay: {{ min($loop->index, 4) * 75 }}ms">
               <div @class(['item shop-product-card', 'is-sold-out' => $isSoldOut])>
                 <div class="thumb">
                   <a href="{{ route('product-details.show', ['product' => $product->slug, 'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency]) }}" data-shop-product-link>
@@ -494,7 +457,7 @@ https://templatemo.com/tm-589-lugx-gaming
                   @endif
                 </div>
                 <div class="down-content">
-                  <span class="category">{{ $product->gameCategory->name }} / {{ $product->itemCategory?->localizedName() }}@if ($product->itemSubcategories->isNotEmpty()) / {{ $product->itemSubcategories->map(fn ($subcategory) => $subcategory->localizedName())->join(', ') }}@endif</span>
+                  <span class="category">{{ $product->gameCategory->name }}</span>
                   <h4>{{ $product->localizedName() }}</h4>
                   <div class="shop-product-price">
                     @if ($product->hasDiscount())

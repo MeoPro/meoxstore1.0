@@ -1,4 +1,5 @@
 const shopResultsSelector = '[data-shop-product-results]';
+const gameCategoryLinkSelector = '[data-shop-game-category-link]';
 const itemCategoryLinkSelector = '[data-shop-item-category-link]';
 const itemSubcategoryLinkSelector = '[data-shop-subcategory-filter-link]';
 let activeShopRequest = null;
@@ -66,6 +67,32 @@ const syncItemCategory = function(url) {
 	});
 };
 
+const syncGameCategory = function(url) {
+	const pathSegments = url.pathname.split('/').filter(Boolean);
+	const selectedGameCategory = url.searchParams.get('game')
+		?? (pathSegments.length >= 2 ? pathSegments[1] : null);
+
+	document.querySelectorAll(gameCategoryLinkSelector).forEach(function(link) {
+		const linkUrl = new URL(link.href, window.location.href);
+		const linkSegments = linkUrl.pathname.split('/').filter(Boolean);
+		const linkGameSlug = linkUrl.searchParams.get('game')
+			?? (linkSegments.length >= 2 ? linkSegments[1] : null);
+		const isSelected = selectedGameCategory === link.dataset.gameId
+			|| selectedGameCategory === linkGameSlug
+			|| (selectedGameCategory === null && linkGameSlug === null && !link.dataset.gameId);
+		link.classList.toggle('is_active', isSelected);
+		if (isSelected) {
+			link.setAttribute('aria-current', 'page');
+		} else {
+			link.removeAttribute('aria-current');
+		}
+	});
+
+	document.querySelectorAll('.shop-search-form, [data-shop-category-sync]').forEach(function(form) {
+		form.action = `${url.origin}${url.pathname}`;
+	});
+};
+
 const loadShopResults = async function(url, pushHistory) {
 	if (url.origin !== window.location.origin || (url.pathname !== '/shop' && !url.pathname.startsWith('/shop/'))) {
 		return;
@@ -92,19 +119,20 @@ const loadShopResults = async function(url, pushHistory) {
 
 		const responseDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
 		const nextResults = responseDocument.querySelector(shopResultsSelector);
-		const nextItemFilters = responseDocument.querySelector('[data-shop-item-filters]');
+		const nextGameFilters = responseDocument.querySelector('[data-shop-game-filters]');
 		const currentResults = document.querySelector(shopResultsSelector);
-		const currentItemFilters = document.querySelector('[data-shop-item-filters]');
-		if (!nextResults || !nextItemFilters || !currentResults || !currentItemFilters) {
+		const currentGameFilters = document.querySelector('[data-shop-game-filters]');
+		if (!nextResults || !nextGameFilters || !currentResults || !currentGameFilters) {
 			throw new Error('The shop response did not contain the results and category filters.');
 		}
 		if (requestSequence !== shopRequestSequence) {
 			return;
 		}
 
-		currentItemFilters.replaceWith(nextItemFilters);
+		currentGameFilters.replaceWith(nextGameFilters);
 		currentResults.replaceWith(nextResults);
 		document.dispatchEvent(new CustomEvent('shop:results-updated'));
+		syncGameCategory(url);
 		syncItemCategory(url);
 		if (pushHistory) {
 			window.history.pushState(null, '', url.toString());
@@ -129,7 +157,7 @@ document.addEventListener('click', function(event) {
 		return;
 	}
 
-	const link = event.target.closest(`${itemCategoryLinkSelector}, ${itemSubcategoryLinkSelector}`);
+	const link = event.target.closest(`${gameCategoryLinkSelector}, ${itemCategoryLinkSelector}, ${itemSubcategoryLinkSelector}`);
 	if (!link) {
 		return;
 	}
@@ -175,4 +203,6 @@ document.addEventListener('keydown', function(event) {
 	openMenu.querySelector('summary')?.focus();
 });
 
-syncItemCategory(new URL(window.location.href));
+const initialShopUrl = new URL(window.location.href);
+syncGameCategory(initialShopUrl);
+syncItemCategory(initialShopUrl);

@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 
 uses(RefreshDatabase::class);
 
-it('shows income and expenses recorded during the store-local day below best-selling products', function () {
+it('shows monthly expenses and a combined transaction history for the store-local month', function () {
     $this->travelTo(Carbon::parse('2026-12-01 10:00:00', 'Asia/Makassar'));
 
     $admin = User::factory()->create(['is_admin' => true]);
@@ -18,11 +18,11 @@ it('shows income and expenses recorded during the store-local day below best-sel
     $recordPaidOrder = function (
         string $status,
         string $total,
-        Carbon $paymentConfirmedAt,
+        ?Carbon $paymentConfirmedAt,
         string $source = 'storefront',
         ?string $cashierActualRevenue = null,
-    ) use ($buyer): void {
-        Order::query()->create([
+    ) use ($buyer): Order {
+        return Order::query()->create([
             'user_id' => $buyer->id,
             'status' => $status,
             'source' => $source,
@@ -32,18 +32,15 @@ it('shows income and expenses recorded during the store-local day below best-sel
         ]);
     };
 
-    $recordPaidOrder('completed', '20000.00', $storeTimeInUtc('2026-12-01 01:00:00'));
-    $recordPaidOrder('completed', '50000.00', $storeTimeInUtc('2026-12-01 09:00:00'), 'cashier', '25000.00');
+    $storefrontOrder = $recordPaidOrder('completed', '20000.00', $storeTimeInUtc('2026-12-01 01:00:00'));
+    $cashierOrder = $recordPaidOrder('completed', '50000.00', $storeTimeInUtc('2026-12-01 09:00:00'), 'cashier', '25000.00');
     $recordPaidOrder('completed', '7000.00', $storeTimeInUtc('2026-11-30 23:59:59'));
     $recordPaidOrder('completed', '9000.00', $storeTimeInUtc('2026-12-02 00:00:00'));
-    Order::query()->create([
-        'user_id' => $buyer->id,
-        'status' => 'payment_submitted',
-        'total' => '99000.00',
-    ]);
+    $recordPaidOrder('payment_submitted', '99000.00', null);
 
-    $recordExpense = function (int $quantity, string $unitPrice, string $createdAt): void {
+    $recordExpense = function (string $description, int $quantity, string $unitPrice, string $createdAt): void {
         $expense = Expense::factory()->create([
+            'description' => $description,
             'quantity' => $quantity,
             'unit_price' => $unitPrice,
         ]);
@@ -51,26 +48,47 @@ it('shows income and expenses recorded during the store-local day below best-sel
             'created_at' => Carbon::parse($createdAt, 'Asia/Makassar')->utc(),
         ])->save();
     };
-    $recordExpense(2, '3000.00', '2026-12-01 08:00:00');
-    $recordExpense(1, '4000.00', '2026-12-01 09:00:00');
-    $recordExpense(2, '2500.00', '2026-11-30 23:59:59');
-    $recordExpense(1, '8000.00', '2026-12-02 00:00:00');
+    $recordExpense('Payment services', 2, '3000.00', '2026-12-01 03:00:00');
+    $recordExpense('Office supplies', 1, '4000.00', '2026-12-01 06:00:00');
+    $recordExpense('Last month expense', 2, '2500.00', '2026-11-30 23:59:59');
+    $recordExpense('Future expense', 1, '8000.00', '2026-12-02 00:00:00');
 
     $response = $this->actingAs($admin)->get(route('admin.performance.index'))
-        ->assertSee('Income today')
-        ->assertSee('Expenses today')
+        ->assertSee('Pengeluaran bulan ini')
+        ->assertSee('Riwayat transaksi')
         ->assertSee('Omset harian')
         ->assertDontSee('Top product')
-        ->assertSeeInOrder(['Expenses today', 'Income today'])
-        ->assertSee('performance-stat-card gradient-danger')
+        ->assertDontSee('Expenses today')
+        ->assertDontSee('data-performance-daily-cashflow')
         ->assertSee('Rp 45.000')
         ->assertSee('Rp 10.000')
+        ->assertSee('Pesanan #'.$cashierOrder->public_number)
+        ->assertSee('Pesanan #'.$storefrontOrder->public_number)
+        ->assertSee('Payment services')
+        ->assertSee('Office supplies')
+        ->assertSee('+ Rp 25.000')
+        ->assertSee('- Rp 4.000')
+        ->assertSee('- Rp 6.000')
+        ->assertSee('+ Rp 20.000')
         ->assertViewHas('todayIncome', 45000.0)
-        ->assertViewHas('todayExpenses', 10000.0);
+        ->assertViewHas('monthlyExpenses', 10000.0)
+        ->assertViewHas('transactions', fn ($transactions): bool => $transactions->total() === 4
+            && $transactions->getCollection()->map(
+                fn ($transaction): array => [
+                    $transaction->entry_type,
+                    $transaction->origin,
+                    (float) $transaction->amount,
+                ],
+            )->all() === [
+                ['income', 'cashier', 25000.0],
+                ['expense', 'expense', -4000.0],
+                ['expense', 'expense', -6000.0],
+                ['income', 'storefront', 20000.0],
+            ]);
 
     $html = $response->getContent();
-    expect(strpos($html, 'data-performance-daily-cashflow'))
-        ->toBeGreaterThan(strpos($html, 'class="panel performance-products"'));
+    expect(strpos($html, 'Pengeluaran bulan ini'))
+        ->toBeLessThan(strpos($html, 'class="panel performance-products"'));
 });
 
 it('shows paid sales for the current month and ranks products by units sold', function () {

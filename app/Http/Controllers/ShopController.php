@@ -89,6 +89,11 @@ class ShopController extends Controller
                 ->find((int) $gameSlug);
         }
         $selectedGameCategoryId = $selectedGameCategory?->id ?? ($gameSlug === null || $gameSlug === '' ? 0 : -1);
+        $gameCategories = GameCategory::query()
+            ->where('status', 'active')
+            ->whereHas('products', fn (Builder $query) => $listedProducts($query))
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
 
         $availableItemCategories = ItemCategory::query()
             ->whereNull('parent_id')
@@ -129,9 +134,6 @@ class ShopController extends Controller
                 ->filter(fn (ItemCategory $itemCategory): bool => $itemCategory->localizedName() === $selectedItemCategory->localizedName())
                 ->pluck('id')
                 ->all();
-        $itemCategories = $availableItemCategories
-            ->unique(fn (ItemCategory $itemCategory): string => $itemCategory->localizedName())
-            ->values();
         $availableItemSubcategories = $selectedItemCategoryIds === []
             ? collect()
             : ItemCategory::query()
@@ -159,9 +161,6 @@ class ShopController extends Controller
         if ($selectedItemSubcategory === null && is_string($itemSubcategorySlug) && ctype_digit($itemSubcategorySlug)) {
             $selectedItemSubcategory = $availableItemSubcategories->firstWhere('id', (int) $itemSubcategorySlug);
         }
-        $itemSubcategories = $availableItemSubcategories
-            ->unique(fn (ItemCategory $itemCategory): string => $itemCategory->localizedName())
-            ->values();
         $selectedItemSubcategoryIds = $selectedItemSubcategory === null
             ? []
             : $availableItemSubcategories
@@ -207,7 +206,6 @@ class ShopController extends Controller
             ->with([
                 'gameCategory:id,name,slug',
                 'itemCategory:id,name,slug,bobux_type,uses_robux',
-                'itemSubcategories:id,parent_id,name,slug',
                 'variants' => fn ($query) => $activeVariants($query)
                     ->select(['id', 'product_id', 'name', 'price', 'stock', 'minimum_quantity', 'maximum_quantity', 'sort_order'])
                     ->orderBy('sort_order')
@@ -288,9 +286,8 @@ class ShopController extends Controller
 
         return view('shop', [
             'products' => $products,
-            'itemCategories' => $itemCategories,
+            'gameCategories' => $gameCategories,
             'selectedItemCategory' => $selectedItemCategory,
-            'itemSubcategories' => $itemSubcategories,
             'selectedItemSubcategory' => $selectedItemSubcategory,
             'currencyRates' => $currencyRates,
             'selectedCurrency' => $selectedCurrency,

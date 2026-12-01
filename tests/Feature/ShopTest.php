@@ -38,14 +38,18 @@ it('shows active products with game category, image, and starting price', functi
         ->assertViewHas('products', fn ($products): bool => $products->total() === 1)
         ->assertSee('Golden Rod')
         ->assertSee('Fisch')
-        ->assertSee('Rod')
+        ->assertSee('<span class="category">Fisch</span>', false)
         ->assertSee('Rp 40,000')
         ->assertSee('shop-product-price-before--placeholder', false)
         ->assertSee(__('store.stock_count', ['count' => '5']))
         ->assertDontSee('Premium Rod')
         ->assertDontSee('<details class="shop-item-category-picker">', false)
         ->assertSee(route('shop.category', ['game' => $gameCategory->slug]), false)
-        ->assertSee(route('shop', ['item_category' => $itemCategory->slug]), false)
+        ->assertSee('data-shop-game-filters', false)
+        ->assertSee('data-shop-game-category-link', false)
+        ->assertDontSee('data-shop-item-filters', false)
+        ->assertDontSee('data-shop-item-category-link', false)
+        ->assertDontSee('<span class="category">Fisch / Rod', false)
         ->assertDontSee('data-shop-filter-group="item"', false)
         ->assertSee('class="product-currency-switch" data-shop-currency-switch', false)
         ->assertSee('data-shop-currency-indicator', false)
@@ -1384,7 +1388,7 @@ it('keeps generated storefront slugs unique when names normalize to the same val
         ->and($secondProduct->slug)->toBe('product-name-2');
 });
 
-it('shows only subcategories for the selected item category and uses All labels', function () {
+it('shows game category filters but only products for the selected legacy item category', function () {
     $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
     $accountCategory = ItemCategory::factory()->create(['name' => 'Account']);
     $fruitCategory = ItemCategory::factory()->create(['name' => 'Fruit']);
@@ -1413,20 +1417,25 @@ it('shows only subcategories for the selected item category and uses All labels'
             'X-Requested-With' => 'XMLHttpRequest',
         ])
         ->get(route('shop', ['game' => $gameCategory->id, 'item_category' => $accountCategory->id]))
-        ->assertSee('>All</a>', false)
-        ->assertSee('data-shop-item-filters', false)
-        ->assertSee('data-shop-item-category-link', false)
-        ->assertDontSee('data-shop-item-filter-link', false)
-        ->assertSee('Premium')
-        ->assertDontSee('Legendary')
-        ->assertDontSee('All subcategories')
-        ->assertDontSee('All items');
+        ->assertSee(__('store.all_games'))
+        ->assertSee('data-shop-game-filters', false)
+        ->assertSee('data-shop-game-category-link', false)
+        ->assertDontSee('data-shop-item-filters', false)
+        ->assertDontSee('data-shop-item-category-link', false)
+        ->assertDontSee('data-shop-subcategory-filter-link', false)
+        ->assertSee('Blox Fruit')
+        ->assertViewHas('products', fn ($products): bool => $products->total() === 1)
+        ->assertDontSee('Premium')
+        ->assertDontSee('Legendary');
 
     $this->get(route('shop', ['game' => $gameCategory->id, 'item_category' => $fruitCategory->id]))
-        ->assertSee('>All</a>', false)
-        ->assertSee('Legendary')
+        ->assertSee(__('store.all_games'))
+        ->assertSee('data-shop-game-filters', false)
+        ->assertDontSee('data-shop-item-filters', false)
+        ->assertDontSee('data-shop-subcategory-filter-link', false)
+        ->assertViewHas('products', fn ($products): bool => $products->total() === 1)
         ->assertDontSee('Premium')
-        ->assertDontSee('All subcategories');
+        ->assertDontSee('Legendary');
 });
 
 it('translates recognized item subcategories in the selected storefront language', function () {

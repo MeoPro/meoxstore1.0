@@ -14,8 +14,8 @@
         </span>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-sm-6 col-xl-3">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3 mb-4">
+        <div class="col">
             <section class="performance-stat-card gradient-primary">
                 <div>
                     <p class="performance-stat-label">Paid sales</p>
@@ -25,7 +25,7 @@
                 <span class="performance-stat-icon"><x-admin-icon name="sales" /></span>
             </section>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col">
             <section class="performance-stat-card gradient-success">
                 <div>
                     <p class="performance-stat-label">Paid orders</p>
@@ -35,7 +35,7 @@
                 <span class="performance-stat-icon"><x-admin-icon name="orders" /></span>
             </section>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col">
             <section class="performance-stat-card gradient-ocean">
                 <div>
                     <p class="performance-stat-label">Average order value</p>
@@ -45,7 +45,7 @@
                 <span class="performance-stat-icon"><x-admin-icon name="average" /></span>
             </section>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col">
             <section class="performance-stat-card gradient-sunset">
                 <div>
                     <p class="performance-stat-label">Omset harian</p>
@@ -53,6 +53,16 @@
                     <span>Pemasukan dari order terbayar hari ini</span>
                 </div>
                 <span class="performance-stat-icon"><x-admin-icon name="sales" /></span>
+            </section>
+        </div>
+        <div class="col">
+            <section class="performance-stat-card gradient-danger">
+                <div>
+                    <p class="performance-stat-label">Pengeluaran bulan ini</p>
+                    <strong>Rp {{ number_format($monthlyExpenses, 0, ',', '.') }}</strong>
+                    <span>Pengeluaran tercatat bulan ini</span>
+                </div>
+                <span class="performance-stat-icon"><x-admin-icon name="expenses" /></span>
             </section>
         </div>
     </div>
@@ -116,26 +126,64 @@
         </div>
     </section>
 
-    <div class="row g-3 mt-4" aria-label="Today's cash flow" data-performance-daily-cashflow>
-        <div class="col-12 col-md-6">
-            <section class="performance-stat-card gradient-danger">
-                <div>
-                    <p class="performance-stat-label">Expenses today</p>
-                    <strong>Rp {{ number_format($todayExpenses, 0, ',', '.') }}</strong>
-                    <span>Expenses recorded today</span>
-                </div>
-                <span class="performance-stat-icon"><x-admin-icon name="expenses" /></span>
-            </section>
+    <section class="panel performance-products mt-4" data-performance-transaction-history>
+        <div class="performance-panel-heading">
+            <div>
+                <h2>Riwayat transaksi</h2>
+                <p>Pemasukan order dan pengeluaran tercatat bulan ini, termasuk transaksi kasir.</p>
+            </div>
+            <span class="performance-count">{{ number_format($transactions->total()) }} transaksi</span>
         </div>
-        <div class="col-12 col-md-6">
-            <section class="performance-stat-card gradient-success">
-                <div>
-                    <p class="performance-stat-label">Income today</p>
-                    <strong>Rp {{ number_format($todayIncome, 0, ',', '.') }}</strong>
-                    <span>Paid orders confirmed today</span>
-                </div>
-                <span class="performance-stat-icon"><x-admin-icon name="sales" /></span>
-            </section>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Tanggal</th>
+                        <th scope="col">Detail transaksi</th>
+                        <th scope="col">Jenis</th>
+                        <th class="text-end" scope="col">Jumlah</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($transactions as $transaction)
+                        <tr>
+                            <td class="text-nowrap">{{ $transaction->occurred_at->locale(app()->getLocale())->translatedFormat('d M Y, H:i') }}</td>
+                            <td>
+                                @if ($transaction->entry_type === 'income')
+                                    <strong>Pesanan #{{ $transaction->public_number }}</strong>
+                                    <span class="d-block text-muted small">{{ $transaction->origin === 'cashier' ? 'Kasir' : 'Storefront' }}</span>
+                                @else
+                                    <strong>{{ $transaction->description }}</strong>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($transaction->entry_type === 'income')
+                                    <span class="badge rounded-pill bg-success">Pemasukan</span>
+                                @else
+                                    <span class="badge rounded-pill bg-danger">Pengeluaran</span>
+                                @endif
+                            </td>
+                            <td class="text-end fw-semibold text-nowrap {{ $transaction->entry_type === 'income' ? 'text-success' : 'text-danger' }}">
+                                {{ $transaction->entry_type === 'income' ? '+' : '-' }} Rp {{ number_format(abs((float) $transaction->amount), 0, ',', '.') }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td class="text-center py-5" colspan="4">
+                                <div class="performance-empty-state">
+                                    <x-admin-icon name="sales" />
+                                    <strong>Belum ada transaksi bulan ini</strong>
+                                    <span>Order terbayar dan pengeluaran akan muncul di sini.</span>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-    </div>
+        @if ($transactions->hasPages())
+            <div class="border-top p-3">{{ $transactions->links('pagination::bootstrap-5') }}</div>
+        @endif
+    </section>
 @endsection

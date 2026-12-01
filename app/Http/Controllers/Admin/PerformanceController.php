@@ -8,6 +8,8 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\CustomerPurchaseRanking;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class PerformanceController extends Controller
 {
@@ -30,16 +32,51 @@ class PerformanceController extends Controller
             ->selectRaw("COALESCE(SUM(CASE WHEN source = 'cashier' THEN COALESCE(cashier_actual_revenue, total) ELSE total END), 0) AS today_income")
             ->first()
             ->today_income;
-        $todayExpenses = (float) Expense::query()
-            ->where('created_at', '>=', $localDayStart)
-            ->where('created_at', '<', $localDayEnd)
-            ->selectRaw('COALESCE(SUM(quantity * unit_price), 0) AS today_expenses')
+        $monthlyExpenses = (float) Expense::query()
+            ->whereBetween('created_at', [$monthStart, $periodEnd])
+            ->selectRaw('COALESCE(SUM(quantity * unit_price), 0) AS monthly_expenses')
             ->first()
-            ->today_expenses;
+            ->monthly_expenses;
 
         $salesSummary = (clone $paidOrders)
             ->selectRaw("COUNT(*) AS paid_order_count, COALESCE(SUM(CASE WHEN source = 'cashier' THEN COALESCE(cashier_actual_revenue, total) ELSE total END), 0) AS sales_revenue")
             ->first();
+
+        $incomeTransactions = (clone $paidOrders)
+            ->whereRaw("CASE WHEN source = 'cashier' THEN COALESCE(cashier_actual_revenue, total) ELSE total END > 0")
+            ->selectRaw("'income' AS entry_type")
+            ->addSelect([
+                'id AS entry_id',
+                'source AS origin',
+                'public_number',
+                'payment_confirmed_at AS occurred_at',
+            ])
+            ->selectRaw('NULL AS description')
+            ->selectRaw("CASE WHEN source = 'cashier' THEN COALESCE(cashier_actual_revenue, total) ELSE total END AS amount")
+            ->toBase();
+        $expenseTransactions = Expense::query()
+            ->whereBetween('created_at', [$monthStart, $periodEnd])
+            ->selectRaw("'expense' AS entry_type")
+            ->addSelect('id AS entry_id')
+            ->selectRaw("'expense' AS origin")
+            ->selectRaw('NULL AS public_number')
+            ->addSelect('created_at AS occurred_at')
+            ->addSelect('description')
+            ->selectRaw('(quantity * unit_price) * -1 AS amount')
+            ->toBase();
+        $transactions = DB::query()
+            ->fromSub($incomeTransactions->unionAll($expenseTransactions), 'transactions')
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('entry_id')
+            ->orderBy('entry_type')
+            ->paginate(20)
+            ->withQueryString();
+        $transactions->getCollection()->transform(function (object $transaction): object {
+            $transaction->occurred_at = Carbon::parse($transaction->occurred_at, 'UTC')
+                ->setTimezone(CustomerPurchaseRanking::TIMEZONE);
+
+            return $transaction;
+        });
 
         $topProducts = OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
@@ -64,7 +101,8 @@ class PerformanceController extends Controller
             'paidOrderCount' => $paidOrderCount,
             'averageOrderValue' => $paidOrderCount > 0 ? $salesRevenue / $paidOrderCount : 0,
             'todayIncome' => $todayIncome,
-            'todayExpenses' => $todayExpenses,
+            'monthlyExpenses' => $monthlyExpenses,
+            'transactions' => $transactions,
             'topProducts' => $topProducts,
             'topProductUnits' => (int) ($topProducts->first()->units_sold ?? 0),
         ]);
