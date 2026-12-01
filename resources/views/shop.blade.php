@@ -100,10 +100,14 @@
       .shop-disclosure.is-open .shop-disclosure-status { background: rgba(255, 255, 255, .18); color: #fff; }
       .shop-disclosure-panel { max-height: 0; opacity: 0; overflow: hidden; padding-top: 0; transform: translateY(-4px); transition: max-height .3s ease, opacity .2s ease, padding-top .3s ease, transform .3s ease, visibility 0s linear .3s; visibility: hidden; }
       .shop-disclosure.is-open .shop-disclosure-panel { max-height: 220px; opacity: 1; padding-top: 10px; transform: translateY(0); transition-delay: 0s; visibility: visible; }
+      .shop-search-disclosure.is-open { flex: 1 1 340px; max-width: 380px; }
+      .shop-search-disclosure.is-open .shop-disclosure-trigger { display: none; }
+      .shop-search-inline-form .form-control { border-radius: 999px; flex: 1 1 auto; min-height: 44px; min-width: 0; }
+      .shop-search-action { align-items: center; border-radius: 50%; display: inline-flex; flex: 0 0 42px; height: 42px; justify-content: center; padding: 0; width: 42px; }
       .shop-search-form { align-items: stretch; display: flex; flex-direction: column; gap: 10px; margin: 0; width: 100%; }
       .shop-search-form .form-control { min-width: 0; }
-      .shop-search-controls { align-items: center; display: flex; gap: 8px; width: 100%; }
-      .shop-search-controls .form-control { flex: 1 1 auto; }
+      .shop-search-disclosure .shop-search-inline-form { align-items: center; display: none; flex-direction: row; gap: 6px; margin: 0; width: 100%; }
+      .shop-search-disclosure.is-open .shop-search-inline-form { display: flex; }
       .shop-price-filter-fields { align-items: end; display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .shop-price-filter-field { min-width: 0; }
       .shop-price-filter-field > span { color: #64748b; display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
@@ -180,6 +184,10 @@
         .shop-disclosure-trigger { gap: 6px; padding: 8px; }
         .shop-sort-trigger { padding: 8px; }
         .shop-disclosure-status { display: none; }
+        .shop-search-disclosure.is-open { flex: 1 1 0; max-width: none; }
+        .shop-search-disclosure .shop-search-inline-form { gap: 4px; }
+        .shop-search-inline-form .form-control { padding: 6px 8px; }
+        .shop-search-action { flex-basis: 32px; height: 32px; width: 32px; }
 
         .shop-product-list > .trending-items { width: 50%; }
         .shop-product-rating-line { gap: 4px; }
@@ -249,12 +257,12 @@ https://templatemo.com/tm-589-lugx-gaming
         </div>
         <div class="shop-category-filters">
           <div class="shop-discovery-controls" data-shop-disclosures>
-            <section class="shop-disclosure" data-shop-disclosure>
+            <section class="shop-disclosure shop-search-disclosure" data-shop-disclosure>
               <button
                 class="shop-disclosure-trigger"
                 type="button"
                 aria-expanded="false"
-                aria-controls="shop-search-panel"
+                aria-controls="shop-search-form"
                 data-shop-disclosure-trigger
               >
                 <i class="fa fa-search" aria-hidden="true"></i>
@@ -263,31 +271,26 @@ https://templatemo.com/tm-589-lugx-gaming
                   <span class="shop-disclosure-status">{{ __('store.filter_active') }}</span>
                 @endif
               </button>
-              <div id="shop-search-panel" class="shop-disclosure-panel" aria-hidden="true" inert data-shop-disclosure-panel>
-                <form class="shop-search-form" method="GET" action="{{ $shopUrl() }}" role="search">
-                  @if ($minimumPriceFilter !== null)
-                    <input type="hidden" name="min_price" value="{{ $minimumPriceFilter }}">
-                  @endif
-                  @if ($maximumPriceFilter !== null)
-                    <input type="hidden" name="max_price" value="{{ $maximumPriceFilter }}">
-                  @endif
-                  <input type="hidden" name="sort" value="{{ $selectedSort }}">
-                  <input type="hidden" name="currency" value="{{ $selectedCurrency }}" data-shop-filter-currency>
-                  <div class="shop-search-controls">
-                    <label class="visually-hidden" for="product-search">{{ __('store.search_products') }}</label>
-                    <input class="form-control" id="product-search" name="search" type="search" value="{{ $searchTerm }}" placeholder="{{ __('store.search_products') }}">
-                    <button class="btn btn-primary" type="submit">{{ __('store.search') }}</button>
-                    @if ($searchTerm !== '')
-                      <a class="btn btn-outline-secondary" href="{{ $shopUrl([
-                          'min_price' => $minimumPriceFilter,
-                          'max_price' => $maximumPriceFilter,
-                          'sort' => $selectedSort,
-                          'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency,
-                      ]) }}">{{ __('store.clear_search') }}</a>
-                    @endif
-                  </div>
-                </form>
-              </div>
+              <form id="shop-search-form" class="shop-search-form shop-search-inline-form" method="GET" action="{{ $shopUrl() }}" role="search" aria-hidden="true" inert data-shop-search-form data-shop-async-form>
+                @if ($minimumPriceFilter !== null)
+                  <input type="hidden" name="min_price" value="{{ $minimumPriceFilter }}">
+                @endif
+                @if ($maximumPriceFilter !== null)
+                  <input type="hidden" name="max_price" value="{{ $maximumPriceFilter }}">
+                @endif
+                <input type="hidden" name="sort" value="{{ $selectedSort }}">
+                <input type="hidden" name="currency" value="{{ $selectedCurrency }}" data-shop-filter-currency>
+                <label class="visually-hidden" for="product-search">{{ __('store.search_products') }}</label>
+                <input class="form-control" id="product-search" name="search" type="search" value="{{ $searchTerm }}" placeholder="{{ __('store.search_products') }}">
+                @if ($searchTerm !== '')
+                  <button class="btn btn-light border shop-search-action" type="submit" name="clear_search" value="1" aria-label="{{ __('store.clear_search') }}" title="{{ __('store.clear_search') }}">
+                    <i class="fa fa-times" aria-hidden="true"></i>
+                  </button>
+                @endif
+                <button class="btn btn-primary shop-search-action" type="submit" aria-label="{{ __('store.search') }}" title="{{ __('store.search') }}">
+                  <i class="fa fa-search" aria-hidden="true"></i>
+                </button>
+              </form>
             </section>
             <section class="shop-disclosure" data-shop-disclosure>
               <button
@@ -304,7 +307,7 @@ https://templatemo.com/tm-589-lugx-gaming
                 @endif
               </button>
               <div id="shop-price-panel" class="shop-disclosure-panel" aria-hidden="true" inert data-shop-disclosure-panel>
-                <form class="shop-search-form" method="GET" action="{{ $shopUrl() }}" data-shop-price-form>
+                <form class="shop-search-form" method="GET" action="{{ $shopUrl() }}" data-shop-price-form data-shop-async-form>
                   @if ($searchTerm !== '')
                     <input type="hidden" name="search" value="{{ $searchTerm }}">
                   @endif
@@ -342,7 +345,7 @@ https://templatemo.com/tm-589-lugx-gaming
                   'newest' => __('store.sort_newest'),
               ];
             @endphp
-            <form class="shop-sort-form" method="GET" action="{{ $shopUrl() }}" data-shop-category-sync data-shop-sort-form>
+            <form class="shop-sort-form" method="GET" action="{{ $shopUrl() }}" data-shop-category-sync data-shop-sort-form data-shop-async-form>
             @if ($selectedItemCategory)
               <input type="hidden" name="item_category" value="{{ $selectedItemCategory->slug }}">
             @endif

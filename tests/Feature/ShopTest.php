@@ -71,6 +71,23 @@ it('shows active products with game category, image, and starting price', functi
         ->assertDontSee('Draft Product');
 });
 
+it('renders inline search and asynchronous product filter forms', function () {
+    Product::factory()->create();
+
+    $this->get(route('shop'))
+        ->assertOk()
+        ->assertSee('<form id="shop-search-form"', false)
+        ->assertSee('aria-controls="shop-search-form"', false)
+        ->assertSee('data-shop-search-form data-shop-async-form', false)
+        ->assertSee('data-shop-price-form data-shop-async-form', false)
+        ->assertSee('data-shop-sort-form data-shop-async-form', false)
+        ->assertDontSee('id="shop-search-panel"', false);
+
+    $this->get(route('shop', ['search' => 'Kitsune']))
+        ->assertOk()
+        ->assertSee('name="clear_search" value="1"', false);
+});
+
 it('includes selected item and game categories in the shop page title', function () {
     $this->travelTo(Carbon::parse('2026-11-15 12:00:00'));
 
@@ -1596,10 +1613,12 @@ it('filters products by the starting price within the selected item category', f
         ->assertOk()
         ->assertViewHas('products', fn ($products): bool => $products->total() === 1)
         ->assertSee('Kitsune Fruit')
-        ->assertSee('aria-controls="shop-search-panel"', false)
+        ->assertSee('aria-controls="shop-search-form"', false)
         ->assertSee('aria-controls="shop-price-panel"', false)
         ->assertSee('aria-expanded="false"', false)
         ->assertSee('aria-hidden="true"', false)
+        ->assertSee('data-shop-search-form', false)
+        ->assertSee('data-shop-async-form', false)
         ->assertDontSee('Low Starting Price')
         ->assertDontSee('Above Price Range')
         ->assertDontSee('Different Item Category')

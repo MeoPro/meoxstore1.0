@@ -51,6 +51,57 @@ it('provides a direct anchor for each cashier history order', function () {
         ->assertSee('<tr id="cashier-order-'.$order->id.'" tabindex="-1">', false);
 });
 
+it('formats cashier history products and grouped revenue values', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $defaultVariantProduct = Product::factory()->create(['name' => '100 Level']);
+    $premiumVariantProduct = Product::factory()->create(['name' => 'Trial Race V4']);
+    $order = Order::query()->create([
+        'user_id' => $admin->id,
+        'status' => 'completed',
+        'source' => 'cashier',
+        'total' => '20000.00',
+        'cashier_actual_revenue' => '10000.00',
+    ]);
+    $order->items()->create([
+        'product_id' => $defaultVariantProduct->id,
+        'product_name' => '100 Level',
+        'variant_name' => 'Default',
+        'quantity' => 2,
+        'unit_price' => '5000.00',
+    ]);
+    $order->items()->create([
+        'product_id' => $premiumVariantProduct->id,
+        'product_name' => 'Trial Race V4',
+        'variant_name' => 'Premium',
+        'quantity' => 1,
+        'unit_price' => '10000.00',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.cashier.history'))
+        ->assertOk()
+        ->assertSee('2 ×', false)
+        ->assertSee('100 Level')
+        ->assertDontSee(' — Default', false)
+        ->assertSee('1 ×', false)
+        ->assertSee('Trial Race V4')
+        ->assertSee(' — Premium', false)
+        ->assertSee('Rp 20,000')
+        ->assertSee('value="10,000"', false);
+
+    $this->patch(route('admin.cashier.revenue.update', $order), [
+        'actual_revenue' => '12,000',
+    ])->assertRedirect(route('admin.cashier.history'));
+
+    expect((float) $order->fresh()->cashier_actual_revenue)->toBe(12000.0);
+
+    $this->patch(route('admin.cashier.revenue.update', $order), [
+        'actual_revenue' => '12,00',
+    ])->assertInvalid(['actual_revenue']);
+
+    expect((float) $order->fresh()->cashier_actual_revenue)->toBe(12000.0);
+});
+
 it('records multiple cashier products with bobux amounts and verified-buyer reviews without changing stock', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $product = Product::factory()->create(['name' => 'Cashier Fruit']);

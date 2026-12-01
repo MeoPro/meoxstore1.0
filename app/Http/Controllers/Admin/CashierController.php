@@ -181,6 +181,16 @@ class CashierController extends Controller
     {
         abort_unless($order->source === 'cashier' && $order->cashier_history_deleted_at === null, 404);
 
+        $actualRevenue = $request->input('actual_revenue');
+        if (
+            is_string($actualRevenue)
+            && preg_match('/\A(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?\z/', $actualRevenue) === 1
+        ) {
+            $request->merge([
+                'actual_revenue' => str_replace(',', '', $actualRevenue),
+            ]);
+        }
+
         $validated = $request->validate([
             'actual_revenue' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
         ]);

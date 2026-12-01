@@ -44,11 +44,23 @@
                                 </td>
                                 <td>
                                     @foreach ($order->items as $item)
-                                        <span class="d-block">{{ $item->product_name }} — {{ $item->variant_name }} <span class="text-muted">× {{ number_format($item->quantity) }}</span></span>
+                                        <span class="d-block">
+                                            <span class="text-muted fw-semibold me-1">{{ number_format($item->quantity) }} ×</span>
+                                            <strong>{{ $item->product_name }}</strong>
+                                            @if ($item->variant_name !== 'Default')
+                                                <span class="text-muted"> — {{ $item->variant_name }}</span>
+                                            @endif
+                                        </span>
                                     @endforeach
                                 </td>
-                                <td class="text-end text-nowrap">Rp {{ number_format((float) $order->total, 0, ',', '.') }}</td>
+                                <td class="text-end text-nowrap">Rp {{ number_format((float) $order->total, 0, '.', ',') }}</td>
                                 <td>
+                                    @php
+                                        $actualRevenue = $order->cashier_actual_revenue;
+                                        $formattedActualRevenue = $actualRevenue === null
+                                            ? ''
+                                            : rtrim(rtrim(number_format((float) $actualRevenue, 2, '.', ','), '0'), '.');
+                                    @endphp
                                     <form class="d-flex gap-2" method="POST" action="{{ route('admin.cashier.revenue.update', $order) }}">
                                         @csrf
                                         @method('PATCH')
@@ -59,11 +71,11 @@
                                                 class="form-control"
                                                 id="actual-revenue-{{ $order->id }}"
                                                 name="actual_revenue"
-                                                type="number"
-                                                min="0"
-                                                max="9999999999.99"
-                                                step="0.01"
-                                                value="{{ old('actual_revenue', $order->cashier_actual_revenue) }}"
+                                                type="text"
+                                                inputmode="decimal"
+                                                pattern="(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]{1,2})?"
+                                                maxlength="16"
+                                                value="{{ old('actual_revenue', $formattedActualRevenue) }}"
                                                 required
                                             >
                                         </div>

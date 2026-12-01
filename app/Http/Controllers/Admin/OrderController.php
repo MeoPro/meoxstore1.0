@@ -8,11 +8,13 @@ use App\Actions\UpdateCouponOrderUsage;
 use App\Enums\BuyerOrderUpdateType;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -95,8 +97,28 @@ class OrderController extends Controller
             $proofMimeType = Storage::disk('local')->mimeType($order->payment_proof_path);
         }
 
+        $order->load(['user:id,name,email,username', 'items.product.gameCategory', 'messages']);
+        $customerDetailsByItemId = [];
+        $unavailableCustomerDetailsItemIds = [];
+
+        foreach ($order->items as $item) {
+            try {
+                $customerDetailsByItemId[$item->id] = $item->customer_details ?? [];
+            } catch (DecryptException $exception) {
+                Log::warning('Stored buyer details could not be decrypted for an order item.', [
+                    'order_id' => $order->id,
+                    'order_item_id' => $item->id,
+                    'exception' => $exception,
+                ]);
+                $customerDetailsByItemId[$item->id] = [];
+                $unavailableCustomerDetailsItemIds[] = $item->id;
+            }
+        }
+
         return view('admin.orders.show', [
-            'order' => $order->load(['user:id,name,email,username', 'items.product.gameCategory', 'messages']),
+            'order' => $order,
+            'customerDetailsByItemId' => $customerDetailsByItemId,
+            'unavailableCustomerDetailsItemIds' => $unavailableCustomerDetailsItemIds,
             'proofMimeType' => $proofMimeType,
             'ordersBackRoute' => match ($order->status) {
                 'pending' => 'admin.orders.queue',

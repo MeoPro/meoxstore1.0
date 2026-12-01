@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
@@ -384,6 +385,36 @@ it('removes buyer password fields when an order is completed', function () {
 
     Mail::assertQueued(BuyerOrderUpdate::class, fn (BuyerOrderUpdate $mail): bool => $mail->order->is($order)
         && $mail->type === BuyerOrderUpdateType::PaymentConfirmed);
+});
+
+it('keeps order details available when saved buyer details cannot be decrypted', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $product = Product::factory()->create(['name' => 'Damaged Account Item']);
+    $order = Order::query()->create([
+        'status' => 'cancelled',
+        'source' => 'storefront',
+        'total' => '8000.00',
+    ]);
+    $item = $order->items()->create([
+        'product_id' => $product->id,
+        'product_name' => 'Damaged Account Item',
+        'variant_name' => 'Default',
+        'quantity' => 1,
+        'unit_price' => '8000.00',
+        'customer_details' => [
+            'purchase_details' => ['login_secret' => 'not-rendered-after-corruption'],
+        ],
+    ]);
+    DB::table('order_items')
+        ->where('id', $item->id)
+        ->update(['customer_details' => 'corrupt-ciphertext']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.orders.show', $order))
+        ->assertOk()
+        ->assertSee('Damaged Account Item')
+        ->assertSee('Buyer details for this item could not be decrypted.')
+        ->assertDontSee('corrupt-ciphertext');
 });
 
 it('restores reserved stock when an administrator cancels an order', function () {

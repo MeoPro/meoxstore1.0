@@ -202,7 +202,8 @@
             <section class="panel order-items-card p-4" aria-labelledby="order-items-heading">
                 <h2 id="order-items-heading">{{ __('store.order_items') }}</h2>
                 @foreach ($order->items as $item)
-                    @php($productOrderDetails = collect($item->customer_details)->except(['contact_email', 'contact_phone']))
+                    @php($customerDetailsUnavailable = in_array($item->id, $unavailableCustomerDetailsItemIds, true))
+                    @php($productOrderDetails = collect($customerDetailsByItemId[$item->id] ?? [])->except(['contact_email', 'contact_phone']))
                     <div class="order-item-row border-top py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
                         <div class="order-product-summary">
                             @if ($item->product?->image)
@@ -220,7 +221,11 @@
                         </div>
                         <strong>Rp {{ number_format((float) $item->unit_price * $item->quantity, 0, ',', '.') }}</strong>
                     </div>
-                    @if ($productOrderDetails->isNotEmpty())
+                    @if ($customerDetailsUnavailable)
+                        <div class="alert alert-warning mt-3 mb-0" role="alert">
+                            Buyer details for this item could not be decrypted. The order is still available, but this data cannot be displayed. Check the application encryption key and logs.
+                        </div>
+                    @elseif ($productOrderDetails->isNotEmpty())
                         <div class="border-top py-3">
                             <strong>{{ __('store.order_item_details') }}</strong>
                             <dl class="order-account-details">

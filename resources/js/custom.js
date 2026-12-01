@@ -232,7 +232,6 @@ if (document.readyState === 'loading') {
     hidePreloader();
 }
 
-const shopDisclosures = Array.from(document.querySelectorAll('[data-shop-disclosure]'));
 const formatShopPriceInput = function(input, preserveCaret) {
 	const cursorPosition = input.selectionStart ?? input.value.length;
 	const charactersBeforeCursor = input.value.slice(0, cursorPosition).replace(/[^\d.-]/g, '').length;
@@ -259,81 +258,105 @@ const formatShopPriceInput = function(input, preserveCaret) {
 	}
 };
 
-document.querySelectorAll('[data-shop-price-input]').forEach(function(input) {
-	formatShopPriceInput(input, false);
-	input.addEventListener('input', function() {
-		formatShopPriceInput(input, true);
+const initializeShopPriceInputs = function() {
+	document.querySelectorAll('[data-shop-price-input]').forEach(function(input) {
+		formatShopPriceInput(input, false);
 	});
+};
+
+initializeShopPriceInputs();
+
+document.addEventListener('input', function(event) {
+	if (event.target instanceof HTMLInputElement && event.target.matches('[data-shop-price-input]')) {
+		formatShopPriceInput(event.target, true);
+	}
 });
 
-document.querySelectorAll('[data-shop-price-form]').forEach(function(form) {
-	form.addEventListener('submit', function() {
+document.addEventListener('submit', function(event) {
+	const form = event.target;
+	if (form instanceof HTMLFormElement && form.matches('[data-shop-price-form]')) {
 		form.querySelectorAll('[data-shop-price-input]').forEach(function(input) {
 			input.value = input.value.replace(/,/g, '');
 		});
+	}
+});
+
+document.addEventListener('shop:results-updated', initializeShopPriceInputs);
+
+const setShopDisclosureOpen = function(disclosure, isOpen) {
+	const trigger = disclosure.querySelector('[data-shop-disclosure-trigger]');
+	const searchForm = disclosure.querySelector('[data-shop-search-form]');
+	const panel = disclosure.querySelector('[data-shop-disclosure-panel]');
+	if (!trigger) {
+		return;
+	}
+
+	disclosure.classList.toggle('is-open', isOpen);
+	trigger.setAttribute('aria-expanded', String(isOpen));
+
+	if (searchForm) {
+		searchForm.setAttribute('aria-hidden', String(!isOpen));
+		searchForm.inert = !isOpen;
+		const searchInput = searchForm.querySelector('input[type="search"]');
+		if (isOpen && searchInput instanceof HTMLInputElement) {
+			window.requestAnimationFrame(function() {
+				searchInput.focus();
+			});
+		}
+
+		return;
+	}
+
+	if (!panel) {
+		return;
+	}
+
+	panel.setAttribute('aria-hidden', String(!isOpen));
+	panel.inert = !isOpen;
+};
+
+document.addEventListener('click', function(event) {
+	if (!(event.target instanceof Element)) {
+		return;
+	}
+
+	const trigger = event.target.closest('[data-shop-disclosure-trigger]');
+	if (trigger) {
+		const disclosure = trigger.closest('[data-shop-disclosure]');
+		if (!disclosure) {
+			return;
+		}
+
+		const shouldOpen = trigger.getAttribute('aria-expanded') !== 'true';
+		document.querySelectorAll('[data-shop-disclosure]').forEach(function(otherDisclosure) {
+			setShopDisclosureOpen(otherDisclosure, otherDisclosure === disclosure && shouldOpen);
+		});
+
+		return;
+	}
+
+	if (event.target.closest('[data-shop-disclosure]')) {
+		return;
+	}
+
+	document.querySelectorAll('[data-shop-disclosure].is-open').forEach(function(disclosure) {
+		setShopDisclosureOpen(disclosure, false);
 	});
 });
 
-if (shopDisclosures.length) {
-	const setShopDisclosureOpen = function(disclosure, isOpen) {
-		const trigger = disclosure.querySelector('[data-shop-disclosure-trigger]');
-		const panel = disclosure.querySelector('[data-shop-disclosure-panel]');
-		if (!trigger || !panel) {
-			return;
-		}
+document.addEventListener('keydown', function(event) {
+	if (event.key !== 'Escape') {
+		return;
+	}
 
-		disclosure.classList.toggle('is-open', isOpen);
-		trigger.setAttribute('aria-expanded', String(isOpen));
-		panel.setAttribute('aria-hidden', String(!isOpen));
-		panel.inert = !isOpen;
-	};
+	const openDisclosure = document.querySelector('[data-shop-disclosure].is-open');
+	if (!openDisclosure) {
+		return;
+	}
 
-	shopDisclosures.forEach(function(disclosure) {
-		const trigger = disclosure.querySelector('[data-shop-disclosure-trigger]');
-		if (!trigger) {
-			return;
-		}
-
-		trigger.addEventListener('click', function() {
-			const shouldOpen = trigger.getAttribute('aria-expanded') !== 'true';
-			shopDisclosures.forEach(function(otherDisclosure) {
-				setShopDisclosureOpen(otherDisclosure, otherDisclosure === disclosure && shouldOpen);
-			});
-			const searchInput = disclosure.querySelector('#product-search');
-			if (shouldOpen && searchInput instanceof HTMLInputElement) {
-				window.requestAnimationFrame(function() {
-					searchInput.focus();
-				});
-			}
-		});
-	});
-
-	document.addEventListener('keydown', function(event) {
-		if (event.key !== 'Escape') {
-			return;
-		}
-
-		const openDisclosure = shopDisclosures.find(function(disclosure) {
-			return disclosure.querySelector('[data-shop-disclosure-trigger]')?.getAttribute('aria-expanded') === 'true';
-		});
-		if (!openDisclosure) {
-			return;
-		}
-
-		setShopDisclosureOpen(openDisclosure, false);
-		openDisclosure.querySelector('[data-shop-disclosure-trigger]')?.focus();
-	});
-
-	document.addEventListener('click', function(event) {
-		if (!(event.target instanceof Element) || event.target.closest('[data-shop-disclosure]')) {
-			return;
-		}
-
-		shopDisclosures.forEach(function(disclosure) {
-			setShopDisclosureOpen(disclosure, false);
-		});
-	});
-}
+	setShopDisclosureOpen(openDisclosure, false);
+	openDisclosure.querySelector('[data-shop-disclosure-trigger]')?.focus();
+});
 
 document.querySelectorAll('[data-storefront-shop-toggle]').forEach(function(toggle) {
 	const menu = toggle.closest('.storefront-shop-menu');
@@ -919,9 +942,6 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 		const currencyButtons = Array.from(currencyToggle.querySelectorAll('[data-shop-currency]'));
 		const currencySwitch = currencyToggle.querySelector('[data-shop-currency-switch]');
 		const currencyIndicator = currencyToggle.querySelector('[data-shop-currency-indicator]');
-		const priceElements = document.querySelectorAll('[data-shop-price]');
-		const priceCurrencyLabels = document.querySelectorAll('[data-shop-filter-price-currency]');
-		const priceCurrencyInputs = document.querySelectorAll('[data-shop-filter-currency]');
 		const updateShopCurrency = function(currency, updateUrl) {
 			const currencyChanged = currency !== selectedStorefrontCurrency;
 			const shopUrl = updateUrl ? new URL(window.location.href) : null;
@@ -953,7 +973,7 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 					input.value = '';
 				});
 			}
-			priceElements.forEach(function(price) {
+			document.querySelectorAll('[data-shop-price]').forEach(function(price) {
 				price.textContent = price.dataset[currency];
 			});
 			let selectedCurrencyButton = null;
@@ -971,14 +991,14 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 				currencyIndicator.style.width = `${selectedCurrencyButton.offsetWidth}px`;
 				currencyIndicator.style.transform = `translateX(${selectedCurrencyButton.offsetLeft}px)`;
 			}
-			priceCurrencyLabels.forEach(function(label) {
+			document.querySelectorAll('[data-shop-filter-price-currency]').forEach(function(label) {
 				label.textContent = currency.toUpperCase();
 			});
 			document.querySelectorAll('[data-shop-price-input]').forEach(function(input) {
 				const placeholderKey = `placeholder${currency.charAt(0).toUpperCase()}${currency.slice(1)}`;
 				input.placeholder = input.dataset[placeholderKey];
 			});
-			priceCurrencyInputs.forEach(function(input) {
+			document.querySelectorAll('[data-shop-filter-currency]').forEach(function(input) {
 				input.value = currency;
 			});
 			persistStorefrontCurrency(currency, updateUrl);

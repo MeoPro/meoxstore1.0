@@ -119,17 +119,17 @@ const loadShopResults = async function(url, pushHistory) {
 
 		const responseDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
 		const nextResults = responseDocument.querySelector(shopResultsSelector);
-		const nextGameFilters = responseDocument.querySelector('[data-shop-game-filters]');
+		const nextCategoryFilters = responseDocument.querySelector('.shop-category-filters');
 		const currentResults = document.querySelector(shopResultsSelector);
-		const currentGameFilters = document.querySelector('[data-shop-game-filters]');
-		if (!nextResults || !nextGameFilters || !currentResults || !currentGameFilters) {
-			throw new Error('The shop response did not contain the results and category filters.');
+		const currentCategoryFilters = document.querySelector('.shop-category-filters');
+		if (!nextResults || !nextCategoryFilters || !currentResults || !currentCategoryFilters) {
+			throw new Error('The shop response did not contain the results and filters.');
 		}
 		if (requestSequence !== shopRequestSequence) {
 			return;
 		}
 
-		currentGameFilters.replaceWith(nextGameFilters);
+		currentCategoryFilters.replaceWith(nextCategoryFilters);
 		currentResults.replaceWith(nextResults);
 		document.dispatchEvent(new CustomEvent('shop:results-updated'));
 		syncGameCategory(url);
@@ -171,6 +171,49 @@ document.addEventListener('click', function(event) {
 	if (url.href !== window.location.href) {
 		loadShopResults(url, true);
 	}
+});
+
+document.addEventListener('submit', function(event) {
+	const form = event.target;
+	if (!(form instanceof HTMLFormElement) || !form.matches('[data-shop-async-form]')) {
+		return;
+	}
+
+	const url = new URL(form.action, window.location.href);
+	if (url.origin !== window.location.origin || (url.pathname !== '/shop' && !url.pathname.startsWith('/shop/'))) {
+		return;
+	}
+
+	event.preventDefault();
+	url.search = '';
+	const formData = new FormData(form);
+	const submitter = event.submitter;
+	if (
+		(submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement)
+		&& submitter.name !== ''
+	) {
+		if (submitter.name === 'clear_search') {
+			formData.delete('search');
+		} else {
+			formData.set(submitter.name, submitter.value);
+		}
+	}
+
+	formData.forEach(function(value, name) {
+		if (typeof value !== 'string') {
+			return;
+		}
+
+		let normalizedValue = value.trim();
+		if (name === 'min_price' || name === 'max_price') {
+			normalizedValue = normalizedValue.replace(/,/g, '');
+		}
+		if (normalizedValue !== '') {
+			url.searchParams.set(name, normalizedValue);
+		}
+	});
+
+	loadShopResults(url, true);
 });
 
 window.addEventListener('popstate', function() {
