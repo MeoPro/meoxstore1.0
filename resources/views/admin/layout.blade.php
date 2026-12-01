@@ -759,6 +759,72 @@
             border-color: #60a5fa;
             box-shadow: 0 0 0 .2rem var(--admin-focus);
         }
+        .admin-content select.form-select:not([multiple]) {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='m5 7.5 5 5 5-5' stroke='%2364758b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8'/%3E%3C/svg%3E");
+            background-position: right 13px center;
+            background-size: 15px 15px;
+            cursor: pointer;
+            padding-right: 40px;
+            transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+        }
+        .admin-content select.form-select:not([multiple]):not(:disabled):hover {
+            border-color: #b7c5d8;
+        }
+        .admin-content select.form-select option {
+            background: #fff;
+            color: var(--ink);
+        }
+        .admin-content select.form-select option:checked {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+        @supports (appearance: base-select) {
+            .admin-content select.form-select:not([multiple]) {
+                appearance: base-select;
+                background-image: none;
+                padding-right: 12px;
+            }
+            .admin-content select.form-select:not([multiple])::picker(select) {
+                appearance: base-select;
+                background: #fff;
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                box-shadow: 0 14px 34px rgba(15, 23, 42, .16), 0 2px 6px rgba(15, 23, 42, .06);
+                color: var(--ink);
+                margin-block: 6px;
+                max-block-size: min(320px, 55vh);
+                overflow-y: auto;
+                padding: 6px;
+            }
+            .admin-content select.form-select:not([multiple])::picker-icon {
+                color: #64748b;
+                height: 15px;
+                transition: transform .16s ease;
+                width: 15px;
+            }
+            .admin-content select.form-select:not([multiple]):open::picker-icon {
+                transform: rotate(180deg);
+            }
+            .admin-content select.form-select:not([multiple]) option {
+                border: 0;
+                border-radius: 8px;
+                display: flex;
+                min-height: 40px;
+                padding: 9px 11px;
+            }
+            .admin-content select.form-select:not([multiple]) option:hover {
+                background: #f8fafc;
+                color: var(--ink);
+            }
+            .admin-content select.form-select:not([multiple]) option:checked {
+                background: #eff6ff;
+                color: #1d4ed8;
+                font-weight: 650;
+            }
+            .admin-content select.form-select:not([multiple]) option:disabled {
+                color: #94a3b8;
+            }
+        }
         .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
         .alert { border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--panel-shadow); }
         .admin-icon { display: inline-block; flex: 0 0 auto; height: 18px; width: 18px; }

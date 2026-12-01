@@ -64,6 +64,8 @@ it('shows monthly expenses and a combined transaction history for the store-loca
         ->assertSee('Rp 10.000')
         ->assertSee('Pesanan #'.$cashierOrder->public_number)
         ->assertSee('Pesanan #'.$storefrontOrder->public_number)
+        ->assertSee('href="'.route('admin.cashier.history').'#cashier-order-'.$cashierOrder->id.'"', false)
+        ->assertSee('href="'.route('admin.orders.show', $storefrontOrder).'"', false)
         ->assertSee('Payment services')
         ->assertSee('Office supplies')
         ->assertSee('+ Rp 25.000')

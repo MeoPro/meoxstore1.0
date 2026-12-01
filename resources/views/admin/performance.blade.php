@@ -151,7 +151,10 @@
                             <td class="text-nowrap">{{ $transaction->occurred_at->locale(app()->getLocale())->translatedFormat('d M Y, H:i') }}</td>
                             <td>
                                 @if ($transaction->entry_type === 'income')
-                                    <strong>Pesanan #{{ $transaction->public_number }}</strong>
+                                    <a
+                                        class="fw-semibold text-decoration-none"
+                                        href="{{ $transaction->origin === 'cashier' ? route('admin.cashier.history').'#cashier-order-'.$transaction->entry_id : route('admin.orders.show', $transaction->entry_id) }}"
+                                    >Pesanan #{{ $transaction->public_number }}</a>
                                     <span class="d-block text-muted small">{{ $transaction->origin === 'cashier' ? 'Kasir' : 'Storefront' }}</span>
                                 @else
                                     <strong>{{ $transaction->description }}</strong>

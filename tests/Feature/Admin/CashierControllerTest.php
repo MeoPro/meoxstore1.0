@@ -32,6 +32,21 @@ it('shows game categories under cashier products with duplicate names', function
         ->assertSee('starter pack roblox', false);
 });
 
+it('provides a direct anchor for each cashier history order', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $order = Order::query()->create([
+        'user_id' => $admin->id,
+        'status' => 'completed',
+        'source' => 'cashier',
+        'total' => '10000.00',
+        'cashier_actual_revenue' => '10000.00',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.cashier.history'))
+        ->assertSee('<tr id="cashier-order-'.$order->id.'" tabindex="-1">', false);
+});
+
 it('records multiple cashier products with bobux amounts and verified-buyer reviews without changing stock', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $product = Product::factory()->create(['name' => 'Cashier Fruit']);

@@ -37,7 +37,7 @@
                     </thead>
                     <tbody>
                         @foreach ($orders as $order)
-                            <tr>
+                            <tr id="cashier-order-{{ $order->id }}" tabindex="-1">
                                 <td class="text-nowrap">
                                     <strong>#{{ $order->id }}</strong>
                                     <span class="d-block text-muted small">{{ $order->created_at->format('M j, Y H:i') }}</span>
