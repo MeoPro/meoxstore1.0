@@ -3,12 +3,104 @@
 @section('title', 'Cashier')
 
 @section('content')
-    <div class="page-heading">
+    <style>
+        .cashier-page { display: grid; gap: 22px; }
+        .cashier-heading { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; }
+        .cashier-eyebrow { align-items: center; color: #64748b; display: inline-flex; font-size: 10px; font-weight: 750; gap: 8px; letter-spacing: .13em; text-transform: uppercase; }
+        .cashier-eyebrow::before { background: #10b981; border-radius: 50%; content: ''; height: 7px; width: 7px; }
+        .cashier-heading h1 { font-size: clamp(28px, 3vw, 36px); font-weight: 750; letter-spacing: -.06em; margin: 7px 0 0; }
+        .cashier-heading p { color: #64748b; font-size: 13px; margin: 6px 0 0; }
+        .cashier-history-link { align-items: center; display: inline-flex; gap: 9px; }
+        .cashier-history-link svg { height: 16px; width: 16px; }
+        .cashier-panel { padding: 22px; }
+        .cashier-panel-heading { align-items: center; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-bottom: 18px; }
+        .cashier-panel-title { font-size: 16px; font-weight: 700; letter-spacing: -.025em; margin: 0; }
+        .cashier-panel-caption { color: #64748b; font-size: 12px; margin: 5px 0 0; }
+        .cashier-search { flex: 1 1 260px; max-width: 360px; position: relative; }
+        .cashier-search svg { color: #94a3b8; height: 17px; left: 13px; pointer-events: none; position: absolute; top: 50%; transform: translateY(-50%); width: 17px; }
+        .cashier-search .form-control { background: #f8fafc; min-height: 42px; padding-left: 40px; }
+        .cashier-filter-grid { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 20px; }
+        .cashier-filter-grid > div { min-width: 0; }
+        .cashier-filter-grid .form-label { margin-bottom: 6px; }
+        .cashier-filter-actions { align-items: center; display: flex; gap: 8px; }
+        .cashier-product-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .cashier-product-grid > .cashier-product-slot { max-width: none; min-width: 0; padding: 0; width: auto; }
+        .cashier-product-button { background: #fff; border: 1px solid #e8edf2 !important; border-radius: 14px !important; color: #172033; min-height: 132px; padding: 14px !important; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background-color .18s ease; }
+        .cashier-product-button:hover { background: #fff; border-color: #c7d2fe !important; box-shadow: 0 10px 24px rgba(30, 41, 59, .08); transform: translateY(-2px); }
+        .cashier-product-button:focus-visible { box-shadow: 0 0 0 4px rgba(99, 102, 241, .16); outline: 0; }
+        .cashier-product-layout { align-items: center; display: flex; gap: 13px; text-align: left; }
+        .cashier-product-image { align-items: center; background: #f1f5f9; border-radius: 12px; color: #475569; display: flex; flex: 0 0 58px; font-size: 17px; font-weight: 750; height: 58px; justify-content: center; object-fit: cover; width: 58px; }
+        .cashier-product-content { display: block; flex: 1 1 auto; min-width: 0; }
+        .cashier-product-name-row { align-items: center; display: flex; flex-wrap: wrap; gap: 7px; }
+        .cashier-product-name { color: #172033; display: block; font-size: 13px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+        .cashier-product-variant { color: #7b8798; display: block; font-size: 11px; margin-top: 3px; }
+        .cashier-discount-badge { background: #fff1f2; border-radius: 999px; color: #be123c; font-size: 9px; font-weight: 750; padding: 3px 7px; }
+        .cashier-product-bottom { align-items: center; display: flex; gap: 8px; justify-content: space-between; margin-top: 12px; }
+        .cashier-product-price { color: #3730a3; display: block; font-size: 15px; font-weight: 750; letter-spacing: -.025em; }
+        .cashier-product-sold { color: #8792a2; display: block; font-size: 10px; margin-top: 3px; }
+        .cashier-add-action { align-items: center; background: #eef2ff; border-radius: 10px; color: #4f46e5; display: inline-flex; flex: 0 0 34px; height: 34px; justify-content: center; transition: background-color .18s ease, color .18s ease; width: 34px; }
+        .cashier-product-button:hover .cashier-add-action { background: #4f46e5; color: #fff; }
+        .cashier-add-action svg { height: 17px; width: 17px; }
+        .cashier-cart-panel { overflow: hidden; padding: 0; }
+        .cashier-cart-header { align-items: center; background: linear-gradient(135deg, #1e293b, #312e81); color: #fff; display: flex; gap: 12px; justify-content: space-between; padding: 20px 22px; }
+        .cashier-cart-heading { align-items: center; display: flex; gap: 12px; }
+        .cashier-cart-icon { align-items: center; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px; display: flex; height: 42px; justify-content: center; width: 42px; }
+        .cashier-cart-icon svg { height: 20px; width: 20px; }
+        .cashier-cart-heading h2 { font-size: 15px; font-weight: 700; margin: 0; }
+        .cashier-cart-heading p { color: #c7d2fe; font-size: 11px; margin: 4px 0 0; }
+        .cashier-cart-count { background: rgba(255, 255, 255, .13) !important; color: #fff !important; font-size: 10px; padding: 7px 9px; }
+        .cashier-cart-body { padding: 20px 22px 22px; }
+        .cashier-discount-setting { background: #f8fafc; border: 1px solid #edf0f4; border-radius: 12px; margin-bottom: 15px; padding: 12px; }
+        .cashier-discount-setting .form-label { margin-bottom: 6px; }
+        .cashier-cart-line { background: #fff; border: 1px solid #e8edf2; border-radius: 12px; padding: 13px; }
+        .cashier-cart-line-head { align-items: flex-start; display: flex; gap: 10px; justify-content: space-between; }
+        .cashier-cart-line-details { min-width: 0; }
+        .cashier-cart-line-details strong { color: #263248; font-size: 12px; }
+        .cashier-cart-line-details span { color: #7b8798; font-size: 10px; }
+        .cashier-cart-remove { border-radius: 8px; flex: 0 0 auto; font-size: 10px; padding: 5px 8px !important; }
+        .cashier-cart-line-controls { align-items: center; display: flex; gap: 10px; justify-content: space-between; margin-top: 12px; }
+        .cashier-cart-line-controls .form-control { max-width: 82px; min-height: 34px; }
+        .cashier-line-total { color: #263248; font-size: 12px; font-weight: 700; }
+        .cashier-cart-empty { color: #7b8798; display: grid; font-size: 12px; gap: 10px; justify-items: center; padding: 28px 12px; text-align: center; }
+        .cashier-cart-empty[hidden] { display: none; }
+        .cashier-empty-icon { align-items: center; background: #f1f5f9; border-radius: 50%; color: #64748b; display: flex; height: 48px; justify-content: center; width: 48px; }
+        .cashier-empty-icon svg { height: 22px; width: 22px; }
+        .cashier-cart-summary { background: #f8fafc; border: 1px solid #edf0f4; border-radius: 12px; margin-top: 16px; padding: 15px; }
+        .cashier-total-label { color: #64748b; font-size: 12px; font-weight: 600; }
+        .cashier-total-output { color: #1e1b4b; font-size: 22px; letter-spacing: -.04em; }
+        .cashier-submit { font-size: 13px !important; min-height: 46px; }
+        .cashier-status { min-height: 16px; }
+        @media (max-width: 1199.98px) { .cashier-cart-panel { position: static !important; } }
+        @media (max-width: 991.98px) { .cashier-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 767.98px) {
+            .cashier-page { gap: 17px; }
+            .cashier-heading { align-items: flex-start; }
+            .cashier-heading h1 { font-size: 28px; }
+            .cashier-panel { padding: 17px; }
+            .cashier-panel-heading { align-items: stretch; }
+            .cashier-search { max-width: none; }
+            .cashier-product-grid { grid-template-columns: minmax(0, 1fr); }
+            .cashier-cart-header { padding: 17px; }
+            .cashier-cart-body { padding: 16px 17px 18px; }
+        }
+        @media (max-width: 420px) { .cashier-filter-grid { grid-template-columns: minmax(0, 1fr); } }
+        @media (prefers-reduced-motion: reduce) { .cashier-product-button, .cashier-add-action { transition: none; } }
+    </style>
+
+    <div class="cashier-page">
+    <div class="cashier-heading">
         <div>
+            <span class="cashier-eyebrow">Point of sale</span>
             <h1>Cashier</h1>
-            <p>Add one or more products to a sale. Product stock stays unchanged.</p>
+            <p>Build a quick sale, review the total, and record it in one place.</p>
         </div>
-        <a class="btn btn-outline-primary" href="{{ route('admin.cashier.history') }}">Cashier history</a>
+        <a class="btn btn-outline-secondary cashier-history-link" href="{{ route('admin.cashier.history') }}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"></path>
+                <path d="M3 3v5h5m4-1v5l3 2"></path>
+            </svg>
+            Cashier history
+        </a>
     </div>
 
     @if (session('success'))
@@ -19,26 +111,30 @@
     @endif
 
     @if (! $hasProducts)
-        <section class="panel p-4">
+        <section class="panel p-4 cashier-panel">
             <p class="mb-0 text-muted">Create a product before recording a cashier sale.</p>
         </section>
     @else
         <div class="row g-4 align-items-start">
             <section class="col-12 col-xl-7" aria-labelledby="cashier-products-heading">
-                <div class="panel p-4">
-                    <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-3">
+                <div class="panel p-4 cashier-panel">
+                    <div class="cashier-panel-heading">
                         <div>
-                            <h2 class="h5 mb-1" id="cashier-products-heading">Choose products</h2>
-                            <p class="text-muted small mb-0">Click a product to add it to the cart.</p>
+                            <h2 class="cashier-panel-title" id="cashier-products-heading">Choose products</h2>
+                            <p class="cashier-panel-caption">Select a product to add it to the sale.</p>
                         </div>
-                        <div class="flex-grow-1" style="max-width: 360px;">
+                        <div class="cashier-search">
                             <label class="visually-hidden" for="cashier-product-search">Search products</label>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                                <path d="m16 16 4.5 4.5"></path>
+                            </svg>
                             <input class="form-control" id="cashier-product-search" type="search" placeholder="Search products..." autocomplete="off" data-cashier-search>
                         </div>
                     </div>
 
-                    <form method="GET" action="{{ route('admin.cashier.index') }}" class="row g-2 align-items-end mb-3">
-                        <div class="col-12 col-sm-6 col-xl-3">
+                    <form method="GET" action="{{ route('admin.cashier.index') }}" class="cashier-filter-grid">
+                        <div>
                             <label class="form-label small" for="cashier-game-category">Game category</label>
                             <select class="form-select" id="cashier-game-category" name="game_category_id">
                                 <option value="">All game categories</option>
@@ -49,7 +145,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-12 col-sm-6 col-xl-3">
+                        <div>
                             <label class="form-label small" for="cashier-item-category">Item category</label>
                             <select class="form-select" id="cashier-item-category" name="item_category_id">
                                 <option value="">All item categories</option>
@@ -60,7 +156,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-12 col-sm-6 col-xl-3">
+                        <div>
                             <label class="form-label small" for="cashier-item-subcategory">Subcategory</label>
                             <select class="form-select" id="cashier-item-subcategory" name="item_subcategory_id">
                                 <option value="">All subcategories</option>
@@ -71,14 +167,14 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-12 col-sm-6 col-xl-3">
+                        <div>
                             <label class="form-label small" for="cashier-sort">Sort products</label>
                             <select class="form-select" id="cashier-sort" name="sort">
                                 <option value="name" @selected(($filters['sort'] ?? 'name') === 'name')>Name (A-Z)</option>
                                 <option value="best_selling" @selected(($filters['sort'] ?? 'name') === 'best_selling')>Best sellers</option>
                             </select>
                         </div>
-                        <div class="col-12 d-flex gap-2">
+                        <div class="cashier-filter-actions">
                             <button class="btn btn-primary" type="submit">Apply filters</button>
                             <a class="btn btn-outline-secondary" href="{{ route('admin.cashier.index') }}">Reset</a>
                         </div>
@@ -87,13 +183,13 @@
                     @if ($products->isEmpty())
                         <p class="text-muted text-center py-4 mb-0">No products match these filters.</p>
                     @else
-                        <div class="row g-3" data-cashier-products>
+                        <div class="cashier-product-grid" data-cashier-products>
                             @foreach ($products as $product)
                                 @foreach ($product->variants as $variant)
                                     @php($unitPrice = $product->priceInIdr((float) $variant->price, $currencyRates))
-                                    <div class="col-12 col-md-6" data-cashier-product-card data-search-text="{{ \Illuminate\Support\Str::lower($product->name.' '.$variant->name) }}">
+                                    <div class="cashier-product-slot" data-cashier-product-card data-search-text="{{ \Illuminate\Support\Str::lower($product->name.' '.$variant->name) }}">
                                         <button
-                                            class="btn btn-light border text-start w-100 h-100 p-3 rounded-4"
+                                            class="btn cashier-product-button text-start w-100 h-100"
                                             type="button"
                                             data-cashier-add
                                             data-variant-id="{{ $variant->id }}"
@@ -101,29 +197,42 @@
                                             data-variant-name="{{ $variant->name }}"
                                             data-unit-price="{{ number_format($unitPrice, 2, '.', '') }}"
                                             data-unit-price-before-discount="{{ number_format($product->priceBeforeDiscountInIdr((float) $variant->price, $currencyRates), 2, '.', '') }}"
+                                            aria-label="Add {{ $product->name }} — {{ $variant->name }} to sale"
                                         >
-                                            <span class="d-flex align-items-center gap-3">
+                                            <span class="cashier-product-layout">
                                                 @if ($product->image)
                                                     <img
-                                                        class="rounded-3 flex-shrink-0"
+                                                        class="cashier-product-image"
                                                         src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}"
                                                         alt=""
-                                                        width="56"
-                                                        height="56"
-                                                        style="object-fit: cover;"
+                                                        width="58"
+                                                        height="58"
                                                     >
                                                 @else
-                                                    <span class="rounded-3 d-flex align-items-center justify-content-center bg-primary-subtle text-primary fw-bold flex-shrink-0" style="width: 56px; height: 56px;">
+                                                    <span class="cashier-product-image" aria-hidden="true">
                                                         {{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}
                                                     </span>
                                                 @endif
-                                                <span class="min-w-0 flex-grow-1">
-                                                    <strong class="d-block text-body">{{ $product->name }}</strong>
-                                                    <span class="d-block text-muted small">{{ $variant->name }}</span>
-                                                    <span class="d-block fw-semibold mt-1" data-cashier-product-price>Rp {{ number_format($unitPrice, 0, ',', '.') }}</span>
-                                                    <span class="d-block text-muted small mt-1">{{ __('store.sold_count', ['count' => number_format((int) $product->sold_quantity)]) }}</span>
+                                                <span class="cashier-product-content">
+                                                    <span class="cashier-product-name-row">
+                                                        <strong class="cashier-product-name">{{ $product->name }}</strong>
+                                                        @if ($product->hasDiscount())
+                                                            <span class="cashier-discount-badge" data-cashier-discount-badge>SALE</span>
+                                                        @endif
+                                                    </span>
+                                                    <span class="cashier-product-variant">{{ $variant->name }}</span>
+                                                    <span class="cashier-product-bottom">
+                                                        <span>
+                                                            <span class="cashier-product-price" data-cashier-product-price>Rp {{ number_format($unitPrice, 0, ',', '.') }}</span>
+                                                            <span class="cashier-product-sold">{{ __('store.sold_count', ['count' => number_format((int) $product->sold_quantity)]) }}</span>
+                                                        </span>
+                                                        <span class="cashier-add-action" aria-hidden="true">
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                                                                <path d="M12 5v14M5 12h14"></path>
+                                                            </svg>
+                                                        </span>
+                                                    </span>
                                                 </span>
-                                                <span class="badge rounded-pill text-bg-primary">Add</span>
                                             </span>
                                         </button>
                                     </div>
@@ -135,35 +244,53 @@
             </section>
 
             <section class="col-12 col-xl-5" aria-labelledby="cashier-cart-heading">
-                <form method="POST" action="{{ route('admin.cashier.store') }}" class="panel p-4 sticky-top" style="top: 1rem;" data-cashier-form>
+                <form method="POST" action="{{ route('admin.cashier.store') }}" class="panel cashier-cart-panel sticky-top" style="top: 1rem;" data-cashier-form>
                     @csrf
-                    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
-                        <div>
-                            <h2 class="h5 mb-1" id="cashier-cart-heading">Sale cart</h2>
-                            <p class="text-muted small mb-0">Five-star reviews are added once per product.</p>
+                    <div class="cashier-cart-header">
+                        <div class="cashier-cart-heading">
+                            <span class="cashier-cart-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 8h14l1 12H4L5 8Z"></path>
+                                    <path d="M9 9V6a3 3 0 0 1 6 0v3"></path>
+                                </svg>
+                            </span>
+                            <div>
+                                <h2 id="cashier-cart-heading">Sale cart</h2>
+                                <p>Stock stays unchanged · reviews are recorded</p>
+                            </div>
                         </div>
-                        <span class="badge rounded-pill text-bg-light" data-cashier-item-count>0 items</span>
+                        <span class="badge rounded-pill cashier-cart-count" data-cashier-item-count>0 items</span>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label small" for="cashier-apply-discount">Product discounts</label>
-                        <select class="form-select" id="cashier-apply-discount" name="apply_discount" data-cashier-discount>
-                            <option value="1" @selected((string) old('apply_discount', '1') === '1')>Apply product discounts</option>
-                            <option value="0" @selected((string) old('apply_discount', '1') === '0')>No product discounts</option>
-                        </select>
-                    </div>
-
-                    <div class="d-grid gap-2 mb-3" data-cashier-cart-lines></div>
-                    <p class="text-muted text-center py-4 mb-0" data-cashier-cart-empty>Your cart is empty. Choose products to begin.</p>
-                    <div data-cashier-inputs></div>
-
-                    <div class="border-top pt-3">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="fw-semibold">Sale total</span>
-                            <output class="fs-5 fw-bold" data-cashier-total aria-live="polite">Rp 0</output>
+                    <div class="cashier-cart-body">
+                        <div class="cashier-discount-setting">
+                            <label class="form-label" for="cashier-apply-discount">Product discounts</label>
+                            <select class="form-select" id="cashier-apply-discount" name="apply_discount" data-cashier-discount>
+                                <option value="1" @selected((string) old('apply_discount', '1') === '1')>Apply product discounts</option>
+                                <option value="0" @selected((string) old('apply_discount', '1') === '0')>No product discounts</option>
+                            </select>
                         </div>
-                        <button class="btn btn-primary w-100" type="submit" data-cashier-submit disabled>Record sale</button>
-                        <p class="small text-muted text-center mt-2 mb-0" data-cashier-status aria-live="polite"></p>
+
+                        <div class="d-grid gap-2 mb-3" data-cashier-cart-lines></div>
+                        <p class="cashier-cart-empty mb-0" data-cashier-cart-empty>
+                            <span class="cashier-empty-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 8h14l1 12H4L5 8Z"></path>
+                                    <path d="M9 9V6a3 3 0 0 1 6 0v3"></path>
+                                </svg>
+                            </span>
+                            <span>Your cart is empty. Choose a product to begin.</span>
+                        </p>
+                        <div data-cashier-inputs></div>
+
+                        <div class="cashier-cart-summary">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="cashier-total-label">Sale total</span>
+                                <output class="cashier-total-output fw-bold" data-cashier-total aria-live="polite">Rp 0</output>
+                            </div>
+                            <button class="btn btn-primary cashier-submit w-100" type="submit" data-cashier-submit disabled>Record sale</button>
+                            <p class="cashier-status small text-muted text-center mt-2 mb-0" data-cashier-status aria-live="polite"></p>
+                        </div>
                     </div>
                 </form>
             </section>
@@ -220,8 +347,12 @@
                     productButtons.forEach((button) => {
                         const product = products.get(button.dataset.variantId);
                         const priceOutput = button.querySelector('[data-cashier-product-price]');
+                        const discountBadge = button.querySelector('[data-cashier-discount-badge]');
                         if (priceOutput) {
                             priceOutput.textContent = `Rp ${money.format(unitPriceFor(product))}`;
+                        }
+                        if (discountBadge) {
+                            discountBadge.hidden = discountSelect.value !== '1';
                         }
                     });
 
@@ -231,15 +362,15 @@
                         total += lineTotal;
                         totalQuantity += item.quantity;
 
-                        const row = element('div', 'border rounded-3 p-3');
-                        const heading = element('div', 'd-flex justify-content-between align-items-start gap-2');
-                        const details = element('div', 'min-w-0');
+                        const row = element('div', 'cashier-cart-line');
+                        const heading = element('div', 'cashier-cart-line-head');
+                        const details = element('div', 'cashier-cart-line-details');
                         details.append(
                             element('strong', 'd-block text-break', `${item.productName} — ${item.variantName}`),
-                            element('span', 'd-block text-muted small mt-1', `Rp ${money.format(unitPrice)} each`),
+                            element('span', 'd-block mt-1', `Rp ${money.format(unitPrice)} each`),
                         );
 
-                        const removeButton = element('button', 'btn btn-sm btn-outline-danger', 'Remove');
+                        const removeButton = element('button', 'btn btn-sm btn-outline-secondary cashier-cart-remove', 'Remove');
                         removeButton.type = 'button';
                         removeButton.setAttribute('aria-label', `Remove ${item.productName}`);
                         removeButton.addEventListener('click', () => {
@@ -248,7 +379,7 @@
                         });
                         heading.append(details, removeButton);
 
-                        const controls = element('div', 'd-flex justify-content-between align-items-center gap-3 mt-3');
+                        const controls = element('div', 'cashier-cart-line-controls');
                         const quantityInput = element('input', 'form-control form-control-sm');
                         quantityInput.type = 'number';
                         quantityInput.min = '1';
@@ -267,7 +398,7 @@
                         });
                         controls.append(
                             quantityInput,
-                            element('strong', 'text-nowrap', `Rp ${money.format(lineTotal)}`),
+                            element('strong', 'cashier-line-total text-nowrap', `Rp ${money.format(lineTotal)}`),
                         );
                         row.append(heading, controls);
                         cartLines.append(row);
@@ -339,4 +470,5 @@
             })();
         </script>
     @endif
+    </div>
 @endsection
