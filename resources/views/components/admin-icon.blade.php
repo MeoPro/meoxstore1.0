@@ -92,6 +92,9 @@
             <circle cx="10.8" cy="10.8" r="6.8" />
             <path d="m16 16 5 5" />
             @break
+        @case('filter')
+            <path d="M4 5h16l-6.5 7.5v5L10.5 19v-6.5L4 5Z" />
+            @break
         @case('chart')
             <path d="M3 3v18h18" />
             <path d="m7 14 4-4 4 3 6-7" />

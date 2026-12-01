@@ -127,7 +127,7 @@ it('reserves stock for a customer order and counts sales only after completion',
         ->assertOk()
         ->assertSee('Kitsune')
         ->assertSee('fruitbuyer')
-        ->assertSee('Payment and refund');
+        ->assertSee('Payment summary');
     PaymentSetting::query()->create([
         'bank_name' => 'Bank Example',
         'account_name' => 'Meoxstore',
@@ -153,7 +153,7 @@ it('reserves stock for a customer order and counts sales only after completion',
         ->assertSee('https://wa.me/6285933875292', false)
         ->assertSee('+6285933875292');
 
-    $this->actingAs($admin)
+    $detailResponse = $this->actingAs($admin)
         ->get(route('admin.orders.show', $order))
         ->assertOk()
         ->assertSee('href="'.route('admin.orders.index').'"', false)
@@ -163,6 +163,8 @@ it('reserves stock for a customer order and counts sales only after completion',
         ->assertSee('data-proof-open', false)
         ->assertSee('data-proof-kind="document"', false)
         ->assertSee('data-proof-zoom', false);
+    expect(strpos($detailResponse->getContent(), 'id="order-proof-heading"'))
+        ->toBeLessThan(strpos($detailResponse->getContent(), 'id="order-items-heading"'));
     $proofResponse = $this->get(route('admin.orders.payment-proof', $order))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
@@ -196,6 +198,9 @@ it('reserves stock for a customer order and counts sales only after completion',
         'return_to' => 'index',
     ])->assertRedirect(route('admin.orders.index'));
     expect($order->fresh()->status)->toBe('completed');
+    $completedOrderPage = $this->get(route('admin.orders.show', $order))->assertOk();
+    expect(strpos($completedOrderPage->getContent(), 'id="order-refund-heading"'))
+        ->toBeGreaterThan(strpos($completedOrderPage->getContent(), 'id="order-chat-heading"'));
     $this->get(route('product-details.show', $product))
         ->assertOk()
         ->assertSee('2 terjual');
@@ -820,18 +825,21 @@ it('renders purchase details with readable labels and without decorative separat
         ],
     ]);
 
-    $this->actingAs($admin)
+    $response = $this->actingAs($admin)
         ->get(route('admin.orders.show', $order))
         ->assertOk()
-        ->assertSee(__('store.email'))
-        ->assertSee(__('store.phone'))
-        ->assertSee(__('store.username'))
+        ->assertSee('Email')
+        ->assertSee('Phone')
+        ->assertSee('Username')
         ->assertSee('buyer@example.test')
         ->assertSee('berasudang')
         ->assertSee(__('store.quantity').': 1')
         ->assertDontSee('store.contact_email')
         ->assertDontSee('store.contact_phone')
         ->assertDontSee('Default ·', false);
+
+    expect(substr_count($response->getContent(), 'buyer@example.test'))->toBe(1)
+        ->and(substr_count($response->getContent(), '08123456789'))->toBe(1);
 });
 
 it('lets a guest find an order by order number and phone, complete it, and review its product', function () {

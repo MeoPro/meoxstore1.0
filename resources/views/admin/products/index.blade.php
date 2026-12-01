@@ -10,6 +10,7 @@
             ? array_map(fn ($field) => is_array($field) ? $field : [], array_values($bulkPurchaseFieldRows))
             : [];
         $selectedBulkProductIds = array_map('strval', (array) old('ids', []));
+        $activeProductFilterCount = count(array_filter($filters, fn ($value) => $value !== null && $value !== ''));
     @endphp
 
     <div class="page-heading">
@@ -23,14 +24,52 @@
         </a>
     </div>
 
-    <form class="panel mb-3 p-3" method="GET" action="{{ route('admin.products.index') }}">
-        <div class="row g-2 align-items-end">
-            <div class="col-12 col-md-6 col-xl-3">
-                <label class="form-label small mb-1" for="search">Search</label>
-                <input class="form-control" id="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Product name">
+    <style>
+        .product-filter-panel { padding: 18px 20px; }
+        .product-filter-header { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-bottom: 16px; }
+        .product-filter-header h2 { color: var(--ink); font-size: 15px; font-weight: 700; margin: 0; }
+        .product-filter-header p { color: var(--muted); font-size: 12px; margin: 5px 0 0; }
+        .product-filter-count { background: #eff6ff; border: 1px solid #dbeafe; border-radius: 999px; color: #1d4ed8; font-size: 11px; font-weight: 700; padding: 5px 10px; white-space: nowrap; }
+        .product-filter-grid { display: grid; gap: 13px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .product-filter-field { min-width: 0; }
+        .product-filter-field label { color: #475569; font-size: 11px; font-weight: 650; margin-bottom: 6px; }
+        .product-filter-field .form-control,
+        .product-filter-field .form-select { min-height: 40px; }
+        .product-filter-search { grid-column: span 2; }
+        .product-filter-search .input-group-text { background: #f8fafc; border-color: var(--line); color: var(--muted); }
+        .product-filter-actions { align-items: flex-end; display: flex; gap: 8px; grid-column: span 2; justify-content: flex-end; }
+        @media (max-width: 991.98px) {
+            .product-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 575.98px) {
+            .product-filter-panel { padding: 15px; }
+            .product-filter-grid { grid-template-columns: minmax(0, 1fr); }
+            .product-filter-search,
+            .product-filter-actions { grid-column: auto; }
+            .product-filter-actions { justify-content: stretch; }
+            .product-filter-actions .btn { flex: 1; }
+        }
+    </style>
+    <form class="panel product-filter-panel mb-3" method="GET" action="{{ route('admin.products.index') }}" aria-label="Product filters">
+        <div class="product-filter-header">
+            <div>
+                <h2>Find products</h2>
+                <p>Search the catalog or narrow results using the filters below.</p>
             </div>
-            <div class="col-6 col-xl-2">
-                <label class="form-label small mb-1" for="game-category">Game category</label>
+            @if ($activeProductFilterCount > 0)
+                <span class="product-filter-count">{{ $activeProductFilterCount }} active {{ \Illuminate\Support\Str::plural('filter', $activeProductFilterCount) }}</span>
+            @endif
+        </div>
+        <div class="product-filter-grid">
+            <div class="product-filter-field product-filter-search">
+                <label class="form-label" for="search">Search products</label>
+                <div class="input-group">
+                    <span class="input-group-text"><x-admin-icon name="search" /></span>
+                    <input class="form-control" id="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Product name">
+                </div>
+            </div>
+            <div class="product-filter-field">
+                <label class="form-label" for="game-category">Game category</label>
                 <select class="form-select" id="game-category" name="game_category_id" data-game-filter>
                     <option value="">All games</option>
                     @foreach ($gameCategories as $category)
@@ -38,8 +77,8 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-xl-2">
-                <label class="form-label small mb-1" for="item-category">Item category</label>
+            <div class="product-filter-field">
+                <label class="form-label" for="item-category">Item category</label>
                 <select class="form-select" id="item-category" name="item_category_id">
                     <option value="">All</option>
                     @foreach ($itemCategories as $category)
@@ -47,8 +86,8 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-xl-2">
-                <label class="form-label small mb-1" for="item-subcategory">Item subcategory</label>
+            <div class="product-filter-field">
+                <label class="form-label" for="item-subcategory">Item subcategory</label>
                 <select class="form-select" id="item-subcategory" name="item_subcategory_id">
                     <option value="">All</option>
                     @foreach ($itemCategories as $category)
@@ -60,8 +99,8 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-xl-2">
-                <label class="form-label small mb-1" for="status">Status</label>
+            <div class="product-filter-field">
+                <label class="form-label" for="status">Status</label>
                 <select class="form-select" id="status" name="status">
                     <option value="">All statuses</option>
                     @foreach (['draft' => 'Draft', 'active' => 'Active', 'inactive' => 'Inactive'] as $value => $label)
@@ -69,30 +108,30 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-6 col-xl-2">
-                <label class="form-label small mb-1" for="featured">Featured</label>
+            <div class="product-filter-field">
+                <label class="form-label" for="featured">Featured</label>
                 <select class="form-select" id="featured" name="featured">
                     <option value="">All</option>
                     <option value="1" @selected(($filters['featured'] ?? '') === '1')>Featured</option>
                     <option value="0" @selected(($filters['featured'] ?? '') === '0')>Not featured</option>
                 </select>
             </div>
-            <div class="col-6 col-xl-2">
-                <label class="form-label small mb-1" for="stock">Stock</label>
+            <div class="product-filter-field">
+                <label class="form-label" for="stock">Stock</label>
                 <select class="form-select" id="stock" name="stock">
                     <option value="">All stock</option>
                     <option value="out_of_stock" @selected(($filters['stock'] ?? '') === 'out_of_stock')>Out of stock</option>
                 </select>
             </div>
-            <div class="col-auto">
-                <button class="btn btn-outline-secondary admin-icon-button" type="submit" title="Apply filters">
-                    <x-admin-icon name="search" />
-                    <span>Filter</span>
+            <div class="product-filter-actions">
+                @if ($activeProductFilterCount > 0)
+                    <a class="btn btn-light border" href="{{ route('admin.products.index') }}">Clear filters</a>
+                @endif
+                <button class="btn btn-accent admin-icon-button" type="submit" title="Apply filters">
+                    <x-admin-icon name="filter" />
+                    <span>Apply filters</span>
                 </button>
             </div>
-            @if (count(array_filter($filters, fn ($value) => $value !== null && $value !== '')))
-                <div class="col-auto"><a class="btn btn-light border" href="{{ route('admin.products.index') }}">Clear</a></div>
-            @endif
         </div>
     </form>
 

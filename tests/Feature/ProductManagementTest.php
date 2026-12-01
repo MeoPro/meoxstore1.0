@@ -1532,6 +1532,10 @@ it('filters the product listing without omitting related category names', functi
         'featured' => '1',
     ]))
         ->assertOk()
+        ->assertSee('aria-label="Product filters"', false)
+        ->assertSee('Apply filters')
+        ->assertSee('3 active filters')
+        ->assertSee('Clear filters')
         ->assertSee('Roblox Account')
         ->assertSee('Roblox')
         ->assertSee('Account')

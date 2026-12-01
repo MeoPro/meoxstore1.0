@@ -284,6 +284,7 @@ return [
     'contact_choice_help' => 'Email wajib diisi. Nomor telepon opsional dan dapat ditambahkan sebagai kontak tambahan.',
     'cancel' => 'Batal',
     'purchase_details' => 'Detail akun dan kontak',
+    'order_item_details' => 'Informasi produk pesanan',
     'order_information' => 'Informasi Pesanan',
     'seller_note' => 'Catatan untuk penjual',
     'seller_note_placeholder' => 'Tambahkan catatan untuk penjual (opsional)',
