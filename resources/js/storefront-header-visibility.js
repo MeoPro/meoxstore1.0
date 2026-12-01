@@ -1,0 +1,23 @@
+const storageKey = (pathname) => `storefront-header-visibility:${pathname}`;
+
+export const restoreHeaderVisibility = (storage, pathname, isReload) => {
+    if (!isReload) {
+        return null;
+    }
+
+    const savedVisibility = storage.getItem(storageKey(pathname));
+
+    if (savedVisibility === 'visible') {
+        return true;
+    }
+
+    if (savedVisibility === 'hidden') {
+        return false;
+    }
+
+    return null;
+};
+
+export const saveHeaderVisibility = (storage, pathname, isVisible) => {
+    storage.setItem(storageKey(pathname), isVisible ? 'visible' : 'hidden');
+};

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ItemCategory;
+use App\Models\GameCategory;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductCurrencyRate;
@@ -190,15 +190,15 @@ class ProductDetailsController extends Controller
             $recommendedGameProducts = $recommendedGameProducts->concat($fallbackProducts)->values();
         }
 
-        $recommendedItemCategories = ItemCategory::query()
+        $recommendedGameCategories = GameCategory::query()
             ->leftJoinSub(
-                $this->completedCategorySalesQuery('item_category_id'),
+                $this->completedCategorySalesQuery('game_category_id'),
                 'category_sales',
-                fn (JoinClause $join) => $join->on('category_sales.category_id', '=', 'item_categories.id'),
+                fn (JoinClause $join) => $join->on('category_sales.category_id', '=', 'game_categories.id'),
             )
-            ->where('item_categories.status', 'active')
-            ->whereNull('item_categories.parent_id')
-            ->where('item_categories.id', '!=', $product->item_category_id)
+            ->where('game_categories.status', 'active')
+            ->when($product->game_category_id !== null, fn (Builder $query) => $query
+                ->where('game_categories.id', '!=', $product->game_category_id))
             ->whereHas('products', fn ($query) => $query
                 ->where('status', 'active')
                 ->whereHas('variants', $availableVariantsQuery))
@@ -206,13 +206,11 @@ class ProductDetailsController extends Controller
                 ->where('status', 'active')
                 ->whereNotNull('image')
                 ->whereHas('variants', $availableVariantsQuery)
-                ->select(['id', 'item_category_id', 'image'])
+                ->select(['id', 'game_category_id', 'image'])
                 ->limit(1)])
             ->orderByDesc('category_sales.sold_quantity')
-            ->orderBy('item_categories.name')
-            ->get(['item_categories.id', 'item_categories.name', 'item_categories.slug', 'item_categories.image'])
-            ->unique(fn (ItemCategory $itemCategory): string => $itemCategory->localizedName())
-            ->values();
+            ->orderBy('game_categories.name')
+            ->get(['game_categories.id', 'game_categories.name', 'game_categories.slug', 'game_categories.image']);
 
         return view('product-details', [
             'product' => $product,
@@ -230,7 +228,7 @@ class ProductDetailsController extends Controller
             'canReviewOrder' => $canReviewOrder,
             'recommendedProducts' => $recommendedProducts,
             'recommendedGameProducts' => $recommendedGameProducts,
-            'recommendedItemCategories' => $recommendedItemCategories,
+            'recommendedGameCategories' => $recommendedGameCategories,
         ]);
     }
 

@@ -1175,7 +1175,7 @@ it('selects the cheapest active variant by default on the product details page',
     );
 });
 
-it('shows other item categories on product details and links to that shop filter', function () {
+it('shows other game categories on product details and links to that game shop', function () {
     $currentGame = GameCategory::factory()->create(['name' => 'Blox Fruit']);
     $otherGame = GameCategory::factory()->create(['name' => 'Roblox']);
     $currentCategory = ItemCategory::factory()->create([
@@ -1189,18 +1189,22 @@ it('shows other item categories on product details and links to that shop filter
         'name' => 'Current Fruit',
         'status' => 'active',
     ]);
-    Product::factory()->create([
+    $recommendedProduct = Product::factory()->create([
         'game_category_id' => $otherGame->id,
         'item_category_id' => $recommendedCategory->id,
         'name' => 'Recommended Accessory',
         'status' => 'active',
     ]);
+    $recommendedProduct->variants()->update([
+        'stock' => 10,
+        'maximum_quantity' => 10,
+    ]);
 
     $this->get(route('product-details.show', ['product' => $product, 'currency' => 'usd']))
-        ->assertSee(__('store.explore_other_items'))
-        ->assertSee(__('store.recommended_item_categories'))
-        ->assertSee('Accessories')
-        ->assertSee('item_category='.$recommendedCategory->slug, false)
+        ->assertSee(__('store.explore_other_games'))
+        ->assertSee(__('store.recommended_game_categories'))
+        ->assertSee($otherGame->name)
+        ->assertSee(route('shop.category', ['game' => $otherGame->slug, 'currency' => 'usd']), false)
         ->assertDontSee('/storage/categories/fruit.jpg', false)
         ->assertDontSee('Explore more products')
         ->assertDontSee('Fruit</h3>', false);
@@ -2564,7 +2568,7 @@ it('shows review rating distribution and latest reviews before recommendations',
         ->assertDontSee('Hidden review');
 });
 
-it('orders recommended game products and item categories by completed sales in carousels', function () {
+it('orders recommended game products and game categories by completed sales in carousels', function () {
     $currentGame = GameCategory::factory()->create(['name' => 'Current game']);
     $currentItemCategory = ItemCategory::factory()->create(['name' => 'Current category']);
     Product::factory()->create([
@@ -2630,14 +2634,14 @@ it('orders recommended game products and item categories by completed sales in c
             $secondProduct->id,
             $duplicatePopularProduct->id,
         ])
-        ->assertViewHas('recommendedItemCategories', fn ($categories): bool => $categories->pluck('id')->all() === [
-            $popularItemCategory->id,
-            $secondItemCategory->id,
-            $unsoldItemCategory->id,
+        ->assertViewHas('recommendedGameCategories', fn ($categories): bool => $categories->pluck('id')->all() === [
+            $popularGame->id,
+            $secondGame->id,
+            $unsoldGame->id,
         ])
         ->assertSee('id="recommended-game-products-track"', false)
         ->assertSee('id="game-product-recommendations-heading"', false)
-        ->assertSee('id="recommended-item-categories-track"', false)
+        ->assertSee('id="recommended-game-categories-track"', false)
         ->assertSee('data-recommendation-next', false)
         ->assertSee(__('store.carousel_next'));
 });

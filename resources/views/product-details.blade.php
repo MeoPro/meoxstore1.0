@@ -1320,24 +1320,24 @@
         </section>
       @endif
 
-      @if ($recommendedItemCategories->isNotEmpty())
-        <section class="product-recommendations" aria-labelledby="item-category-recommendations-heading" data-recommendation-carousel data-scroll-reveal>
+      @if ($recommendedGameCategories->isNotEmpty())
+        <section class="product-recommendations" aria-labelledby="game-category-recommendations-heading" data-recommendation-carousel data-scroll-reveal>
           <div class="product-recommendation-header">
             <div class="section-heading">
-              <h6>{{ __('store.explore_other_items') }}</h6>
-              <h2 id="item-category-recommendations-heading">{{ __('store.recommended_item_categories') }}</h2>
+              <h6>{{ __('store.explore_other_games') }}</h6>
+              <h2 id="game-category-recommendations-heading">{{ __('store.recommended_game_categories') }}</h2>
             </div>
             <div class="product-recommendation-controls" data-recommendation-controls hidden>
-              <button type="button" aria-label="{{ __('store.carousel_previous') }}" aria-controls="recommended-item-categories-track" data-recommendation-previous disabled>
+              <button type="button" aria-label="{{ __('store.carousel_previous') }}" aria-controls="recommended-game-categories-track" data-recommendation-previous disabled>
                 <span aria-hidden="true">&lsaquo;</span>
               </button>
-              <button type="button" aria-label="{{ __('store.carousel_next') }}" aria-controls="recommended-item-categories-track" data-recommendation-next disabled>
+              <button type="button" aria-label="{{ __('store.carousel_next') }}" aria-controls="recommended-game-categories-track" data-recommendation-next disabled>
                 <span aria-hidden="true">&rsaquo;</span>
               </button>
             </div>
           </div>
-          <div class="product-recommendation-track" id="recommended-item-categories-track" role="region" aria-labelledby="item-category-recommendations-heading" tabindex="0" data-recommendation-track>
-            @foreach ($recommendedItemCategories as $recommendedCategory)
+          <div class="product-recommendation-track" id="recommended-game-categories-track" role="region" aria-labelledby="game-category-recommendations-heading" tabindex="0" data-recommendation-track>
+            @foreach ($recommendedGameCategories as $recommendedCategory)
               @php
                 $categoryImage = $recommendedCategory->image
                     ? \Illuminate\Support\Facades\Storage::disk('public')->url($recommendedCategory->image)
@@ -1346,9 +1346,9 @@
                         : asset('images/categories-0'.(($loop->index % 5) + 1).'.jpg'));
               @endphp
               <div class="category-recommendation-item">
-                <a class="category-recommendation-card d-block text-decoration-none" href="{{ route('shop', ['currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency, 'item_category' => $recommendedCategory->slug]) }}">
-                  <img src="{{ $categoryImage }}" alt="{{ $recommendedCategory->localizedName() }}">
-                  <h3>{{ $recommendedCategory->localizedName() }}</h3>
+                <a class="category-recommendation-card d-block text-decoration-none" href="{{ route('shop.category', ['game' => $recommendedCategory->slug, 'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency]) }}">
+                  <img src="{{ $categoryImage }}" alt="{{ $recommendedCategory->name }}">
+                  <h3>{{ $recommendedCategory->name }}</h3>
                 </a>
               </div>
             @endforeach

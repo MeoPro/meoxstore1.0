@@ -1,4 +1,5 @@
 import { createPurchaseSheetScrollLock } from './purchase-sheet-scroll';
+import { restoreHeaderVisibility, saveHeaderVisibility } from './storefront-header-visibility';
 
 const hidePreloader = function() {
     const preloader = document.querySelector('#js-preloader');
@@ -901,6 +902,34 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 
 	var previousScroll = $(window).scrollTop();
 	var isCartPage = document.body.classList.contains("cart-page");
+	var headerElement = document.querySelector("header.header-area");
+	var shouldPersistHeaderVisibility = headerElement && (
+	  document.body.classList.contains("product-detail-page") ||
+	  headerElement.classList.contains("header-scroll-toggle")
+	);
+	var navigationEntry = performance.getEntriesByType("navigation")[0];
+	var isReload = navigationEntry && navigationEntry.type === "reload";
+	var savedHeaderVisibility = shouldPersistHeaderVisibility
+	  ? restoreHeaderVisibility(sessionStorage, window.location.pathname, isReload)
+	  : null;
+
+	if (savedHeaderVisibility !== null) {
+	  headerElement.classList.toggle("header-hidden", !savedHeaderVisibility);
+	  window.addEventListener("pageshow", function() {
+	    previousScroll = $(window).scrollTop();
+	    headerElement.classList.toggle("header-hidden", !savedHeaderVisibility);
+	  }, { once: true });
+	}
+
+	if (shouldPersistHeaderVisibility) {
+	  window.addEventListener("pagehide", function() {
+	    saveHeaderVisibility(
+	      sessionStorage,
+	      window.location.pathname,
+	      !headerElement.classList.contains("header-hidden")
+	    );
+	  });
+	}
 
 	$(window).scroll(function() {
 	  var scroll = $(window).scrollTop();
