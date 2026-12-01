@@ -12,12 +12,14 @@
         'resources/css/templatemo-lugx-gaming.css',
         'resources/css/owl.css',
         'resources/css/animate.css',
+        'resources/js/app.js',
     ])
+    @include('components.home-product-card-styles')
 </head>
-<body>
+<body class="storefront-page">
     <x-storefront-header />
 
-    <main class="container py-5">
+    <main class="container not-found-page">
         <section class="mx-auto my-4 text-center" style="max-width: 680px">
             <p class="mb-2 fw-bold text-primary">404</p>
             <h1 class="mb-3">{{ __('store.not_found_title') }}</h1>
@@ -26,9 +28,9 @@
         </section>
 
         @if ($recommendedProducts->isNotEmpty())
-            <section class="mt-5" aria-labelledby="not-found-recommendations">
+            <section class="mt-5 home-trending-items" aria-labelledby="not-found-recommendations">
                 <h2 class="h4 mb-4" id="not-found-recommendations">{{ __('store.not_found_recommendations') }}</h2>
-                <div class="row g-3">
+                <div class="row">
                     @foreach ($recommendedProducts as $product)
                         <x-home-product-card :product="$product" :currency-rates="$currencyRates" :index="$loop->index" />
                     @endforeach

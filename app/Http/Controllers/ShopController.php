@@ -88,6 +88,8 @@ class ShopController extends Controller
                 ->where('status', 'active')
                 ->find((int) $gameSlug);
         }
+        abort_unless(! $hasGameFilter || $selectedGameCategory !== null, 404);
+
         $selectedGameCategoryId = $selectedGameCategory?->id ?? ($gameSlug === null || $gameSlug === '' ? 0 : -1);
         $gameCategories = GameCategory::query()
             ->where('status', 'active')
@@ -128,6 +130,11 @@ class ShopController extends Controller
         if ($selectedItemCategory === null && is_string($itemCategorySlug) && ctype_digit($itemCategorySlug)) {
             $selectedItemCategory = $availableItemCategories->firstWhere('id', (int) $itemCategorySlug);
         }
+        abort_unless(
+            $itemCategorySlug === null || $itemCategorySlug === '' || $selectedItemCategory !== null,
+            404,
+        );
+
         $selectedItemCategoryIds = $selectedItemCategory === null
             ? []
             : $availableItemCategories
@@ -161,6 +168,11 @@ class ShopController extends Controller
         if ($selectedItemSubcategory === null && is_string($itemSubcategorySlug) && ctype_digit($itemSubcategorySlug)) {
             $selectedItemSubcategory = $availableItemSubcategories->firstWhere('id', (int) $itemSubcategorySlug);
         }
+        abort_unless(
+            $itemSubcategorySlug === null || $itemSubcategorySlug === '' || $selectedItemSubcategory !== null,
+            404,
+        );
+
         $selectedItemSubcategoryIds = $selectedItemSubcategory === null
             ? []
             : $availableItemSubcategories

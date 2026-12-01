@@ -88,6 +88,35 @@ it('renders inline search and asynchronous product filter forms', function () {
         ->assertSee('name="clear_search" value="1"', false);
 });
 
+it('returns a handled not found response for invalid shop category paths', function () {
+    $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
+    $itemCategory = ItemCategory::factory()->create(['name' => 'Fruit']);
+    $subcategory = ItemCategory::factory()->create([
+        'name' => 'Paramecia',
+        'parent_id' => $itemCategory->id,
+    ]);
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+    ]);
+    $product->itemSubcategories()->attach($subcategory);
+
+    $this->get(route('shop.category', ['game' => 'missing-game']))
+        ->assertNotFound()
+        ->assertSee(__('store.not_found_title'));
+
+    $this->get(route('shop.category', [
+        'game' => $gameCategory->slug,
+        'item_category' => 'missing-category',
+    ]))->assertNotFound();
+
+    $this->get(route('shop.category', [
+        'game' => $gameCategory->slug,
+        'item_category' => $itemCategory->slug,
+        'item_subcategory' => 'missing-subcategory',
+    ]))->assertNotFound();
+});
+
 it('includes selected item and game categories in the shop page title', function () {
     $this->travelTo(Carbon::parse('2026-11-15 12:00:00'));
 
@@ -267,7 +296,10 @@ it('renders a branded 404 page with available product recommendations', function
     $this->get('/page-that-does-not-exist')
         ->assertNotFound()
         ->assertSee(__('store.not_found_title'))
+        ->assertSee('<body class="storefront-page">', false)
         ->assertSee('storefront-main-navigation', false)
+        ->assertSee('<section class="mt-5 home-trending-items"', false)
+        ->assertSee('shop-product-card', false)
         ->assertSee('404 Recommended Product')
         ->assertSee(route('home'), false);
 });
