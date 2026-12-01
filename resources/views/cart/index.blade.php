@@ -775,7 +775,7 @@
                                                     </div>
                                                     <details id="{{ $purchaseDetailsId }}" data-cart-purchase-details>
                                                         <summary>{{ __('store.purchase_details') }}</summary>
-                                                        <form method="POST" action="{{ route('cart.items.details.update', $variant) }}" data-cart-purchase-form>
+                                                        <form method="POST" action="{{ route('cart.items.details.update', $variant) }}" autocomplete="off" data-cart-purchase-form>
                                                             @csrf
                                                             @method('PATCH')
                                                             <input type="hidden" name="unit_index" value="{{ $item['unitIndex'] }}">
@@ -789,7 +789,7 @@
                                                                             <span class="cart-required-mark d-md-none" aria-hidden="true">*</span>
                                                                         @endif
                                                                     </label>
-                                                                    <input class="form-control" id="purchase-field-{{ $item['variantId'] }}-{{ $item['unitIndex'] }}-{{ $field['key'] }}" name="purchase_details[{{ $field['key'] }}]" type="{{ $field['type'] }}" autocomplete="{{ $field['type'] === 'password' ? 'new-password' : 'off' }}" value="{{ $field['type'] === 'password' ? '' : $savedFieldValue }}" maxlength="255" {{ $field['type'] !== 'password' || ! $hasSavedFieldValue ? 'required' : '' }}>
+                                                                    <input class="form-control" id="purchase-field-{{ $item['variantId'] }}-{{ $item['unitIndex'] }}-{{ $field['key'] }}" name="purchase_details[{{ $field['key'] }}]" type="{{ $field['type'] }}" autocomplete="off" value="{{ $field['type'] === 'password' ? '' : $savedFieldValue }}" maxlength="255" {{ $field['type'] !== 'password' || ! $hasSavedFieldValue ? 'required' : '' }}>
                                                                     @if ($field['type'] === 'password')
                                                                         <small class="form-text">{{ ! $hasSavedFieldValue ? __('store.password_missing') : __('store.password_unchanged_help') }}</small>
                                                                     @endif

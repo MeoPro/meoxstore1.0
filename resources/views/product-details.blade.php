@@ -1077,7 +1077,7 @@
             @endif
           </section>
         </div>
-        <form class="product-purchase-form col-12 col-md-5" method="POST" action="{{ route('cart.items.store') }}" data-cart-add data-added-label="{{ __('store.added_to_cart') }}" data-adding-label="{{ __('store.adding_to_cart') }}" data-request-error-label="{{ __('store.cart_add_failed') }}">
+        <form class="product-purchase-form col-12 col-md-5" method="POST" action="{{ route('cart.items.store') }}" autocomplete="off" data-cart-add data-added-label="{{ __('store.added_to_cart') }}" data-adding-label="{{ __('store.adding_to_cart') }}" data-request-error-label="{{ __('store.cart_add_failed') }}">
           @csrf
           <input type="hidden" name="variant_id" value="{{ $selectedVariant->id }}" data-order-variant-id>
           <input type="hidden" name="currency" value="{{ $selectedCurrency }}" data-order-currency>
@@ -1164,7 +1164,7 @@
                         name="purchase_details[{{ $field['key'] }}]"
                         type="{{ $field['type'] }}"
                         maxlength="255"
-                        autocomplete="{{ $field['type'] === 'password' ? 'new-password' : 'off' }}"
+                        autocomplete="off"
                         required
                       >
                     </div>

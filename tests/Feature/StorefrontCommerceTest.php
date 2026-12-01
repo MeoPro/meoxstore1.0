@@ -787,6 +787,8 @@ it('shows and edits only cart account details without exposing the saved passwor
         ->assertSee('old-player')
         ->assertDontSee('name="contact_email"', false)
         ->assertDontSee('name="contact_phone"', false)
+        ->assertSee('autocomplete="off" data-cart-purchase-form', false)
+        ->assertSee('name="purchase_details[game_password]" type="password" autocomplete="off"', false)
         ->assertSee('name="purchase_details[game_username]"', false)
         ->assertDontSee($password);
 
@@ -872,7 +874,14 @@ it('uses custom per-product account fields through cart and checkout', function 
 
     $this->get(route('product-details.show', $product))
         ->assertOk()
+        ->assertSee('autocomplete="off" data-cart-add', false)
         ->assertSee('name="purchase_details[account_email]"', false)
+        ->assertSee('name="purchase_details[account_password]"', false)
+        ->assertSeeInOrder([
+            'name="purchase_details[account_password]"',
+            'type="password"',
+            'autocomplete="off"',
+        ], false)
         ->assertDontSee('name="contact_email"', false)
         ->assertDontSee('name="contact_phone"', false);
 
