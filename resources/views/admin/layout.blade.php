@@ -681,6 +681,7 @@
             display: flex;
             flex: 1;
             flex-direction: column;
+            width: 100%;
             padding: clamp(20px, 2.5vw, 36px) clamp(16px, 2.5vw, 36px) 36px;
         }
         .page-heading { align-items: flex-start; gap: 16px; }

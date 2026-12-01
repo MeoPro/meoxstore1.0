@@ -173,7 +173,8 @@ it('reserves stock for a customer order and counts sales only after completion',
         ->assertSee('value="payment_confirmed"', false)
         ->assertSee('data-proof-open', false)
         ->assertSee('data-proof-dialog', false)
-        ->assertSee('data-order-url="'.route('admin.orders.show', $order).'"', false);
+        ->assertSee('data-order-url="'.route('admin.orders.show', $order).'"', false)
+        ->assertDontSee('<span>View</span>', false);
     $this->get(route('admin.orders.queue'))
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $order).'"', false);
     $this->patch(route('admin.orders.status', $order), [
@@ -795,6 +796,42 @@ it('lets a guest find an order by email when the order has no phone number', fun
     $this->get(route('orders.show', $order))
         ->assertOk()
         ->assertSee($order->publicNumber());
+});
+
+it('renders purchase details with readable labels and without decorative separators', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $product = Product::factory()->create(['name' => 'Buddha Fruit']);
+    $order = Order::query()->create([
+        'status' => 'pending',
+        'total' => '8000.00',
+        'contact_email' => 'buyer@example.test',
+        'contact_phone' => '08123456789',
+    ]);
+    $order->items()->create([
+        'product_id' => $product->id,
+        'product_name' => 'Buddha Fruit',
+        'variant_name' => 'Default',
+        'quantity' => 1,
+        'unit_price' => '8000.00',
+        'customer_details' => [
+            'contact_email' => 'buyer@example.test',
+            'contact_phone' => '08123456789',
+            'username' => 'berasudang',
+        ],
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.orders.show', $order))
+        ->assertOk()
+        ->assertSee(__('store.email'))
+        ->assertSee(__('store.phone'))
+        ->assertSee(__('store.username'))
+        ->assertSee('buyer@example.test')
+        ->assertSee('berasudang')
+        ->assertSee(__('store.quantity').': 1')
+        ->assertDontSee('store.contact_email')
+        ->assertDontSee('store.contact_phone')
+        ->assertDontSee('Default ·', false);
 });
 
 it('lets a guest find an order by order number and phone, complete it, and review its product', function () {

@@ -851,7 +851,13 @@ it('renders accessible actions and inline editor controls in the product list', 
         ->assertSee('product-status-active', false)
         ->assertSee('data-selected-product-count', false)
         ->assertSee('aria-label="Edit Accessible Product"', false)
-        ->assertSee('aria-label="Delete Accessible Product"', false);
+        ->assertSee('aria-label="Delete Accessible Product"', false)
+        ->assertSee('title="View product"', false)
+        ->assertSee('title="Edit product"', false)
+        ->assertSee('title="Delete product"', false)
+        ->assertDontSee('<span>View</span>', false)
+        ->assertDontSee('<span>Edit</span>', false)
+        ->assertDontSee('<span>Delete</span>', false);
 });
 
 it('renders stock editors for each variant in the product list', function () {

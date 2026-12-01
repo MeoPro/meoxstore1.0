@@ -194,7 +194,6 @@
                                 title="View order"
                             >
                                 <x-admin-icon name="eye" />
-                                <span>View</span>
                             </a>
                         </td>
                     </tr>

@@ -18,7 +18,7 @@
         .order-detail-heading { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-bottom: 4px; }
         .order-detail-eyebrow { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
         .order-detail-heading h1 { margin: 5px 0 0; }
-        .order-detail-reference { color: #788493; font-size: 12px; margin: 6px 0 0; }
+        .order-detail-reference { color: #788493; display: flex; flex-wrap: wrap; font-size: 12px; gap: 4px 12px; margin: 6px 0 0; }
         .order-heading-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
         .order-detail-status { background: #eff6ff; border: 1px solid #dbeafe; border-radius: 999px; color: #1d4ed8; font-size: 11px; font-weight: 750; padding: 7px 11px; }
         .order-overview-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(300px, .8fr); }
@@ -46,7 +46,11 @@
         .order-product-placeholder { align-items: center; color: var(--muted); display: inline-flex; flex: 0 0 46px; font-weight: 700; height: 46px; justify-content: center; }
         .order-product-copy { display: grid; gap: 3px; min-width: 0; }
         .order-product-copy strong { overflow-wrap: anywhere; }
-        .order-product-copy small { color: var(--muted); }
+        .order-product-meta { color: var(--muted); display: flex; flex-wrap: wrap; font-size: 11px; gap: 4px 12px; }
+        .order-account-details { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); margin: 12px 0 0; }
+        .order-account-details > div { background: #f8fafc; border: 1px solid #edf1f6; border-radius: 10px; min-width: 0; padding: 11px 13px; }
+        .order-account-details dt { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; margin: 0 0 5px; text-transform: uppercase; }
+        .order-account-details dd { color: var(--ink); font-size: 12px; font-weight: 550; margin: 0; overflow-wrap: anywhere; }
         .sensitive-order-value { max-width: 260px; }
         .order-refund-section { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
         .order-refund-section h3 { color: var(--ink); font-size: 13px; font-weight: 700; margin: 0 0 10px; }
@@ -70,7 +74,10 @@
             <div>
                 <span class="order-detail-eyebrow">Order details</span>
                 <h1>Order #{{ $order->id }}</h1>
-                <p class="order-detail-reference">{{ $order->publicNumber() }} · <time datetime="{{ $order->created_at->copy()->utc()->toIso8601String() }}" data-local-time>{{ $order->created_at->copy()->utc()->format('M j, Y H:i') }} UTC</time></p>
+                <p class="order-detail-reference">
+                    <span>{{ $order->publicNumber() }}</span>
+                    <time datetime="{{ $order->created_at->copy()->utc()->toIso8601String() }}" data-local-time>{{ $order->created_at->copy()->utc()->format('M j, Y H:i') }} UTC</time>
+                </p>
             </div>
             <div class="order-heading-actions">
                 <span class="order-detail-status">{{ __('store.status_'.$order->status) }}</span>
@@ -200,7 +207,10 @@
                     @endif
                     <span class="order-product-copy">
                         <strong>{{ $item->product_name }}</strong>
-                        <small>{{ $item->variant_name }} · {{ __('store.quantity') }}: {{ $item->quantity }}</small>
+                        <span class="order-product-meta">
+                            <span>{{ $item->variant_name }}</span>
+                            <span>{{ __('store.quantity') }}: {{ $item->quantity }}</span>
+                        </span>
                     </span>
                 </div>
                 <strong>Rp {{ number_format((float) $item->unit_price * $item->quantity, 0, ',', '.') }}</strong>
@@ -208,38 +218,50 @@
             @if ($item->customer_details)
                 <div class="border-top py-3">
                     <strong>{{ __('store.purchase_details') }}</strong>
-                    <dl class="row mb-0 mt-2">
+                    <dl class="order-account-details">
                         @foreach ($item->customer_details as $field => $value)
                             @if ($field === 'purchase_details')
                                 @foreach ($value as $purchaseFieldKey => $purchaseFieldValue)
                                     @php($purchaseField = collect($item->product?->purchaseFields() ?? [])->firstWhere('key', $purchaseFieldKey))
                                     @php($isSensitivePurchaseField = ($purchaseField['type'] ?? '') === 'password' || preg_match('/password|secret|token/i', $purchaseFieldKey.' '.($purchaseField['label'] ?? '')) === 1)
-                                    <dt class="col-sm-4">{{ $purchaseField['label'] ?? $purchaseFieldKey }}</dt>
-                                    <dd class="col-sm-8">
-                                        @if ($isSensitivePurchaseField)
-                                            <div class="d-flex flex-wrap align-items-center gap-2">
-                                                <input class="form-control form-control-sm sensitive-order-value" type="password" value="{{ $purchaseFieldValue }}" readonly aria-label="{{ $purchaseField['label'] ?? $purchaseFieldKey }}" data-sensitive-value>
-                                                <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="button" data-sensitive-toggle aria-pressed="false" aria-label="Reveal {{ $purchaseField['label'] ?? $purchaseFieldKey }}" title="Reveal value">
-                                                    <x-admin-icon name="eye" />
-                                                    <span>Reveal</span>
-                                                </button>
-                                                <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="button" data-sensitive-copy aria-label="Copy {{ $purchaseField['label'] ?? $purchaseFieldKey }}" title="Copy value">
-                                                    <x-admin-icon name="copy" />
-                                                    <span>Copy</span>
-                                                </button>
-                                            </div>
-                                            <span class="small text-muted" role="status" aria-live="polite" data-sensitive-status hidden></span>
-                                        @else
-                                            {{ $purchaseFieldValue }}
-                                        @endif
-                                    </dd>
+                                    <div>
+                                        <dt>{{ $purchaseField['label'] ?? ucwords(str_replace('_', ' ', $purchaseFieldKey)) }}</dt>
+                                        <dd>
+                                            @if ($isSensitivePurchaseField)
+                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                    <input class="form-control form-control-sm sensitive-order-value" type="password" value="{{ $purchaseFieldValue }}" readonly aria-label="{{ $purchaseField['label'] ?? $purchaseFieldKey }}" data-sensitive-value>
+                                                    <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="button" data-sensitive-toggle aria-pressed="false" aria-label="Reveal {{ $purchaseField['label'] ?? $purchaseFieldKey }}" title="Reveal value">
+                                                        <x-admin-icon name="eye" />
+                                                        <span>Reveal</span>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="button" data-sensitive-copy aria-label="Copy {{ $purchaseField['label'] ?? $purchaseFieldKey }}" title="Copy value">
+                                                        <x-admin-icon name="copy" />
+                                                        <span>Copy</span>
+                                                    </button>
+                                                </div>
+                                                <span class="small text-muted" role="status" aria-live="polite" data-sensitive-status hidden></span>
+                                            @else
+                                                {{ $purchaseFieldValue }}
+                                            @endif
+                                        </dd>
+                                    </div>
                                 @endforeach
                             @elseif ($field === 'seller_note')
-                                <dt class="col-sm-4">{{ __('store.seller_note') }}</dt>
-                                <dd class="col-sm-8">{{ $value }}</dd>
+                                <div>
+                                    <dt>{{ __('store.seller_note') }}</dt>
+                                    <dd>{{ $value }}</dd>
+                                </div>
                             @else
-                                <dt class="col-sm-4">{{ __('store.'.$field) }}</dt>
-                                <dd class="col-sm-8">{{ $value }}</dd>
+                                @php($customerDetailLabel = match ($field) {
+                                    'contact_email' => __('store.email'),
+                                    'contact_phone' => __('store.phone'),
+                                    'username' => __('store.username'),
+                                    default => ucwords(str_replace('_', ' ', $field)),
+                                })
+                                <div>
+                                    <dt>{{ $customerDetailLabel }}</dt>
+                                    <dd>{{ $value }}</dd>
+                                </div>
                             @endif
                         @endforeach
                     </dl>

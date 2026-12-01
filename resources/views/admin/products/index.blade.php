@@ -196,7 +196,7 @@
                                     @endphp
                                     <summary>
                                         <span>Rp {{ rtrim(rtrim(number_format($minimumPrice, 2, '.', ','), '0'), '.') }}</span>
-                                        <span class="price-editor-action"><x-admin-icon name="edit" /> Edit</span>
+                                        <span class="price-editor-action" title="Edit prices"><x-admin-icon name="edit" /></span>
                                     </summary>
                                     <div class="currency-preview currency-summary">
                                         <span>≈ RM {{ number_format($minimumPrice / $currencyRates->idr_per_myr, 2) }}</span>
@@ -251,7 +251,7 @@
                                 <details class="price-editor">
                                     <summary>
                                         <span>{{ $stockVariants->sum('stock') }} total</span>
-                                        <span class="price-editor-action"><x-admin-icon name="edit" /> Edit</span>
+                                        <span class="price-editor-action" title="Edit stock"><x-admin-icon name="edit" /></span>
                                     </summary>
                                     <form class="price-editor-form" method="POST" action="{{ route('admin.products.variant-stock', $product) }}">
                                         @csrf
@@ -300,18 +300,15 @@
                             <div class="d-flex justify-content-end gap-2">
                                 <a class="btn btn-sm btn-outline-secondary admin-icon-button" href="{{ route('admin.products.show', $product) }}" title="View product" aria-label="View {{ $product->name }}">
                                     <x-admin-icon name="eye" />
-                                    <span>View</span>
                                 </a>
                                 <a class="btn btn-sm btn-outline-secondary admin-icon-button" href="{{ route('admin.products.edit', $product) }}" title="Edit product" aria-label="Edit {{ $product->name }}">
                                     <x-admin-icon name="edit" />
-                                    <span>Edit</span>
                                 </a>
                                 <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Remove this product from the store? Its ratings and order history will be kept.')">
                                     @csrf
                                     @method('DELETE')
                                     <button class="btn btn-sm btn-outline-danger admin-icon-button admin-icon-button-danger" type="submit" title="Delete product" aria-label="Delete {{ $product->name }}">
                                         <x-admin-icon name="trash" />
-                                        <span>Delete</span>
                                     </button>
                                 </form>
                             </div>
