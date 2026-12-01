@@ -86,6 +86,48 @@ it('records multiple cashier products with bobux amounts and verified-buyer revi
         ->assertSee(__('store.sold_count', ['count' => number_format(3)]));
 });
 
+it('applies or skips product discounts when recording cashier sales', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $product = Product::factory()->create([
+        'name' => 'Cashier discounted product',
+        'discount_percent' => '20.00',
+    ]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['price' => '40000.00']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.cashier.index'))
+        ->assertSee('Apply product discounts')
+        ->assertSee('No product discounts')
+        ->assertSee('data-unit-price="32000.00"', false)
+        ->assertSee('data-unit-price-before-discount="40000.00"', false);
+
+    $this->actingAs($admin)->post(route('admin.cashier.store'), [
+        'apply_discount' => '1',
+        'items' => [['variant_id' => $variant->id, 'quantity' => 1]],
+    ])->assertRedirect(route('admin.cashier.index'));
+    $this->actingAs($admin)->post(route('admin.cashier.store'), [
+        'apply_discount' => '0',
+        'items' => [['variant_id' => $variant->id, 'quantity' => 1]],
+    ])->assertRedirect(route('admin.cashier.index'));
+    $this->actingAs($admin)->post(route('admin.cashier.store'), [
+        'items' => [['variant_id' => $variant->id, 'quantity' => 1]],
+    ])->assertRedirect(route('admin.cashier.index'));
+
+    $orders = Order::query()->orderBy('id')->get();
+    expect((float) $orders[0]->total)->toBe(32000.0)
+        ->and((float) $orders[1]->total)->toBe(40000.0)
+        ->and((float) $orders[2]->total)->toBe(32000.0);
+    $this->assertDatabaseHas('order_items', [
+        'order_id' => $orders[0]->id,
+        'unit_price' => '32000.00',
+    ]);
+    $this->assertDatabaseHas('order_items', [
+        'order_id' => $orders[1]->id,
+        'unit_price' => '40000.00',
+    ]);
+});
+
 it('edits or removes cashier revenue without changing orders, reviews, or sold quantities', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $product = Product::factory()->create(['name' => 'Cashier Fruit']);
@@ -156,6 +198,12 @@ it('requires admin access and valid cashier quantities', function () {
             'items' => [['variant_id' => $variant->id, 'quantity' => 0]],
         ])
         ->assertInvalid(['items.0.quantity']);
+    $this->actingAs($admin)
+        ->post(route('admin.cashier.store'), [
+            'apply_discount' => 'sometimes',
+            'items' => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])
+        ->assertInvalid(['apply_discount']);
 
     $this->assertDatabaseCount('orders', 0);
 });

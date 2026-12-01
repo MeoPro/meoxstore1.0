@@ -100,6 +100,7 @@
                                             data-product-name="{{ $product->name }}"
                                             data-variant-name="{{ $variant->name }}"
                                             data-unit-price="{{ number_format($unitPrice, 2, '.', '') }}"
+                                            data-unit-price-before-discount="{{ number_format($product->priceBeforeDiscountInIdr((float) $variant->price, $currencyRates), 2, '.', '') }}"
                                         >
                                             <span class="d-flex align-items-center gap-3">
                                                 @if ($product->image)
@@ -119,7 +120,7 @@
                                                 <span class="min-w-0 flex-grow-1">
                                                     <strong class="d-block text-body">{{ $product->name }}</strong>
                                                     <span class="d-block text-muted small">{{ $variant->name }}</span>
-                                                    <span class="d-block fw-semibold mt-1">Rp {{ number_format($unitPrice, 0, ',', '.') }}</span>
+                                                    <span class="d-block fw-semibold mt-1" data-cashier-product-price>Rp {{ number_format($unitPrice, 0, ',', '.') }}</span>
                                                     <span class="d-block text-muted small mt-1">{{ __('store.sold_count', ['count' => number_format((int) $product->sold_quantity)]) }}</span>
                                                 </span>
                                                 <span class="badge rounded-pill text-bg-primary">Add</span>
@@ -142,6 +143,14 @@
                             <p class="text-muted small mb-0">Five-star reviews are added once per product.</p>
                         </div>
                         <span class="badge rounded-pill text-bg-light" data-cashier-item-count>0 items</span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small" for="cashier-apply-discount">Product discounts</label>
+                        <select class="form-select" id="cashier-apply-discount" name="apply_discount" data-cashier-discount>
+                            <option value="1" @selected((string) old('apply_discount', '1') === '1')>Apply product discounts</option>
+                            <option value="0" @selected((string) old('apply_discount', '1') === '0')>No product discounts</option>
+                        </select>
                     </div>
 
                     <div class="d-grid gap-2 mb-3" data-cashier-cart-lines></div>
@@ -168,12 +177,13 @@
                 const hiddenInputs = form?.querySelector('[data-cashier-inputs]');
                 const totalOutput = form?.querySelector('[data-cashier-total]');
                 const itemCountOutput = form?.querySelector('[data-cashier-item-count]');
+                const discountSelect = form?.querySelector('[data-cashier-discount]');
                 const submitButton = form?.querySelector('[data-cashier-submit]');
                 const statusOutput = form?.querySelector('[data-cashier-status]');
                 const productButtons = Array.from(document.querySelectorAll('[data-cashier-add]'));
                 const searchInput = document.querySelector('[data-cashier-search]');
 
-                if (!form || !cartLines || !cartEmpty || !hiddenInputs || !totalOutput || !itemCountOutput || !submitButton || !statusOutput) {
+                if (!form || !cartLines || !cartEmpty || !hiddenInputs || !totalOutput || !itemCountOutput || !discountSelect || !submitButton || !statusOutput) {
                     return;
                 }
 
@@ -182,11 +192,15 @@
                     {
                         productName: button.dataset.productName,
                         variantName: button.dataset.variantName,
-                        unitPrice: Number(button.dataset.unitPrice || 0),
+                        discountedUnitPrice: Number(button.dataset.unitPrice || 0),
+                        regularUnitPrice: Number(button.dataset.unitPriceBeforeDiscount || 0),
                     },
                 ]));
                 const cart = new Map();
                 const money = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+                const unitPriceFor = (product) => discountSelect.value === '1'
+                    ? product.discountedUnitPrice
+                    : product.regularUnitPrice;
 
                 const element = (tagName, className, text) => {
                     const node = document.createElement(tagName);
@@ -203,8 +217,17 @@
                     let total = 0;
                     let totalQuantity = 0;
 
+                    productButtons.forEach((button) => {
+                        const product = products.get(button.dataset.variantId);
+                        const priceOutput = button.querySelector('[data-cashier-product-price]');
+                        if (priceOutput) {
+                            priceOutput.textContent = `Rp ${money.format(unitPriceFor(product))}`;
+                        }
+                    });
+
                     Array.from(cart.entries()).forEach(([variantId, item], index) => {
-                        const lineTotal = item.unitPrice * item.quantity;
+                        const unitPrice = unitPriceFor(products.get(variantId));
+                        const lineTotal = unitPrice * item.quantity;
                         total += lineTotal;
                         totalQuantity += item.quantity;
 
@@ -213,7 +236,7 @@
                         const details = element('div', 'min-w-0');
                         details.append(
                             element('strong', 'd-block text-break', `${item.productName} — ${item.variantName}`),
-                            element('span', 'd-block text-muted small mt-1', `Rp ${money.format(item.unitPrice)} each`),
+                            element('span', 'd-block text-muted small mt-1', `Rp ${money.format(unitPrice)} each`),
                         );
 
                         const removeButton = element('button', 'btn btn-sm btn-outline-danger', 'Remove');
@@ -284,6 +307,8 @@
                         render();
                     });
                 });
+
+                discountSelect.addEventListener('change', render);
 
                 searchInput?.addEventListener('input', () => {
                     const searchTerm = searchInput.value.trim().toLocaleLowerCase();

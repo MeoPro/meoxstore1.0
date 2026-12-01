@@ -86,9 +86,11 @@ class CashierController extends Controller
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.variant_id' => ['required', 'integer', 'distinct', 'exists:product_variants,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'apply_discount' => ['sometimes', 'boolean'],
         ]);
+        $applyDiscount = (bool) ($validated['apply_discount'] ?? true);
 
-        DB::transaction(function () use ($request, $validated): void {
+        DB::transaction(function () use ($request, $validated, $applyDiscount): void {
             $variantIds = collect($validated['items'])
                 ->pluck('variant_id')
                 ->map(fn (int $variantId): int => $variantId);
@@ -100,7 +102,7 @@ class CashierController extends Controller
                 ->get()
                 ->keyBy('id');
             $currencyRates = ProductCurrencyRate::current();
-            $lineItems = collect($validated['items'])->map(function (array $item) use ($variants, $currencyRates): array {
+            $lineItems = collect($validated['items'])->map(function (array $item) use ($variants, $currencyRates, $applyDiscount): array {
                 $variant = $variants->get((int) $item['variant_id']);
                 if ($variant === null) {
                     abort(404);
@@ -108,7 +110,9 @@ class CashierController extends Controller
 
                 $product = $variant->product;
                 $quantity = (int) $item['quantity'];
-                $unitPrice = $product->priceInIdr((float) $variant->price, $currencyRates);
+                $unitPrice = $applyDiscount
+                    ? $product->priceInIdr((float) $variant->price, $currencyRates)
+                    : $product->priceBeforeDiscountInIdr((float) $variant->price, $currencyRates);
 
                 return [
                     'product_id' => $product->id,
