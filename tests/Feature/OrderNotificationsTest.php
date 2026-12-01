@@ -3,6 +3,7 @@
 use App\Enums\BuyerOrderUpdateType;
 use App\Mail\BuyerOrderUpdate;
 use App\Mail\PaymentProofReceived;
+use App\Models\GameCategory;
 use App\Models\Order;
 use App\Models\PaymentSetting;
 use App\Models\Product;
@@ -15,6 +16,101 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
+
+it('notifies Telegram for a new cart order and keeps checkout email addressed to the buyer', function () {
+    config()->set('services.telegram.bot_token', 'test-bot-token');
+    config()->set('services.telegram.admin_chat_id', '-100123456789');
+    Http::fake([
+        'api.telegram.org/*' => Http::response(['ok' => true, 'result' => []]),
+    ]);
+    Http::preventStrayRequests();
+    Mail::fake();
+
+    $buyer = User::factory()->create(['name' => 'New Order Buyer', 'email' => 'buyer@example.com']);
+    $gameCategory = GameCategory::factory()->create(['name' => 'Roblox']);
+    $product = Product::factory()->create([
+        'name' => 'Buddha Fruit',
+        'status' => 'active',
+        'game_category_id' => $gameCategory->id,
+    ]);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['price' => '8000.00', 'stock' => 5, 'maximum_quantity' => 5]);
+    $paymentSetting = PaymentSetting::query()->create([
+        'type' => 'bank_transfer',
+        'name' => 'BCA transfer',
+        'bank_name' => 'BCA',
+        'account_name' => 'Meoxstore',
+        'account_number' => '1234567890',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($buyer)
+        ->postJson(route('cart.items.store'), [
+            'variant_id' => $variant->id,
+            'quantity' => 1,
+            'purchase_details' => [
+                'game_username' => 'buyer-game-account',
+                'game_password' => 'example-secret-password',
+            ],
+        ])
+        ->assertCreated();
+    $this->post(route('cart.checkout'), [
+        'items' => [$variant->id => '1'],
+    ])->assertRedirect(route('checkout.show'));
+    $this->post(route('checkout.store'), [
+        'payment_method_id' => $paymentSetting->id,
+        'customer_email' => $buyer->email,
+    ])->assertRedirect();
+
+    $order = Order::query()->with('items')->sole();
+    expect($order->status)->toBe('pending');
+    Mail::assertQueued(BuyerOrderUpdate::class, fn (BuyerOrderUpdate $mail): bool => $mail->order->is($order)
+        && $mail->type === BuyerOrderUpdateType::PaymentRequired
+        && $mail->hasTo($buyer->email));
+    Mail::assertNotQueued(PaymentProofReceived::class);
+    Mail::assertQueuedCount(1);
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.telegram.org/bottest-bot-token/sendMessage'
+        && $request['chat_id'] === '-100123456789'
+        && str_contains($request['text'], 'Pesanan baru masuk')
+        && str_contains($request['text'], $order->publicNumber())
+        && str_contains($request['text'], 'New Order Buyer')
+        && str_contains($request['text'], 'buyer@example.com')
+        && str_contains($request['text'], 'Buddha Fruit × 1')
+        && str_contains($request['text'], 'IDR 8,000.00')
+        && str_contains($request['text'], 'Menunggu pembayaran')
+        && ! str_contains($request['text'], 'buyer-game-account')
+        && ! str_contains($request['text'], 'example-secret-password')
+        && str_contains($request['text'], route('admin.orders.show', $order)));
+    Http::assertSentCount(1);
+});
+
+it('notifies Telegram when a customer submits a direct order', function () {
+    config()->set('services.telegram.bot_token', 'test-bot-token');
+    config()->set('services.telegram.admin_chat_id', '-100123456789');
+    Http::fake([
+        'api.telegram.org/*' => Http::response(['ok' => true, 'result' => []]),
+    ]);
+    Http::preventStrayRequests();
+
+    $buyer = User::factory()->create(['name' => 'Direct Order Buyer', 'email' => 'direct@example.com']);
+    $product = Product::factory()->create(['name' => 'Roblox Account', 'status' => 'active']);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['price' => '15000.00', 'stock' => 2, 'maximum_quantity' => 2]);
+
+    $this->actingAs($buyer)
+        ->post(route('orders.store'), [
+            'product_id' => $product->id,
+            'variant_id' => $variant->id,
+            'quantity' => 1,
+        ])
+        ->assertRedirect();
+
+    $order = Order::query()->with('items')->sole();
+    Http::assertSent(fn (Request $request): bool => str_contains($request['text'], $order->publicNumber())
+        && str_contains($request['text'], 'Direct Order Buyer')
+        && str_contains($request['text'], 'Roblox Account × 1'));
+    Http::assertSentCount(1);
+});
 
 it('notifies Telegram only for new buyer chat messages', function () {
     config()->set('services.telegram.bot_token', 'test-bot-token');

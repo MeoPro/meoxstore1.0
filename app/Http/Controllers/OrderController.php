@@ -81,6 +81,8 @@ class OrderController extends Controller
             return $order;
         });
 
+        $this->sendOrderTelegramNotification->notifyOrderCreated($order);
+
         return redirect()
             ->route('orders.show', $order)
             ->with('success', __('store.order_created'));

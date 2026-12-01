@@ -22,8 +22,9 @@
         .order-heading-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
         .order-detail-status { background: #eff6ff; border: 1px solid #dbeafe; border-radius: 999px; color: #1d4ed8; font-size: 11px; font-weight: 750; padding: 7px 11px; }
         .order-overview-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .order-payment-products-grid { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr); }
+        .order-payment-products-grid { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(240px, .7fr) minmax(0, 1.3fr); }
         .order-summary-card, .order-proof-card, .order-items-card { border-color: var(--line); border-radius: var(--admin-radius); }
+        .order-proof-card, .order-items-card { min-width: 0; }
         .order-summary-card, .order-proof-card { animation: order-panel-enter .38s cubic-bezier(.2,.7,.2,1) both; padding: 20px; }
         .order-summary-card h2, .order-proof-card h2 { color: var(--ink); font-size: 15px; font-weight: 700; margin: 0; }
         .order-card-heading { align-items: flex-start; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 16px; }
@@ -31,9 +32,9 @@
         .order-meta-grid div { min-width: 0; }
         .order-meta-grid dt { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .06em; margin-bottom: 4px; text-transform: uppercase; }
         .order-meta-grid dd { color: var(--ink); font-size: 12px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
-        .order-proof-preview { align-items: center; background: #f8fafc; border: 1px solid var(--line); border-radius: 11px; display: flex; justify-content: center; min-height: 210px; overflow: hidden; }
-        .order-proof-image { display: block; height: auto; max-height: 420px; object-fit: contain; width: 100%; }
-        .order-proof-pdf { background: #fff; border: 0; height: 390px; width: 100%; }
+        .order-proof-preview { align-items: center; background: #f8fafc; border: 1px solid var(--line); border-radius: 11px; display: flex; justify-content: center; min-height: 160px; overflow: hidden; }
+        .order-proof-image { display: block; height: auto; max-height: 260px; object-fit: contain; width: 100%; }
+        .order-proof-pdf { background: #fff; border: 0; height: 280px; width: 100%; }
         .order-proof-empty { color: #7d8988; font-size: 12px; padding: 24px; text-align: center; }
         .order-proof-open { font-size: 11px; font-weight: 650; white-space: nowrap; }
         .order-items-card,
@@ -56,11 +57,12 @@
         .order-account-details dd { color: var(--ink); font-size: 12px; font-weight: 550; margin: 0; overflow-wrap: anywhere; }
         .sensitive-order-value { max-width: 260px; }
         @keyframes order-panel-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 900px) {
+            .order-payment-products-grid { grid-template-columns: minmax(0, 1fr); }
+        }
         @media (max-width: 767.98px) {
             .order-overview-grid { grid-template-columns: minmax(0, 1fr); }
-            .order-payment-products-grid { grid-template-columns: minmax(0, 1fr); }
             .order-detail-heading { align-items: flex-start; }
-            .order-proof-pdf { height: 320px; }
         }
         @media (max-width: 480px) {
             .order-summary-card, .order-proof-card { padding: 16px; }

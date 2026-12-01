@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\CancelOrder;
 use App\Actions\QueueBuyerOrderUpdate;
+use App\Actions\SendOrderTelegramNotification;
 use App\Enums\BuyerOrderUpdateType;
 use App\Models\Coupon;
 use App\Models\Order;
@@ -25,6 +26,7 @@ class CheckoutController extends Controller
 {
     public function __construct(
         private QueueBuyerOrderUpdate $queueBuyerOrderUpdate,
+        private SendOrderTelegramNotification $sendOrderTelegramNotification,
         private CancelOrder $cancelOrder,
         private CartUnits $cartUnits,
     ) {}
@@ -597,6 +599,8 @@ class CheckoutController extends Controller
 
             return $order;
         });
+
+        $this->sendOrderTelegramNotification->notifyOrderCreated($order);
 
         if ($checkout['source'] === 'cart') {
             $cart = $request->session()->get('cart', []);

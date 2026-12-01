@@ -12,6 +12,44 @@ class SendOrderTelegramNotification
 {
     public function __construct(private TelegramBotApi $telegram) {}
 
+    public function notifyOrderCreated(Order $order): void
+    {
+        $order->loadMissing(['user', 'items']);
+        $buyerName = $order->user?->name ?? $order->contact_email ?? 'Tidak tersedia';
+        $buyerEmail = $order->contact_email ?? $order->user?->email ?? 'Tidak tersedia';
+        $productSummary = $order->items
+            ->groupBy('product_name')
+            ->map(fn ($items, $productName): string => $productName.' × '.$items->sum('quantity'))
+            ->take(10)
+            ->join("\n");
+        $paymentDetails = $order->payment_details ?? [];
+        $currency = strtoupper((string) ($paymentDetails['currency'] ?? 'idr'));
+        $paymentAmount = number_format($order->paymentAmount($paymentDetails), 2, '.', ',');
+        $status = match ($order->status) {
+            'pending' => 'Menunggu pembayaran',
+            'payment_submitted' => 'Bukti diunggah - menunggu verifikasi admin',
+            'payment_confirmed' => 'Pembayaran terkonfirmasi',
+            'completed' => 'Pesanan selesai',
+            default => ucfirst(str_replace('_', ' ', $order->status)),
+        };
+
+        $this->send(
+            $order,
+            'order_created',
+            implode("\n", [
+                'Pesanan baru masuk',
+                'Nomor transaksi: '.$order->publicNumber(),
+                'Nama pembeli: '.$buyerName,
+                'Email pembeli: '.$buyerEmail,
+                'Produk:',
+                $productSummary !== '' ? $productSummary : 'Tidak tersedia',
+                'Jumlah pembayaran: '.$currency.' '.$paymentAmount,
+                'Status: '.$status,
+                'Lihat pesanan: '.route('admin.orders.show', $order),
+            ]),
+        );
+    }
+
     public function notifyBuyerMessage(OrderMessage $message): void
     {
         $message->loadMissing(['order.user', 'user']);
