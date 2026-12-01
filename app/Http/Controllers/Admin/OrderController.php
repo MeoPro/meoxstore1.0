@@ -96,7 +96,7 @@ class OrderController extends Controller
         }
 
         return view('admin.orders.show', [
-            'order' => $order->load(['user:id,name,email', 'items.product.gameCategory', 'messages']),
+            'order' => $order->load(['user:id,name,email,username', 'items.product.gameCategory', 'messages']),
             'proofMimeType' => $proofMimeType,
             'ordersBackRoute' => match ($order->status) {
                 'pending' => 'admin.orders.queue',

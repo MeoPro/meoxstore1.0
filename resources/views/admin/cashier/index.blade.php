@@ -26,8 +26,8 @@
         .cashier-product-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .cashier-product-grid > .cashier-product-slot { max-width: none; min-width: 0; padding: 0; width: auto; }
         .cashier-product-button { background: #fff; border: 1px solid #e8edf2 !important; border-radius: 14px !important; color: #172033; min-height: 132px; padding: 14px !important; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background-color .18s ease; }
-        .cashier-product-button:hover { background: #fff; border-color: #c7d2fe !important; box-shadow: 0 10px 24px rgba(30, 41, 59, .08); transform: translateY(-2px); }
-        .cashier-product-button:focus-visible { box-shadow: 0 0 0 4px rgba(99, 102, 241, .16); outline: 0; }
+        .cashier-product-button:hover { background: #fff; border-color: #bfdbfe !important; box-shadow: 0 10px 24px rgba(30, 41, 59, .08); transform: translateY(-2px); }
+        .cashier-product-button:focus-visible { box-shadow: 0 0 0 4px rgba(37, 99, 235, .16); outline: 0; }
         .cashier-product-layout { align-items: center; display: flex; gap: 13px; text-align: left; }
         .cashier-product-image { align-items: center; background: #f1f5f9; border-radius: 12px; color: #475569; display: flex; flex: 0 0 58px; font-size: 17px; font-weight: 750; height: 58px; justify-content: center; object-fit: cover; width: 58px; }
         .cashier-product-content { display: block; flex: 1 1 auto; min-width: 0; }
@@ -36,18 +36,18 @@
         .cashier-product-variant { color: #7b8798; display: block; font-size: 11px; margin-top: 3px; }
         .cashier-discount-badge { background: #fff1f2; border-radius: 999px; color: #be123c; font-size: 9px; font-weight: 750; padding: 3px 7px; }
         .cashier-product-bottom { align-items: center; display: flex; gap: 8px; justify-content: space-between; margin-top: 12px; }
-        .cashier-product-price { color: #3730a3; display: block; font-size: 15px; font-weight: 750; letter-spacing: -.025em; }
+        .cashier-product-price { color: #1d4ed8; display: block; font-size: 15px; font-weight: 750; letter-spacing: -.025em; }
         .cashier-product-sold { color: #8792a2; display: block; font-size: 10px; margin-top: 3px; }
-        .cashier-add-action { align-items: center; background: #eef2ff; border-radius: 10px; color: #4f46e5; display: inline-flex; flex: 0 0 34px; height: 34px; justify-content: center; transition: background-color .18s ease, color .18s ease; width: 34px; }
-        .cashier-product-button:hover .cashier-add-action { background: #4f46e5; color: #fff; }
+        .cashier-add-action { align-items: center; background: #eff6ff; border-radius: 10px; color: #2563eb; display: inline-flex; flex: 0 0 34px; height: 34px; justify-content: center; transition: background-color .18s ease, color .18s ease; width: 34px; }
+        .cashier-product-button:hover .cashier-add-action { background: #2563eb; color: #fff; }
         .cashier-add-action svg { height: 17px; width: 17px; }
         .cashier-cart-panel { overflow: hidden; padding: 0; }
-        .cashier-cart-header { align-items: center; background: linear-gradient(135deg, #1e293b, #312e81); color: #fff; display: flex; gap: 12px; justify-content: space-between; padding: 20px 22px; }
+        .cashier-cart-header { align-items: center; background: linear-gradient(135deg, #101b2f, #1d4ed8); color: #fff; display: flex; gap: 12px; justify-content: space-between; padding: 20px 22px; }
         .cashier-cart-heading { align-items: center; display: flex; gap: 12px; }
         .cashier-cart-icon { align-items: center; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px; display: flex; height: 42px; justify-content: center; width: 42px; }
         .cashier-cart-icon svg { height: 20px; width: 20px; }
         .cashier-cart-heading h2 { font-size: 15px; font-weight: 700; margin: 0; }
-        .cashier-cart-heading p { color: #c7d2fe; font-size: 11px; margin: 4px 0 0; }
+        .cashier-cart-heading p { color: #dbeafe; font-size: 11px; margin: 4px 0 0; }
         .cashier-cart-count { background: rgba(255, 255, 255, .13) !important; color: #fff !important; font-size: 10px; padding: 7px 9px; }
         .cashier-cart-body { padding: 20px 22px 22px; }
         .cashier-discount-setting { background: #f8fafc; border: 1px solid #edf0f4; border-radius: 12px; margin-bottom: 15px; padding: 12px; }
@@ -67,7 +67,7 @@
         .cashier-empty-icon svg { height: 22px; width: 22px; }
         .cashier-cart-summary { background: #f8fafc; border: 1px solid #edf0f4; border-radius: 12px; margin-top: 16px; padding: 15px; }
         .cashier-total-label { color: #64748b; font-size: 12px; font-weight: 600; }
-        .cashier-total-output { color: #1e1b4b; font-size: 22px; letter-spacing: -.04em; }
+        .cashier-total-output { color: #1d4ed8; font-size: 22px; letter-spacing: -.04em; }
         .cashier-submit { font-size: 13px !important; min-height: 46px; }
         .cashier-status { min-height: 16px; }
         @media (max-width: 1199.98px) { .cashier-cart-panel { position: static !important; } }

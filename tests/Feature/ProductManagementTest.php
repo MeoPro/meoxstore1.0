@@ -838,6 +838,22 @@ it('renders inline category creation and variant price/status controls', functio
         ->assertSee(route('admin.products.variant-prices', $product), false);
 });
 
+it('renders accessible actions and inline editor controls in the product list', function () {
+    $this->actingAs(User::factory()->create());
+    $product = Product::factory()->create([
+        'name' => 'Accessible Product',
+        'status' => 'active',
+    ]);
+
+    $this->get(route('admin.products.index'))
+        ->assertOk()
+        ->assertSee('data-price-cancel', false)
+        ->assertSee('product-status-active', false)
+        ->assertSee('data-selected-product-count', false)
+        ->assertSee('aria-label="Edit Accessible Product"', false)
+        ->assertSee('aria-label="Delete Accessible Product"', false);
+});
+
 it('renders stock editors for each variant in the product list', function () {
     $this->actingAs(User::factory()->create());
     $product = Product::factory()->create(['name' => 'Stock Editable Product']);

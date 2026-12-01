@@ -3,30 +3,53 @@
 @section('title', 'Order #'.$order->id)
 
 @section('content')
+    @php
+        $paymentVerificationLabel = match ($order->status) {
+            'pending' => 'Waiting for payment',
+            'payment_submitted' => 'Awaiting admin verification',
+            'payment_confirmed', 'completed' => 'Payment verified',
+            'payment_rejected' => 'Payment rejected',
+            'cancelled' => 'Payment cancelled',
+            default => ucfirst(str_replace('_', ' ', $order->status)),
+        };
+    @endphp
     <style>
         .admin-order-detail { display: grid; gap: 16px; }
         .order-detail-heading { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-bottom: 4px; }
-        .order-detail-eyebrow { color: #68817f; font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+        .order-detail-eyebrow { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
         .order-detail-heading h1 { margin: 5px 0 0; }
         .order-detail-reference { color: #788493; font-size: 12px; margin: 6px 0 0; }
         .order-heading-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
-        .order-detail-status { background: #eaf5ff; border: 1px solid #d7eafb; border-radius: 999px; color: #2a6694; font-size: 11px; font-weight: 750; padding: 7px 11px; }
+        .order-detail-status { background: #eff6ff; border: 1px solid #dbeafe; border-radius: 999px; color: #1d4ed8; font-size: 11px; font-weight: 750; padding: 7px 11px; }
         .order-overview-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(300px, .8fr); }
-        .order-summary-card, .order-proof-card, .order-items-card { border-color: #e8ecef; border-radius: 16px; }
+        .order-summary-card, .order-proof-card, .order-items-card { border-color: var(--line); border-radius: var(--admin-radius); }
         .order-summary-card, .order-proof-card { animation: order-panel-enter .38s cubic-bezier(.2,.7,.2,1) both; padding: 20px; }
-        .order-summary-card h2, .order-proof-card h2 { color: #243a39; font-size: 15px; font-weight: 700; margin: 0; }
+        .order-summary-card h2, .order-proof-card h2 { color: var(--ink); font-size: 15px; font-weight: 700; margin: 0; }
         .order-card-heading { align-items: flex-start; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 16px; }
         .order-meta-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
         .order-meta-grid div { min-width: 0; }
-        .order-meta-grid dt { color: #87918f; font-size: 10px; font-weight: 700; letter-spacing: .06em; margin-bottom: 4px; text-transform: uppercase; }
-        .order-meta-grid dd { color: #263d3d; font-size: 12px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
-        .order-proof-preview { align-items: center; background: #f5f7f8; border: 1px solid #edf0f2; border-radius: 11px; display: flex; justify-content: center; min-height: 210px; overflow: hidden; }
+        .order-meta-grid dt { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .06em; margin-bottom: 4px; text-transform: uppercase; }
+        .order-meta-grid dd { color: var(--ink); font-size: 12px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+        .order-proof-preview { align-items: center; background: #f8fafc; border: 1px solid var(--line); border-radius: 11px; display: flex; justify-content: center; min-height: 210px; overflow: hidden; }
         .order-proof-image { display: block; height: auto; max-height: 420px; object-fit: contain; width: 100%; }
         .order-proof-pdf { background: #fff; border: 0; height: 390px; width: 100%; }
         .order-proof-empty { color: #7d8988; font-size: 12px; padding: 24px; text-align: center; }
         .order-proof-open { font-size: 11px; font-weight: 650; white-space: nowrap; }
-        .order-items-card { animation: order-panel-enter .42s .06s cubic-bezier(.2,.7,.2,1) both; }
-        .order-item-row { border-color: #edf0f2 !important; }
+        .order-items-card,
+        .order-detail-card { animation: order-panel-enter .42s .06s cubic-bezier(.2,.7,.2,1) both; }
+        .order-detail-card { padding: 20px; }
+        .order-detail-card > h2,
+        .order-items-card > h2 { color: var(--ink); font-size: 15px; font-weight: 700; margin: 0 0 14px; }
+        .order-item-row { border-color: #edf1f6 !important; }
+        .order-product-summary { align-items: center; display: flex; gap: 12px; min-width: 0; }
+        .order-product-image { background: #f1f5f9; border-radius: 9px; flex: 0 0 46px; height: 46px; object-fit: cover; width: 46px; }
+        .order-product-placeholder { align-items: center; color: var(--muted); display: inline-flex; flex: 0 0 46px; font-weight: 700; height: 46px; justify-content: center; }
+        .order-product-copy { display: grid; gap: 3px; min-width: 0; }
+        .order-product-copy strong { overflow-wrap: anywhere; }
+        .order-product-copy small { color: var(--muted); }
+        .sensitive-order-value { max-width: 260px; }
+        .order-refund-section { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+        .order-refund-section h3 { color: var(--ink); font-size: 13px; font-weight: 700; margin: 0 0 10px; }
         @keyframes order-panel-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
         @media (max-width: 767.98px) {
             .order-overview-grid { grid-template-columns: minmax(0, 1fr); }
@@ -58,15 +81,52 @@
             </div>
         </div>
         <div class="order-overview-grid">
+            <section class="panel order-summary-card" aria-labelledby="order-information-heading">
+                <div class="order-card-heading">
+                    <h2 id="order-information-heading">Order information</h2>
+                </div>
+                <dl class="order-meta-grid">
+                    <div>
+                        <dt>Order number</dt>
+                        <dd>{{ $order->publicNumber() }}</dd>
+                    </div>
+                    <div>
+                        <dt>Order status</dt>
+                        <dd>{{ __('store.status_'.$order->status) }}</dd>
+                    </div>
+                    <div>
+                        <dt>Payment status</dt>
+                        <dd>{{ $paymentVerificationLabel }}</dd>
+                    </div>
+                    <div>
+                        <dt>Total payment</dt>
+                        <dd>Rp {{ number_format((float) $order->total, 0, ',', '.') }}</dd>
+                    </div>
+                    <div>
+                        <dt>Transaction date</dt>
+                        <dd><time datetime="{{ $order->created_at->copy()->utc()->toIso8601String() }}" data-local-time>{{ $order->created_at->copy()->utc()->format('M j, Y H:i') }} UTC</time></dd>
+                    </div>
+                    <div>
+                        <dt>Items</dt>
+                        <dd>{{ $order->items->sum('quantity') }}</dd>
+                    </div>
+                </dl>
+            </section>
             <section class="panel order-summary-card" aria-labelledby="order-customer-heading">
                 <div class="order-card-heading">
-                    <h2 id="order-customer-heading">Customer</h2>
+                    <h2 id="order-customer-heading">Customer information</h2>
                 </div>
                 <dl class="order-meta-grid">
                     <div>
                         <dt>Name</dt>
                         <dd>{{ $order->user?->name ?? 'Guest customer' }}</dd>
                     </div>
+                    @if ($order->user?->username)
+                        <div>
+                            <dt>Username</dt>
+                            <dd>{{ $order->user->username }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt>Email</dt>
                         <dd>{{ $order->contact_email ?? $order->user?->email ?? '—' }}</dd>
@@ -78,8 +138,8 @@
                         </div>
                     @endif
                     <div>
-                        <dt>Transaction time (local)</dt>
-                        <dd><time datetime="{{ $order->created_at->copy()->utc()->toIso8601String() }}" data-local-time>{{ $order->created_at->copy()->utc()->format('M j, Y H:i') }} UTC</time></dd>
+                        <dt>Order source</dt>
+                        <dd>{{ ucfirst(str_replace('_', ' ', $order->source)) }}</dd>
                     </div>
                 </dl>
             </section>
@@ -87,7 +147,27 @@
                 <div class="order-card-heading">
                     <h2 id="order-proof-heading">Payment proof</h2>
                     @if ($order->payment_proof_path && $proofMimeType)
-                        <a class="order-proof-open" href="{{ route('admin.orders.payment-proof', $order) }}" target="_blank" rel="noopener noreferrer">Open proof</a>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button
+                                class="btn btn-sm btn-outline-secondary admin-icon-button"
+                                type="button"
+                                data-proof-open
+                                data-proof-kind="{{ str_starts_with($proofMimeType, 'image/') ? 'image' : 'document' }}"
+                                data-proof-url="{{ route('admin.orders.payment-proof', $order) }}"
+                                data-proof-title="Payment proof for order #{{ $order->id }}"
+                                data-proof-alt="Payment proof for order #{{ $order->id }}"
+                                aria-haspopup="dialog"
+                                aria-label="Preview payment proof for order #{{ $order->id }}"
+                                title="Preview proof"
+                            >
+                                <x-admin-icon name="eye" />
+                                <span>Preview proof</span>
+                            </button>
+                            <a class="btn btn-sm btn-light border order-proof-open admin-icon-button" href="{{ route('admin.orders.payment-proof', $order) }}" target="_blank" rel="noopener noreferrer" aria-label="Open original proof for order #{{ $order->id }}" title="Open original proof">
+                                <x-admin-icon name="external" />
+                                <span>Open original</span>
+                            </a>
+                        </div>
                     @endif
                 </div>
                 @if ($order->payment_proof_path && $proofMimeType)
@@ -108,10 +188,21 @@
             </section>
         </div>
     </div>
-    <div class="panel order-items-card p-4">
+    <section class="panel order-items-card p-4" aria-labelledby="order-items-heading">
+        <h2 id="order-items-heading">{{ __('store.order_items') }}</h2>
         @foreach ($order->items as $item)
-            <div class="order-item-row border-top py-3 d-flex justify-content-between gap-3">
-                <span>{{ $item->product_name }} — {{ $item->variant_name }} × {{ $item->quantity }}</span>
+            <div class="order-item-row border-top py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="order-product-summary">
+                    @if ($item->product?->image)
+                        <img class="order-product-image" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->product->image) }}" alt="" loading="lazy" decoding="async">
+                    @else
+                        <span class="order-product-image order-product-placeholder" aria-hidden="true">{{ mb_strtoupper(mb_substr($item->product_name, 0, 1)) }}</span>
+                    @endif
+                    <span class="order-product-copy">
+                        <strong>{{ $item->product_name }}</strong>
+                        <small>{{ $item->variant_name }} · {{ __('store.quantity') }}: {{ $item->quantity }}</small>
+                    </span>
+                </div>
                 <strong>Rp {{ number_format((float) $item->unit_price * $item->quantity, 0, ',', '.') }}</strong>
             </div>
             @if ($item->customer_details)
@@ -122,8 +213,26 @@
                             @if ($field === 'purchase_details')
                                 @foreach ($value as $purchaseFieldKey => $purchaseFieldValue)
                                     @php($purchaseField = collect($item->product?->purchaseFields() ?? [])->firstWhere('key', $purchaseFieldKey))
+                                    @php($isSensitivePurchaseField = ($purchaseField['type'] ?? '') === 'password' || preg_match('/password|secret|token/i', $purchaseFieldKey.' '.($purchaseField['label'] ?? '')) === 1)
                                     <dt class="col-sm-4">{{ $purchaseField['label'] ?? $purchaseFieldKey }}</dt>
-                                    <dd class="col-sm-8">{{ $purchaseFieldValue }}</dd>
+                                    <dd class="col-sm-8">
+                                        @if ($isSensitivePurchaseField)
+                                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                                <input class="form-control form-control-sm sensitive-order-value" type="password" value="{{ $purchaseFieldValue }}" readonly aria-label="{{ $purchaseField['label'] ?? $purchaseFieldKey }}" data-sensitive-value>
+                                                <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="button" data-sensitive-toggle aria-pressed="false" aria-label="Reveal {{ $purchaseField['label'] ?? $purchaseFieldKey }}" title="Reveal value">
+                                                    <x-admin-icon name="eye" />
+                                                    <span>Reveal</span>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="button" data-sensitive-copy aria-label="Copy {{ $purchaseField['label'] ?? $purchaseFieldKey }}" title="Copy value">
+                                                    <x-admin-icon name="copy" />
+                                                    <span>Copy</span>
+                                                </button>
+                                            </div>
+                                            <span class="small text-muted" role="status" aria-live="polite" data-sensitive-status hidden></span>
+                                        @else
+                                            {{ $purchaseFieldValue }}
+                                        @endif
+                                    </dd>
                                 @endforeach
                             @elseif ($field === 'seller_note')
                                 <dt class="col-sm-4">{{ __('store.seller_note') }}</dt>
@@ -137,13 +246,15 @@
                 </div>
             @endif
         @endforeach
+    </section>
         @if (in_array($order->status, ['payment_confirmed', 'completed'], true))
+            <section class="panel order-detail-card" aria-labelledby="order-delivery-heading">
             <form class="border-top pt-4 mt-3" method="POST" action="{{ route('admin.orders.delivery-details', $order) }}" data-delivery-details-form>
                 @csrf
                 @method('PATCH')
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                     <div>
-                        <h2 class="h5 mb-1">{{ __('store.delivery_details') }}</h2>
+                        <h2 class="h5 mb-1" id="order-delivery-heading">{{ __('store.delivery_details') }}</h2>
                         <p class="text-muted mb-0">{{ __('store.delivery_details_help') }}</p>
                     </div>
                     <button class="btn btn-sm btn-outline-secondary" type="button" data-add-delivery-detail>{{ __('store.add_delivery_detail') }}</button>
@@ -308,7 +419,10 @@
                     });
                 })();
             </script>
+            </section>
         @endif
+    <section class="panel order-detail-card" aria-labelledby="order-payment-heading">
+        <h2 id="order-payment-heading">Payment and refund</h2>
         @if ($order->coupon_code)
             <div class="border-top pt-3 d-flex justify-content-between text-success">
                 <span>Coupon ({{ $order->coupon_code }})</span>
@@ -333,6 +447,8 @@
             </form>
         @endif
         @if ($order->source === 'storefront' && in_array($order->status, ['payment_confirmed', 'completed'], true))
+            <div class="order-refund-section">
+                <h3>Refund</h3>
             @if ($order->fully_refunded_at)
                 <p class="small text-danger mt-3 mb-0">
                     Fully refunded {{ $order->fully_refunded_at->format('M j, Y H:i') }}. This order is excluded from customer rankings.
@@ -344,7 +460,9 @@
                     <button class="btn btn-outline-danger" type="submit">Mark full refund completed</button>
                 </form>
             @endif
+            </div>
         @endif
+    </section>
         @if (in_array($order->status, ['payment_submitted', 'payment_confirmed', 'completed'], true) || $order->messages->isNotEmpty())
             @include('components.order-conversation', [
                 'order' => $order,
@@ -352,5 +470,39 @@
                 'canSendMessages' => in_array($order->status, ['payment_submitted', 'payment_confirmed'], true),
             ])
         @endif
-    </div>
+    @include('admin.orders._proof-dialog')
+    <script>
+        document.addEventListener('click', async (event) => {
+            const toggleButton = event.target.closest('[data-sensitive-toggle]');
+            const copyButton = event.target.closest('[data-sensitive-copy]');
+            const actionButton = toggleButton || copyButton;
+
+            if (!actionButton) {
+                return;
+            }
+
+            const valueGroup = actionButton.closest('dd');
+            const input = valueGroup.querySelector('[data-sensitive-value]');
+            const status = valueGroup.querySelector('[data-sensitive-status]');
+
+            if (toggleButton) {
+                const isVisible = input.type === 'text';
+                input.type = isVisible ? 'password' : 'text';
+                toggleButton.setAttribute('aria-pressed', String(!isVisible));
+                toggleButton.querySelector('span').textContent = isVisible ? 'Reveal' : 'Hide';
+                toggleButton.title = isVisible ? 'Reveal value' : 'Hide value';
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(input.value);
+                status.hidden = false;
+                status.textContent = 'Value copied to clipboard.';
+            } catch (error) {
+                status.hidden = false;
+                status.textContent = 'Could not copy this value. Check clipboard permissions.';
+                console.error('Unable to copy sensitive order data.', error);
+            }
+        });
+    </script>
 @endsection

@@ -60,6 +60,73 @@
             <path d="M3 3v18h18" />
             <path d="m7 14 4-4 4 3 6-7" />
             @break
+        @case('cashier')
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <path d="M7 8h10M7 12h2M7 16h2M13 12h4v4h-4z" />
+            @break
+        @case('expenses')
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            @break
+        @case('clock')
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+            @break
+        @case('cancelled')
+            <circle cx="12" cy="12" r="9" />
+            <path d="m9 9 6 6m0-6-6 6" />
+            @break
+        @case('coupon')
+            <path d="M20 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a3 3 0 0 1 0 6h14a2 2 0 0 0 2-2v-2" />
+            <path d="M8 8h.01M8 14h.01M12 8h.01M12 14h.01M16 8h.01" />
+            @break
+        @case('game')
+            <path d="M6 9h12a4 4 0 0 1 3.8 5.3l-1.1 3.3a2 2 0 0 1-3.1.9L14 16h-4l-3.6 2.5a2 2 0 0 1-3.1-.9l-1.1-3.3A4 4 0 0 1 6 9Z" />
+            <path d="M7 11v4m-2-2h4M16 12h.01M19 14h.01" />
+            @break
+        @case('image')
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <path d="m21 15-5-5L5 21" />
+            @break
+        @case('search')
+            <circle cx="10.8" cy="10.8" r="6.8" />
+            <path d="m16 16 5 5" />
+            @break
+        @case('chart')
+            <path d="M3 3v18h18" />
+            <path d="m7 14 4-4 4 3 6-7" />
+            @break
+        @case('menu')
+            <path d="M4 6h16M4 12h16M4 18h16" />
+            @break
+        @case('plus')
+            <path d="M12 5v14M5 12h14" />
+            @break
+        @case('check')
+            <path d="m5 12 4 4L19 6" />
+            @break
+        @case('eye')
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+            @break
+        @case('edit')
+            <path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" />
+            @break
+        @case('trash')
+            <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
+            @break
+        @case('copy')
+            <rect x="8" y="8" width="13" height="13" rx="2" />
+            <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+            @break
+        @case('external')
+            <path d="M14 3h7v7M10 14 21 3" />
+            <path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6" />
+            @break
+        @case('zoom')
+            <circle cx="10.8" cy="10.8" r="6.8" />
+            <path d="m16 16 5 5M10.8 8v5.6m-2.8-2.8h5.6" />
+            @break
         @case('average')
             <rect x="4" y="2" width="16" height="20" rx="2" />
             <path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 16h.01M12 16h.01M16 16h.01" />

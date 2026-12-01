@@ -17,31 +17,31 @@
     <style>
         .orders-heading { align-items: flex-end; gap: 20px; }
         .orders-heading h1 { margin-top: 5px; }
-        .orders-heading p { color: #788493; margin: 7px 0 0; }
-        .orders-eyebrow { color: #68817f; font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
-        .orders-count-card { align-items: flex-end; background: linear-gradient(140deg, #fff, #f3f8f7); border: 1px solid #e1ebe9; border-radius: 14px; display: flex; flex-direction: column; min-width: 130px; padding: 11px 16px; }
-        .orders-count-card span { color: #73817f; font-size: 10px; font-weight: 650; }
-        .orders-count-card strong { color: #1a3b3e; font-size: 24px; line-height: 1.2; }
-        .orders-bulk-form { background: #fff; border: 1px solid #e8ecef; border-radius: 12px; padding: 12px; }
-        .orders-list-card { border-color: #e8ecef; border-radius: 16px; }
-        .orders-table { border-collapse: separate; border-spacing: 0; min-width: 900px; }
-        .orders-table thead th { background: #f7f9fa; border-bottom: 1px solid #e8ecef; color: #718078; font-size: 10px; font-weight: 750; letter-spacing: .08em; padding: 14px 16px; text-transform: uppercase; white-space: nowrap; }
-        .orders-table tbody td { border-color: #edf0f2; padding: 15px 16px; vertical-align: middle; }
+        .orders-heading p { color: var(--muted); margin: 7px 0 0; }
+        .orders-eyebrow { color: var(--accent-dark); font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+        .orders-count-card { align-items: flex-end; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 14px; display: flex; flex-direction: column; min-width: 130px; padding: 11px 16px; }
+        .orders-count-card span { color: #475569; font-size: 10px; font-weight: 650; }
+        .orders-count-card strong { color: #1d4ed8; font-size: 24px; line-height: 1.2; }
+        .orders-bulk-form { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+        .orders-list-card { border-color: var(--line); border-radius: 16px; }
+        .orders-table { border-collapse: separate; border-spacing: 0; min-width: 980px; }
+        .orders-table thead th { background: #f8fafc; border-bottom: 1px solid var(--line); color: #64748b; font-size: 10px; font-weight: 750; letter-spacing: .08em; padding: 14px 16px; text-transform: uppercase; white-space: nowrap; }
+        .orders-table tbody td { border-color: #edf1f6; padding: 15px 16px; vertical-align: middle; }
         .order-row { animation: order-row-enter .34s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--row-index, 0) * 22ms); cursor: pointer; }
-        .order-row:focus { outline: 2px solid #80a5a2; outline-offset: -2px; }
+        .order-row:focus { outline: 2px solid #60a5fa; outline-offset: -2px; }
         .order-row td { transition: background-color .18s ease; }
-        .order-row:hover td { background: #f8fbfa; }
-        .order-number { color: #263d3d; font-weight: 750; }
-        .order-secondary { color: #87918f; display: inline-block; font-size: 11px; margin-top: 4px; }
+        .order-row:hover td { background: #f8fafc; }
+        .order-number { color: var(--ink); font-weight: 750; }
+        .order-secondary { color: var(--muted); display: inline-block; font-size: 11px; margin-top: 4px; }
         .order-timezone-flag { border: 1px solid rgba(38, 61, 61, .18); border-radius: 2px; display: inline-block; height: 12px; margin-right: 4px; vertical-align: middle; width: 18px; }
-        .order-customer { color: #263d3d; font-weight: 650; }
-        .order-total { color: #1a3b3e; font-weight: 750; white-space: nowrap; }
+        .order-customer { color: var(--ink); font-weight: 650; }
+        .order-total { color: var(--ink); font-weight: 750; white-space: nowrap; }
         .order-proof-link { border-radius: 8px; font-size: 11px; font-weight: 650; padding: 6px 9px; }
-        .order-status-pill { background: #eff3f2; border: 1px solid #e4e9e7; border-radius: 999px; color: #526461; display: inline-flex; font-size: 10px; font-weight: 750; margin-bottom: 7px; padding: 5px 9px; white-space: nowrap; }
-        .order-status-payment_submitted { background: #fff6e8; border-color: #f4e3c3; color: #91621b; }
-        .order-status-payment_confirmed { background: #eaf5ff; border-color: #d7eafb; color: #2a6694; }
-        .order-status-completed { background: #eaf7f0; border-color: #d8eee2; color: #28714d; }
-        .order-status-cancelled { background: #fff0ef; border-color: #f5ddda; color: #a64c43; }
+        .order-status-pill { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; color: #475569; display: inline-flex; font-size: 10px; font-weight: 750; margin-bottom: 7px; padding: 5px 9px; white-space: nowrap; }
+        .order-status-payment_submitted { background: #fff7e6; border-color: #fce7b2; color: #a15c07; }
+        .order-status-payment_confirmed { background: #eff6ff; border-color: #dbeafe; color: #1d4ed8; }
+        .order-status-completed { background: #ecfdf3; border-color: #d1fadf; color: #027a48; }
+        .order-status-cancelled { background: #fff1f0; border-color: #fecdca; color: #b42318; }
         .order-status-form { min-width: 205px; position: relative; z-index: 1; }
         @keyframes order-row-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
         @media (max-width: 575.98px) {
@@ -75,7 +75,7 @@
     <div class="panel orders-list-card overflow-hidden">
         <div class="table-responsive">
             <table class="table orders-table mb-0">
-                <thead><tr>@if ($showBulkActions)<th><input class="form-check-input" id="select-all-orders" type="checkbox" aria-label="Select all orders on this page"></th>@endif<th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Proof</th><th>Status</th></tr></thead>
+                <thead><tr>@if ($showBulkActions)<th><input class="form-check-input" id="select-all-orders" type="checkbox" aria-label="Select all orders on this page"></th>@endif<th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Proof</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
                 <tbody>
                 @forelse ($orders as $order)
                     @php
@@ -83,6 +83,8 @@
                         $orderCreatedAt = $order->created_at->copy()->setTimezone($buyerTimezone);
                         $timezoneAbbreviation = $order->buyerTimezoneAbbreviation($order->created_at);
                         $buyerCountryCode = $order->buyerCountryCode();
+                        $proofExtension = strtolower(pathinfo($order->payment_proof_path ?? '', PATHINFO_EXTENSION));
+                        $proofKind = in_array($proofExtension, ['jpg', 'jpeg', 'png', 'webp'], true) ? 'image' : 'document';
                     @endphp
                     <tr
                         class="order-row"
@@ -124,7 +126,21 @@
                         <td><span class="order-total">Rp {{ number_format((float) $order->total, 0, ',', '.') }}</span></td>
                         <td>
                             @if ($order->payment_proof_path)
-                                <a class="btn btn-sm btn-outline-secondary order-proof-link" href="{{ route('admin.orders.payment-proof', $order) }}" target="_blank" rel="noopener noreferrer">Open proof</a>
+                                <button
+                                    class="btn btn-sm btn-outline-secondary order-proof-link admin-icon-button"
+                                    type="button"
+                                    data-proof-open
+                                    data-proof-kind="{{ $proofKind }}"
+                                    data-proof-url="{{ route('admin.orders.payment-proof', $order) }}"
+                                    data-proof-title="Payment proof for order #{{ $order->id }}"
+                                    data-proof-alt="Payment proof for order #{{ $order->id }}"
+                                    aria-haspopup="dialog"
+                                    aria-label="Open proof for order #{{ $order->id }}"
+                                    title="Open proof"
+                                >
+                                    <x-admin-icon name="eye" />
+                                    <span>Open proof</span>
+                                </button>
                             @else
                                 <span class="text-muted">—</span>
                             @endif
@@ -170,9 +186,20 @@
                                 </div>
                             @endif
                         </td>
+                        <td class="text-end">
+                            <a
+                                class="btn btn-sm btn-outline-secondary admin-icon-button"
+                                href="{{ route('admin.orders.show', $order) }}"
+                                aria-label="View order #{{ $order->id }}"
+                                title="View order"
+                            >
+                                <x-admin-icon name="eye" />
+                                <span>View</span>
+                            </a>
+                        </td>
                     </tr>
                 @empty
-                    <tr><td class="py-5 text-center text-muted" colspan="{{ $showBulkActions ? 7 : 6 }}">No orders yet.</td></tr>
+                    <tr><td class="py-5 text-center text-muted" colspan="{{ $showBulkActions ? 8 : 7 }}">No orders yet.</td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -190,4 +217,5 @@
             });
         </script>
     @endif
+    @include('admin.orders._proof-dialog')
 @endsection

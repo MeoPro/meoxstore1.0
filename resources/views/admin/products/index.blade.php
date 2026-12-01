@@ -13,8 +13,14 @@
     @endphp
 
     <div class="page-heading">
-        <div><h1>Products</h1></div>
-        <a class="btn btn-accent" href="{{ route('admin.products.create') }}">Add product</a>
+        <div>
+            <h1>Products</h1>
+            <p>Manage catalog details, pricing, availability, and featured items.</p>
+        </div>
+        <a class="btn btn-accent admin-icon-button" href="{{ route('admin.products.create') }}" title="Add product">
+            <x-admin-icon name="plus" />
+            <span>Add product</span>
+        </a>
     </div>
 
     <form class="panel mb-3 p-3" method="GET" action="{{ route('admin.products.index') }}">
@@ -78,7 +84,12 @@
                     <option value="out_of_stock" @selected(($filters['stock'] ?? '') === 'out_of_stock')>Out of stock</option>
                 </select>
             </div>
-            <div class="col-auto"><button class="btn btn-outline-secondary" type="submit">Filter</button></div>
+            <div class="col-auto">
+                <button class="btn btn-outline-secondary admin-icon-button" type="submit" title="Apply filters">
+                    <x-admin-icon name="search" />
+                    <span>Filter</span>
+                </button>
+            </div>
             @if (count(array_filter($filters, fn ($value) => $value !== null && $value !== '')))
                 <div class="col-auto"><a class="btn btn-light border" href="{{ route('admin.products.index') }}">Clear</a></div>
             @endif
@@ -100,7 +111,9 @@
                 @error('action')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
             </div>
             <button class="btn btn-outline-secondary" type="submit">Apply to selected</button>
-            <span class="small text-muted">Selections apply to products on this page.</span>
+            <span class="small text-muted" role="status" aria-live="polite">
+                <span data-selected-product-count>0</span> selected. Selections apply to products on this page.
+            </span>
         </div>
         <fieldset class="border-0 mt-3 p-0" id="bulk-purchase-fields" @if($bulkAction !== 'set_purchase_fields') disabled hidden @endif>
             <div class="border-top pt-3">
@@ -181,7 +194,10 @@
                                             fn ($variant) => $product->priceInIdr((float) $variant->price, $currencyRates),
                                         );
                                     @endphp
-                                    <summary>Rp {{ rtrim(rtrim(number_format($minimumPrice, 2, '.', ','), '0'), '.') }}</summary>
+                                    <summary>
+                                        <span>Rp {{ rtrim(rtrim(number_format($minimumPrice, 2, '.', ','), '0'), '.') }}</span>
+                                        <span class="price-editor-action"><x-admin-icon name="edit" /> Edit</span>
+                                    </summary>
                                     <div class="currency-preview currency-summary">
                                         <span>≈ RM {{ number_format($minimumPrice / $currencyRates->idr_per_myr, 2) }}</span>
                                         <span>≈ ${{ number_format($minimumPrice / $currencyRates->idr_per_usd, 2) }}</span>
@@ -209,7 +225,16 @@
                                                 </div>
                                             </div>
                                         @endforeach
-                                        <button class="btn btn-sm btn-accent w-100" type="submit">Save prices</button>
+                                        <div class="d-flex gap-2">
+                                            <button class="btn btn-sm btn-accent admin-icon-button flex-grow-1" type="submit">
+                                                <x-admin-icon name="check" />
+                                                <span>Save prices</span>
+                                            </button>
+                                            <button class="btn btn-sm btn-light border admin-icon-button" type="button" data-price-cancel aria-label="Cancel price editing" title="Cancel">
+                                                <x-admin-icon name="cancelled" />
+                                                <span>Cancel</span>
+                                            </button>
+                                        </div>
                                     </form>
                                 </details>
                             @else
@@ -224,7 +249,10 @@
                                         : $product->variants;
                                 @endphp
                                 <details class="price-editor">
-                                    <summary>{{ $stockVariants->sum('stock') }} total</summary>
+                                    <summary>
+                                        <span>{{ $stockVariants->sum('stock') }} total</span>
+                                        <span class="price-editor-action"><x-admin-icon name="edit" /> Edit</span>
+                                    </summary>
                                     <form class="price-editor-form" method="POST" action="{{ route('admin.products.variant-stock', $product) }}">
                                         @csrf
                                         @method('PATCH')
@@ -235,7 +263,16 @@
                                                 <input class="form-control form-control-sm" id="stock-{{ $product->id }}-{{ $variant->id }}" name="variants[{{ $loop->index }}][stock]" type="text" inputmode="numeric" pattern="[0-9]{1,10}" maxlength="10" value="{{ $variant->stock }}" data-stock-editor-input required>
                                             </div>
                                         @endforeach
-                                        <button class="btn btn-sm btn-accent w-100" type="submit">Save stock</button>
+                                        <div class="d-flex gap-2">
+                                            <button class="btn btn-sm btn-accent admin-icon-button flex-grow-1" type="submit">
+                                                <x-admin-icon name="check" />
+                                                <span>Save stock</span>
+                                            </button>
+                                            <button class="btn btn-sm btn-light border admin-icon-button" type="button" data-price-cancel aria-label="Cancel stock editing" title="Cancel">
+                                                <x-admin-icon name="cancelled" />
+                                                <span>Cancel</span>
+                                            </button>
+                                        </div>
                                     </form>
                                 </details>
                             @else
@@ -243,32 +280,54 @@
                             @endif
                         </td>
                         <td>
-                            <form class="d-flex gap-1" method="POST" action="{{ route('admin.products.status', $product) }}">
+                            <form class="d-flex flex-wrap gap-1 align-items-center" method="POST" action="{{ route('admin.products.status', $product) }}" data-product-status-form>
                                 @csrf
                                 @method('PATCH')
+                                <span class="product-status-pill product-status-{{ $product->status }}" data-product-status-badge>{{ ucfirst($product->status) }}</span>
                                 <select class="form-select form-select-sm" name="status" aria-label="Status for {{ $product->name }}">
                                     @foreach (['draft' => 'Draft', 'active' => 'Active', 'inactive' => 'Inactive'] as $value => $label)
                                         <option value="{{ $value }}" @selected($product->status === $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>
-                                <button class="btn btn-sm btn-outline-secondary" type="submit">Save</button>
+                                <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="submit" title="Save status" aria-label="Save status for {{ $product->name }}">
+                                    <x-admin-icon name="check" />
+                                    <span>Save</span>
+                                </button>
                             </form>
                         </td>
                         <td>{{ $product->is_featured ? 'Yes' : 'No' }}</td>
                         <td>
                             <div class="d-flex justify-content-end gap-2">
-                                <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.products.show', $product) }}">View</a>
-                                <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.products.edit', $product) }}">Edit</a>
+                                <a class="btn btn-sm btn-outline-secondary admin-icon-button" href="{{ route('admin.products.show', $product) }}" title="View product" aria-label="View {{ $product->name }}">
+                                    <x-admin-icon name="eye" />
+                                    <span>View</span>
+                                </a>
+                                <a class="btn btn-sm btn-outline-secondary admin-icon-button" href="{{ route('admin.products.edit', $product) }}" title="Edit product" aria-label="Edit {{ $product->name }}">
+                                    <x-admin-icon name="edit" />
+                                    <span>Edit</span>
+                                </a>
                                 <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Remove this product from the store? Its ratings and order history will be kept.')">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                    <button class="btn btn-sm btn-outline-danger admin-icon-button admin-icon-button-danger" type="submit" title="Delete product" aria-label="Delete {{ $product->name }}">
+                                        <x-admin-icon name="trash" />
+                                        <span>Delete</span>
+                                    </button>
                                 </form>
                             </div>
                         </td>
                     </tr>
                 @empty
-                    <tr><td class="py-5 text-center text-muted" colspan="9">No products match these filters.</td></tr>
+                    <tr><td class="py-5 text-center text-muted" colspan="9">
+                        <div class="d-grid justify-content-center gap-2">
+                            <strong>No products match these filters.</strong>
+                            <span>Try adjusting the filters or add a new product.</span>
+                            <a class="btn btn-sm btn-accent admin-icon-button mx-auto" href="{{ route('admin.products.create') }}">
+                                <x-admin-icon name="plus" />
+                                <span>Add product</span>
+                            </a>
+                        </div>
+                    </td></tr>
                 @endforelse
                 </tbody>
             </table>
@@ -321,6 +380,7 @@
             const form = document.getElementById('bulk-product-form');
             const selectAll = document.getElementById('select-all-products');
             const checkboxes = [...document.querySelectorAll('input[name="ids[]"][form="bulk-product-form"]')];
+            const selectedCount = document.querySelector('[data-selected-product-count]');
             const actionSelect = document.getElementById('bulk-product-action');
             const purchaseFields = document.getElementById('bulk-purchase-fields');
             const purchaseFieldList = document.getElementById('bulk-purchase-field-list');
@@ -336,18 +396,21 @@
                 addPurchaseFieldButton.disabled = !isPurchaseFieldAction || fieldCount >= 10;
             };
 
+            const updateSelectionSummary = () => {
+                const selectedProducts = checkboxes.filter((item) => item.checked).length;
+                selectedCount.textContent = String(selectedProducts);
+                if (selectAll) {
+                    selectAll.checked = checkboxes.length > 0 && selectedProducts === checkboxes.length;
+                    selectAll.indeterminate = selectedProducts > 0 && selectedProducts < checkboxes.length;
+                }
+            };
+
             selectAll?.addEventListener('change', () => {
                 checkboxes.forEach((checkbox) => { checkbox.checked = selectAll.checked; });
+                updateSelectionSummary();
             });
-
-            checkboxes.forEach((checkbox) => {
-                checkbox.addEventListener('change', () => {
-                    if (selectAll) {
-                        selectAll.checked = checkboxes.length > 0 && checkboxes.every((item) => item.checked);
-                        selectAll.indeterminate = checkboxes.some((item) => item.checked) && !selectAll.checked;
-                    }
-                });
-            });
+            checkboxes.forEach((checkbox) => checkbox.addEventListener('change', updateSelectionSummary));
+            updateSelectionSummary();
 
             actionSelect.addEventListener('change', refreshPurchaseFieldControls);
             addPurchaseFieldButton.addEventListener('click', () => {
@@ -384,6 +447,46 @@
                     !window.confirm('Replace the buyer fields for every selected product?')) {
                     event.preventDefault();
                 }
+            });
+
+            document.querySelectorAll('[data-price-cancel]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const editor = button.closest('.price-editor');
+                    editor.querySelectorAll('form').forEach((editorForm) => editorForm.reset());
+                    editor.querySelectorAll('[data-price-display]').forEach((input) => {
+                        input.dispatchEvent(new Event('input', { bubbles: true }));
+                    });
+                    editor.open = false;
+                });
+            });
+
+            document.querySelectorAll('.price-editor-form').forEach((editorForm) => {
+                editorForm.addEventListener('submit', () => {
+                    const submitButton = editorForm.querySelector('button[type="submit"]');
+                    if (!submitButton) {
+                        return;
+                    }
+
+                    submitButton.disabled = true;
+                    submitButton.setAttribute('aria-busy', 'true');
+                    submitButton.querySelector('span').textContent = 'Saving…';
+                });
+            });
+
+            document.querySelectorAll('[data-product-status-form]').forEach((statusForm) => {
+                const statusSelect = statusForm.querySelector('select[name="status"]');
+                const statusBadge = statusForm.querySelector('[data-product-status-badge]');
+                const updateStatusBadge = () => {
+                    statusBadge.className = `product-status-pill product-status-${statusSelect.value}`;
+                    statusBadge.textContent = statusSelect.options[statusSelect.selectedIndex].text;
+                };
+                statusSelect.addEventListener('change', updateStatusBadge);
+                statusForm.addEventListener('submit', () => {
+                    const submitButton = statusForm.querySelector('button[type="submit"]');
+                    submitButton.disabled = true;
+                    submitButton.setAttribute('aria-busy', 'true');
+                    submitButton.querySelector('span').textContent = 'Saving…';
+                });
             });
         })();
     </script>

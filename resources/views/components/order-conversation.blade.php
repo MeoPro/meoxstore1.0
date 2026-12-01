@@ -4,7 +4,7 @@
 @endphp
 
 <section
-    class="{{ $isAdmin ? 'border-top mt-4 pt-4' : 'order-card' }} order-chat"
+    class="{{ $isAdmin ? 'panel order-chat order-chat--admin p-4' : 'order-card order-chat' }}"
     aria-labelledby="order-chat-heading"
     data-order-chat-poller
     data-messages-url="{{ route($messageRoutePrefix.'.poll', $order) }}"

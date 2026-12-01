@@ -7,15 +7,17 @@
     <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
     <style>
         :root {
-            --ink: #111827;
-            --muted: #6b7280;
-            --line: #e5e7eb;
-            --canvas: #f9fafb;
-            --accent: #6366f1;
-            --accent-dark: #4f46e5;
-            --rail: #ffffff;
-            --rail-soft: #f3f4f6;
-            --panel-shadow: 0 1px 3px rgba(17, 24, 39, .05), 0 1px 2px rgba(17, 24, 39, .04);
+            --ink: #17243b;
+            --muted: #64748b;
+            --line: #e2e8f0;
+            --canvas: #f5f7fb;
+            --accent: #2563eb;
+            --accent-dark: #1d4ed8;
+            --rail: #101b2f;
+            --rail-soft: #1c2a42;
+            --panel-shadow: 0 2px 8px rgba(15, 23, 42, .045), 0 1px 2px rgba(15, 23, 42, .035);
+            --admin-radius: 14px;
+            --admin-focus: rgba(37, 99, 235, .2);
         }
 
         body {
@@ -626,6 +628,304 @@
         @media (min-width: 768px) {
             .admin-sidebar-toggle { display: inline-flex; }
         }
+
+        body {
+            background: var(--canvas);
+            color: var(--ink);
+            font-size: 14px;
+        }
+        .admin-rail {
+            background: linear-gradient(180deg, #101b2f 0%, #14223a 100%);
+            border-right: 1px solid rgba(255, 255, 255, .07);
+            box-shadow: 8px 0 24px rgba(15, 23, 42, .08);
+            color: #e2e8f0;
+        }
+        .admin-brand,
+        .admin-brand:hover { color: #f8fafc; }
+        .admin-brand .admin-brand-word { color: #f8fafc; }
+        .admin-brand .admin-brand-accent,
+        .admin-brand .admin-brand-mark { color: #60a5fa; }
+        .admin-brand-caption,
+        .admin-nav-label { color: #94a3b8; }
+        .admin-nav a {
+            border-radius: 10px;
+            color: #cbd5e1;
+            min-height: 40px;
+            padding: 9px 11px;
+        }
+        .admin-nav a:hover,
+        .admin-nav a.active {
+            background: rgba(96, 165, 250, .13);
+            border-color: rgba(96, 165, 250, .15);
+            color: #fff;
+        }
+        .admin-nav a.active { box-shadow: inset 3px 0 #60a5fa; }
+        .admin-nav-icon { color: #94a3b8; }
+        .admin-nav a:hover .admin-nav-icon,
+        .admin-nav a.active .admin-nav-icon { color: #93c5fd; }
+        .admin-rail-footer { border-top-color: rgba(255, 255, 255, .12); }
+        .admin-storefront-link { color: #cbd5e1; }
+        .admin-storefront-link:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+        .admin-main {
+            background: var(--canvas);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .admin-topbar {
+            background: rgba(255, 255, 255, .92);
+            border-bottom-color: var(--line);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .025);
+        }
+        .admin-content {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            padding: clamp(20px, 2.5vw, 36px) clamp(16px, 2.5vw, 36px) 36px;
+        }
+        .page-heading { align-items: flex-start; gap: 16px; }
+        .page-heading h1 { color: var(--ink); font-size: clamp(21px, 2vw, 26px); font-weight: 700; }
+        .page-heading p { color: var(--muted); font-size: 13px; }
+        .panel,
+        .card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: var(--admin-radius);
+            box-shadow: var(--panel-shadow);
+        }
+        .btn {
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 650;
+            min-height: 38px;
+            padding: 8px 13px;
+        }
+        .btn.btn-sm { min-height: 32px; padding: 6px 10px; }
+        .btn-accent,
+        .btn-primary {
+            --bs-btn-bg: var(--accent);
+            --bs-btn-border-color: var(--accent);
+            --bs-btn-hover-bg: var(--accent-dark);
+            --bs-btn-hover-border-color: var(--accent-dark);
+            --bs-btn-active-bg: var(--accent-dark);
+            --bs-btn-active-border-color: var(--accent-dark);
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .btn-accent:hover,
+        .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
+        .btn-outline-secondary {
+            --bs-btn-color: #475569;
+            --bs-btn-border-color: #cbd5e1;
+            --bs-btn-hover-bg: #f1f5f9;
+            --bs-btn-hover-border-color: #94a3b8;
+            --bs-btn-hover-color: var(--ink);
+        }
+        .btn-light { --bs-btn-bg: #f8fafc; --bs-btn-border-color: #e2e8f0; --bs-btn-hover-bg: #f1f5f9; }
+        .btn:focus-visible,
+        .admin-nav a:focus-visible,
+        .admin-storefront-link:focus-visible,
+        .admin-sidebar-toggle:focus-visible {
+            box-shadow: 0 0 0 .2rem var(--admin-focus);
+            outline: 0;
+        }
+        .table { --bs-table-color: var(--ink); --bs-table-hover-bg: #f8fafc; }
+        .table thead th {
+            background: #f8fafc;
+            border-bottom-color: var(--line);
+            color: #64748b;
+            font-size: 10px;
+            font-weight: 750;
+            letter-spacing: .07em;
+            padding: 13px 15px;
+        }
+        .table tbody td { border-color: #edf1f6; padding: 13px 15px; }
+        .form-label { color: #334155; font-size: 12px; font-weight: 650; }
+        .form-control,
+        .form-select {
+            background-color: #fff;
+            border-color: #d7dfeb;
+            border-radius: 9px;
+            color: var(--ink);
+            min-height: 42px;
+        }
+        .form-control.form-control-sm,
+        .form-select.form-select-sm { min-height: 34px; }
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #60a5fa;
+            box-shadow: 0 0 0 .2rem var(--admin-focus);
+        }
+        .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+        .alert { border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--panel-shadow); }
+        .admin-icon { display: inline-block; flex: 0 0 auto; height: 18px; width: 18px; }
+        .admin-sidebar-toggle {
+            align-items: center;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            color: #475569;
+            display: inline-flex;
+            height: 38px;
+            justify-content: center;
+            padding: 0;
+            width: 38px;
+        }
+        .admin-sidebar-toggle:hover { background: #eff6ff; color: var(--accent); }
+        .admin-shell.sidebar-collapsed .admin-nav a { position: relative; }
+        .admin-shell.sidebar-collapsed .admin-nav a[title]:hover::after,
+        .admin-shell.sidebar-collapsed .admin-nav a[title]:focus-visible::after {
+            background: #0f172a;
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 7px;
+            color: #fff;
+            content: attr(title);
+            font-size: 11px;
+            font-weight: 600;
+            left: calc(100% + 10px);
+            padding: 7px 10px;
+            pointer-events: none;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            white-space: nowrap;
+            z-index: 80;
+        }
+        .admin-credit { border-top-color: var(--line); color: var(--muted); margin-top: auto; }
+        .admin-credit a { color: var(--accent-dark); }
+        .gradient-primary { background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); }
+        .performance-count { background: #eff6ff; color: var(--accent-dark); }
+        .performance-rank { background: #f1f5f9; color: #64748b; }
+        .performance-bar { background: #eaf0fb; }
+        .performance-bar span { background: linear-gradient(90deg, #2563eb, #38bdf8); }
+        .price-editor summary {
+            align-items: center;
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            border-radius: 8px;
+            color: #1d4ed8;
+            display: inline-flex;
+            gap: 7px;
+            min-height: 34px;
+            padding: 6px 9px;
+        }
+        .price-editor summary:hover { background: #dbeafe; }
+        .price-editor summary::-webkit-details-marker { display: none; }
+        .price-editor summary::marker { content: ''; }
+        .price-editor-action { align-items: center; display: inline-flex; font-size: 10px; gap: 4px; }
+        .price-editor-action .admin-icon { height: 13px; width: 13px; }
+        .price-editor[open] { background: #fff; }
+        .price-editor-form {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .08);
+            margin-top: 8px;
+            min-width: 230px;
+            padding: 12px;
+            position: relative;
+            z-index: 5;
+        }
+        .admin-icon-button {
+            align-items: center;
+            display: inline-flex;
+            gap: 7px;
+            justify-content: center;
+            min-width: 34px;
+            padding: 6px 8px;
+        }
+        .admin-icon-button .admin-icon { height: 15px; width: 15px; }
+        .admin-icon-button-danger { color: #b42318; }
+        .admin-icon-button-danger:hover { background: #fff1f0; border-color: #fecdca; color: #912018; }
+        .product-status-pill {
+            border: 1px solid transparent;
+            border-radius: 999px;
+            display: inline-flex;
+            flex: 0 0 auto;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1;
+            padding: 6px 8px;
+        }
+        .product-status-active { background: #ecfdf3; border-color: #d1fadf; color: #027a48; }
+        .product-status-draft { background: #fff7e6; border-color: #fce7b2; color: #a15c07; }
+        .product-status-inactive { background: #f1f5f9; border-color: #e2e8f0; color: #475569; }
+        .admin-proof-dialog {
+            background: #0f172a;
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 16px;
+            color: #f8fafc;
+            max-height: 94dvh;
+            max-width: min(1120px, 96vw);
+            overflow: hidden;
+            padding: 0;
+            width: min(1120px, 96vw);
+        }
+        .admin-proof-dialog::backdrop { background: rgba(15, 23, 42, .72); backdrop-filter: blur(3px); }
+        .admin-proof-dialog-header,
+        .admin-proof-dialog-actions {
+            align-items: center;
+            display: flex;
+            gap: 12px;
+            justify-content: space-between;
+            padding: 12px 16px;
+        }
+        .admin-proof-dialog-header { border-bottom: 1px solid rgba(255, 255, 255, .12); }
+        .admin-proof-dialog-actions { border-top: 1px solid rgba(255, 255, 255, .12); }
+        .admin-proof-dialog-title { font-size: 13px; font-weight: 650; margin: 0; }
+        .admin-proof-dialog-stage {
+            align-items: center;
+            background: #0b1220;
+            display: flex;
+            justify-content: center;
+            max-height: calc(94dvh - 112px);
+            min-height: 180px;
+            overflow: auto;
+        }
+        .admin-proof-dialog-image { cursor: zoom-in; display: block; max-height: calc(94dvh - 112px); max-width: 100%; object-fit: contain; transition: transform .18s ease; }
+        .admin-proof-dialog-image.is-zoomed { cursor: zoom-out; max-height: none; max-width: none; transform: none; width: 170%; }
+        .admin-proof-dialog-frame { border: 0; height: min(76dvh, 760px); width: 100%; }
+        .admin-proof-dialog-status { color: #cbd5e1; font-size: 12px; margin: 0; }
+        .admin-order-detail { gap: 18px; }
+        .order-overview-grid { align-items: stretch; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .order-proof-card { grid-column: 1 / -1; }
+        .order-summary-card,
+        .order-proof-card,
+        .order-items-card { border-color: var(--line); border-radius: var(--admin-radius); }
+        .order-summary-card h2,
+        .order-proof-card h2 { color: var(--ink); }
+        .order-meta-grid dt { color: var(--muted); }
+        .order-meta-grid dd { color: var(--ink); }
+        .order-proof-preview { background: #f8fafc; border-color: var(--line); }
+        .order-detail-status { background: #eff6ff; border-color: #dbeafe; color: #1d4ed8; }
+        .orders-count-card,
+        .orders-bulk-form { background: #fff; border-color: var(--line); }
+        .orders-count-card strong,
+        .order-number,
+        .order-customer,
+        .order-total { color: var(--ink); }
+        .orders-table thead th { background: #f8fafc; border-color: var(--line); color: #64748b; }
+        .orders-table tbody td { border-color: #edf1f6; }
+        .order-row:hover td { background: #f8fafc; }
+        .order-row:focus { outline-color: #60a5fa; }
+        @media (max-width: 767.98px) {
+            .admin-rail {
+                background: linear-gradient(180deg, #101b2f 0%, #14223a 100%);
+                width: min(290px, 86vw);
+            }
+            .admin-topbar { min-height: 58px; }
+            .admin-content { padding-bottom: 26px; }
+            .order-overview-grid { grid-template-columns: minmax(0, 1fr); }
+            .order-proof-card { grid-column: auto; }
+            .admin-proof-dialog-header,
+            .admin-proof-dialog-actions { align-items: flex-start; flex-wrap: wrap; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+        }
     </style>
 </head>
 <body
@@ -642,88 +942,88 @@
         <nav class="admin-nav" id="admin-navigation" aria-label="Admin navigation">
             <div class="admin-nav-group">
                 <p class="admin-nav-label">Overview</p>
-                <a href="{{ route('admin.performance.index') }}" class="{{ request()->routeIs('admin.performance.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.performance.index') }}" title="Performance" aria-label="Performance" class="{{ request()->routeIs('admin.performance.*') ? 'active' : '' }}">
                     <x-admin-icon name="dashboard" class="admin-nav-icon" /><span class="admin-nav-text">Performance</span>
                 </a>
-                <a href="{{ route('admin.users.index') }}" class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.users.index') }}" title="Users" aria-label="Users" class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                     <x-admin-icon name="users" class="admin-nav-icon" /><span class="admin-nav-text">Users</span>
                 </a>
-                <a href="{{ route('admin.leaderboard.index') }}" class="{{ request()->routeIs('admin.leaderboard.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.leaderboard.index') }}" title="Leaderboard" aria-label="Leaderboard" class="{{ request()->routeIs('admin.leaderboard.*') ? 'active' : '' }}">
                     <x-admin-icon name="trophy" class="admin-nav-icon" /><span class="admin-nav-text">Leaderboard</span>
                 </a>
             </div>
             <div class="admin-nav-group">
                 <p class="admin-nav-label">Store</p>
-                <a href="{{ route('admin.products.index') }}" class="{{ request()->routeIs('admin.products.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.products.index') }}" title="Products" aria-label="Products" class="{{ request()->routeIs('admin.products.*') ? 'active' : '' }}">
                     <x-admin-icon name="products" class="admin-nav-icon" /><span class="admin-nav-text">Products</span>
                 </a>
-                <a href="{{ route('admin.cashier.index') }}" class="{{ request()->routeIs('admin.cashier.*') ? 'active' : '' }}">
-                    <x-admin-icon name="sales" class="admin-nav-icon" /><span class="admin-nav-text">Cashier</span>
+                <a href="{{ route('admin.cashier.index') }}" title="Cashier" aria-label="Cashier" class="{{ request()->routeIs('admin.cashier.*') ? 'active' : '' }}">
+                    <x-admin-icon name="cashier" class="admin-nav-icon" /><span class="admin-nav-text">Cashier</span>
                 </a>
-                <a href="{{ route('admin.expenses.index') }}" class="{{ request()->routeIs('admin.expenses.*') ? 'active' : '' }}">
-                    <x-admin-icon name="payment" class="admin-nav-icon" /><span class="admin-nav-text">Expenses</span>
+                <a href="{{ route('admin.expenses.index') }}" title="Expenses" aria-label="Expenses" class="{{ request()->routeIs('admin.expenses.*') ? 'active' : '' }}">
+                    <x-admin-icon name="expenses" class="admin-nav-icon" /><span class="admin-nav-text">Expenses</span>
                 </a>
-                <a href="{{ route('admin.orders.index') }}" class="{{ request()->routeIs('admin.orders.index', 'admin.orders.show') ? 'active' : '' }}">
+                <a href="{{ route('admin.orders.index') }}" title="Orders" aria-label="Orders" class="{{ request()->routeIs('admin.orders.index', 'admin.orders.show') ? 'active' : '' }}">
                     <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">Orders</span>
                     @if ($hasOrdersRequiringAdminAction)
                         <span class="admin-nav-alert" role="status" aria-label="Orders require admin action" title="Orders require admin action" data-order-action-alert>!</span>
                     @endif
                 </a>
-                <a href="{{ route('admin.orders.queue') }}" class="{{ request()->routeIs('admin.orders.queue') ? 'active' : '' }}">
-                    <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">In Queue</span>
+                <a href="{{ route('admin.orders.queue') }}" title="In Queue" aria-label="In Queue" class="{{ request()->routeIs('admin.orders.queue') ? 'active' : '' }}">
+                    <x-admin-icon name="clock" class="admin-nav-icon" /><span class="admin-nav-text">In Queue</span>
                 </a>
-                <a href="{{ route('admin.orders.cancelled') }}" class="{{ request()->routeIs('admin.orders.cancelled') ? 'active' : '' }}">
-                    <x-admin-icon name="orders" class="admin-nav-icon" /><span class="admin-nav-text">Cancelled</span>
+                <a href="{{ route('admin.orders.cancelled') }}" title="Cancelled" aria-label="Cancelled" class="{{ request()->routeIs('admin.orders.cancelled') ? 'active' : '' }}">
+                    <x-admin-icon name="cancelled" class="admin-nav-icon" /><span class="admin-nav-text">Cancelled</span>
                 </a>
-                <a href="{{ route('admin.reviews.index') }}" class="{{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.reviews.index') }}" title="Reviews" aria-label="Reviews" class="{{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}">
                     <x-admin-icon name="reviews" class="admin-nav-icon" /><span class="admin-nav-text">Reviews</span>
                 </a>
-                <a href="{{ route('admin.coupons.index') }}" class="{{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}">
-                    <x-admin-icon name="payment" class="admin-nav-icon" /><span class="admin-nav-text">Coupons</span>
+                <a href="{{ route('admin.coupons.index') }}" title="Coupons" aria-label="Coupons" class="{{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}">
+                    <x-admin-icon name="coupon" class="admin-nav-icon" /><span class="admin-nav-text">Coupons</span>
                 </a>
             </div>
             <div class="admin-nav-group">
                 <p class="admin-nav-label">Catalog</p>
-                <a href="{{ route('admin.game-categories.index') }}" class="{{ request()->routeIs('admin.game-categories.*') ? 'active' : '' }}">
-                    <x-admin-icon name="categories" class="admin-nav-icon" /><span class="admin-nav-text">Game Categories</span>
+                <a href="{{ route('admin.game-categories.index') }}" title="Game Categories" aria-label="Game Categories" class="{{ request()->routeIs('admin.game-categories.*') ? 'active' : '' }}">
+                    <x-admin-icon name="game" class="admin-nav-icon" /><span class="admin-nav-text">Game Categories</span>
                 </a>
-                <a href="{{ route('admin.item-categories.index') }}" class="{{ request()->routeIs('admin.item-categories.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.item-categories.index') }}" title="Item Categories" aria-label="Item Categories" class="{{ request()->routeIs('admin.item-categories.*') ? 'active' : '' }}">
                     <x-admin-icon name="categories" class="admin-nav-icon" /><span class="admin-nav-text">Item Categories</span>
                 </a>
             </div>
             <div class="admin-nav-group">
                 <p class="admin-nav-label">Content</p>
-                <a href="{{ route('admin.blog-posts.index') }}" class="{{ request()->routeIs('admin.blog-posts.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.blog-posts.index') }}" title="Blog posts" aria-label="Blog posts" class="{{ request()->routeIs('admin.blog-posts.*') ? 'active' : '' }}">
                     <x-admin-icon name="blog" class="admin-nav-icon" /><span class="admin-nav-text">Blog posts</span>
                 </a>
-                <a href="{{ route('admin.blog-categories.index') }}" class="{{ request()->routeIs('admin.blog-categories.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.blog-categories.index') }}" title="Blog categories" aria-label="Blog categories" class="{{ request()->routeIs('admin.blog-categories.*') ? 'active' : '' }}">
                     <x-admin-icon name="categories" class="admin-nav-icon" /><span class="admin-nav-text">Blog categories</span>
                 </a>
-                <a href="{{ route('admin.blog-sidebar-blocks.index') }}" class="{{ request()->routeIs('admin.blog-sidebar-blocks.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.blog-sidebar-blocks.index') }}" title="Blog sidebar" aria-label="Blog sidebar" class="{{ request()->routeIs('admin.blog-sidebar-blocks.*') ? 'active' : '' }}">
                     <x-admin-icon name="blog" class="admin-nav-icon" /><span class="admin-nav-text">Blog sidebar</span>
                 </a>
-                <a href="{{ route('admin.home-banners.index') }}" class="{{ request()->routeIs('admin.home-banners.*') ? 'active' : '' }}">
-                    <x-admin-icon name="blog" class="admin-nav-icon" /><span class="admin-nav-text">Homepage banners</span>
+                <a href="{{ route('admin.home-banners.index') }}" title="Homepage banners" aria-label="Homepage banners" class="{{ request()->routeIs('admin.home-banners.*') ? 'active' : '' }}">
+                    <x-admin-icon name="image" class="admin-nav-icon" /><span class="admin-nav-text">Homepage banners</span>
                 </a>
             </div>
             <div class="admin-nav-group">
                 <p class="admin-nav-label">Settings</p>
-                <a href="{{ route('admin.seo-settings.index') }}" class="{{ request()->routeIs('admin.seo-settings.*') ? 'active' : '' }}">
-                    <x-admin-icon name="settings" class="admin-nav-icon" /><span class="admin-nav-text">SEO Templates</span>
+                <a href="{{ route('admin.seo-settings.index') }}" title="SEO Templates" aria-label="SEO Templates" class="{{ request()->routeIs('admin.seo-settings.*') ? 'active' : '' }}">
+                    <x-admin-icon name="search" class="admin-nav-icon" /><span class="admin-nav-text">SEO Templates</span>
                 </a>
-                <a href="{{ route('admin.rates.index') }}" class="{{ request()->routeIs('admin.rates.*') ? 'active' : '' }}">
-                    <x-admin-icon name="settings" class="admin-nav-icon" /><span class="admin-nav-text">Rates</span>
+                <a href="{{ route('admin.rates.index') }}" title="Rates" aria-label="Rates" class="{{ request()->routeIs('admin.rates.*') ? 'active' : '' }}">
+                    <x-admin-icon name="chart" class="admin-nav-icon" /><span class="admin-nav-text">Rates</span>
                 </a>
-                <a href="{{ route('admin.payment-settings.index') }}" class="{{ request()->routeIs('admin.payment-settings.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.payment-settings.index') }}" title="Payment Methods" aria-label="Payment Methods" class="{{ request()->routeIs('admin.payment-settings.*') ? 'active' : '' }}">
                     <x-admin-icon name="payment" class="admin-nav-icon" /><span class="admin-nav-text">Payment Methods</span>
                 </a>
-                <a href="{{ route('admin.system-status.index') }}" class="{{ request()->routeIs('admin.system-status.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.system-status.index') }}" title="System Status" aria-label="System Status" class="{{ request()->routeIs('admin.system-status.*') ? 'active' : '' }}">
                     <x-admin-icon name="settings" class="admin-nav-icon" /><span class="admin-nav-text">System Status</span>
                 </a>
-                <a href="{{ route('admin.social-links.index') }}" class="{{ request()->routeIs('admin.social-links.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.social-links.index') }}" title="Social Media" aria-label="Social Media" class="{{ request()->routeIs('admin.social-links.*') ? 'active' : '' }}">
                     <x-admin-icon name="social" class="admin-nav-icon" /><span class="admin-nav-text">Social Media</span>
                 </a>
-                <a href="{{ route('admin.google-business-profile.index') }}" class="{{ request()->routeIs('admin.google-business-profile.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.google-business-profile.index') }}" title="Google Reviews" aria-label="Google Reviews" class="{{ request()->routeIs('admin.google-business-profile.*') ? 'active' : '' }}">
                     <x-admin-icon name="reviews" class="admin-nav-icon" /><span class="admin-nav-text">Google Reviews</span>
                 </a>
             </div>
@@ -739,7 +1039,7 @@
     <div class="admin-main">
         <header class="admin-topbar">
             <button class="admin-sidebar-toggle" type="button" data-admin-sidebar-toggle aria-label="Toggle admin navigation" aria-controls="admin-navigation">
-                <x-admin-icon name="dashboard" />
+                <x-admin-icon name="menu" />
             </button>
             <div class="admin-topbar-context">
                 <span class="admin-eyebrow">Meoxstore</span>
@@ -797,6 +1097,12 @@
         const sidebarScrollKey = 'admin-sidebar-scroll-top';
         const navigationScrollKey = 'admin-navigation-scroll-left';
         const isMobile = () => window.matchMedia('(max-width: 767.98px)').matches;
+        const syncToggleState = () => {
+            const isExpanded = isMobile()
+                ? shell.classList.contains('sidebar-open')
+                : !shell.classList.contains('sidebar-collapsed');
+            toggle.setAttribute('aria-expanded', String(isExpanded));
+        };
 
         const savedSidebarScroll = Number(sessionStorage.getItem(sidebarScrollKey));
         const savedNavigationScroll = Number(sessionStorage.getItem(navigationScrollKey));
@@ -813,18 +1119,25 @@
 
         toggle.addEventListener('click', () => {
             shell.classList.toggle(isMobile() ? 'sidebar-open' : 'sidebar-collapsed');
+            syncToggleState();
         });
-        close.addEventListener('click', () => shell.classList.remove('sidebar-open'));
+        close.addEventListener('click', () => {
+            shell.classList.remove('sidebar-open');
+            syncToggleState();
+        });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
                 shell.classList.remove('sidebar-open');
+                syncToggleState();
             }
         });
         window.addEventListener('resize', () => {
             if (!isMobile()) {
                 shell.classList.remove('sidebar-open');
             }
+            syncToggleState();
         });
+        syncToggleState();
     })();
 
     (() => {

@@ -79,7 +79,7 @@ it('uses the order currency in admin email and embeds the buyer logo as an inlin
 });
 
 it('reserves stock for a customer order and counts sales only after completion', function () {
-    $buyer = User::factory()->create();
+    $buyer = User::factory()->create(['username' => 'fruitbuyer']);
     $product = Product::factory()->create([
         'status' => 'active',
         'name' => 'Fruit Pack',
@@ -125,7 +125,9 @@ it('reserves stock for a customer order and counts sales only after completion',
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $order).'"', false);
     $this->get(route('admin.orders.show', $order))
         ->assertOk()
-        ->assertSee('Kitsune');
+        ->assertSee('Kitsune')
+        ->assertSee('fruitbuyer')
+        ->assertSee('Payment and refund');
     PaymentSetting::query()->create([
         'bank_name' => 'Bank Example',
         'account_name' => 'Meoxstore',
@@ -156,7 +158,11 @@ it('reserves stock for a customer order and counts sales only after completion',
         ->assertOk()
         ->assertSee('href="'.route('admin.orders.index').'"', false)
         ->assertSee(route('admin.orders.payment-proof', $order))
-        ->assertSee('class="order-proof-pdf"', false);
+        ->assertSee('class="order-proof-pdf"', false)
+        ->assertSee('data-proof-dialog', false)
+        ->assertSee('data-proof-open', false)
+        ->assertSee('data-proof-kind="document"', false)
+        ->assertSee('data-proof-zoom', false);
     $proofResponse = $this->get(route('admin.orders.payment-proof', $order))
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
@@ -165,6 +171,8 @@ it('reserves stock for a customer order and counts sales only after completion',
     $this->get(route('admin.orders.index'))
         ->assertSee(__('store.accept_order'))
         ->assertSee('value="payment_confirmed"', false)
+        ->assertSee('data-proof-open', false)
+        ->assertSee('data-proof-dialog', false)
         ->assertSee('data-order-url="'.route('admin.orders.show', $order).'"', false);
     $this->get(route('admin.orders.queue'))
         ->assertDontSee('data-order-url="'.route('admin.orders.show', $order).'"', false);
@@ -190,6 +198,24 @@ it('reserves stock for a customer order and counts sales only after completion',
     $this->get(route('product-details.show', $product))
         ->assertOk()
         ->assertSee('2 terjual');
+});
+
+it('offers a zoomable dialog for image payment proofs in the orders list', function () {
+    Storage::fake('local');
+    $admin = User::factory()->create(['is_admin' => true]);
+    Order::query()->create([
+        'status' => 'payment_submitted',
+        'source' => 'storefront',
+        'total' => '12000.00',
+        'payment_proof_path' => 'payment-proofs/receipt.webp',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.orders.index'))
+        ->assertOk()
+        ->assertSee('data-proof-kind="image"', false)
+        ->assertSee('data-proof-zoom', false)
+        ->assertSee('data-proof-open-original', false);
 });
 
 it('keeps a product active when a customer reserves its final stock', function () {
@@ -323,6 +349,10 @@ it('removes buyer password fields when an order is completed', function () {
         ->assertRedirect(route('admin.orders.show', $order));
 
     expect($item->fresh()->customer_details['purchase_details']['login_secret'])->toBe($password);
+    $this->get(route('admin.orders.show', $order))
+        ->assertSee('type="password" value="'.$password.'"', false)
+        ->assertSee('data-sensitive-toggle', false)
+        ->assertSee('data-sensitive-copy', false);
 
     $this->patch(route('admin.orders.status', $order), ['status' => 'completed'])
         ->assertRedirect(route('admin.orders.show', $order));
