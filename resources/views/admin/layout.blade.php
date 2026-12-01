@@ -708,6 +708,9 @@
             </div>
             <div class="admin-nav-group">
                 <p class="admin-nav-label">Settings</p>
+                <a href="{{ route('admin.seo-settings.index') }}" class="{{ request()->routeIs('admin.seo-settings.*') ? 'active' : '' }}">
+                    <x-admin-icon name="settings" class="admin-nav-icon" /><span class="admin-nav-text">SEO Templates</span>
+                </a>
                 <a href="{{ route('admin.rates.index') }}" class="{{ request()->routeIs('admin.rates.*') ? 'active' : '' }}">
                     <x-admin-icon name="settings" class="admin-nav-icon" /><span class="admin-nav-text">Rates</span>
                 </a>

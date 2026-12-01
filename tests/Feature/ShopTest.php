@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductCurrencyRate;
 use App\Models\ProductReview;
 use App\Models\ProductVariant;
+use App\Models\StoreSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -123,26 +124,30 @@ it('describes the game catalog and each filtered shop category level', function 
         ])).'"', false);
 });
 
-it('uses the product description or a product-specific fallback in search metadata', function () {
+it('uses the global product description template in search metadata', function () {
+    $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
+    $itemCategory = ItemCategory::factory()->create(['name' => 'Joki']);
     $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
         'name' => 'Celestial Blade',
         'description' => 'A rare weapon with enhanced stats for your adventure.',
     ]);
     $product->variants()->update(['stock' => 3]);
 
     $this->get(route('product-details.show', $product))
-        ->assertSee('name="description" content="'.e('Celestial Blade. A rare weapon with enhanced stats for your adventure.').'"', false)
-        ->assertSee('property="og:description" content="'.e('Celestial Blade. A rare weapon with enhanced stats for your adventure.').'"', false);
+        ->assertSee('name="description" content="'.e('Dapatkan Celestial Blade untuk game Blox Fruit dengan harga terbaik, aman, dan terpercaya hanya di Meo Xstore.').'"', false)
+        ->assertSee('A rare weapon with enhanced stats for your adventure.');
 
     $productWithoutDescription = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
         'name' => 'Mystery Bundle',
         'description' => null,
     ]);
 
     $this->get(route('product-details.show', $productWithoutDescription))
-        ->assertSee('name="description" content="'.e(__('store.product_meta_description', [
-            'product' => 'Mystery Bundle',
-        ])).'"', false);
+        ->assertSee('name="description" content="'.e('Dapatkan Mystery Bundle untuk game Blox Fruit dengan harga terbaik, aman, dan terpercaya hanya di Meo Xstore.').'"', false);
 });
 
 it('uses manual product SEO metadata and escapes it in the page head', function () {
@@ -199,7 +204,8 @@ it('uses the most specific manual category description and falls back up the hie
         ->assertSee('name="description" content="Manual game page description."', false);
 });
 
-it('keeps item category SEO descriptions separate from product metadata', function () {
+it('keeps category descriptions separate from product SEO templates', function () {
+    $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruits']);
     $itemCategory = ItemCategory::factory()->create([
         'name' => 'Joki',
         'meta_description' => 'Custom [kategori item] [nama produk] Blox Fruits terpercaya di MeoXStore.',
@@ -210,6 +216,7 @@ it('keeps item category SEO descriptions separate from product metadata', functi
         'meta_description' => 'Layanan [kategori item] untuk [nama produk] di Blox Fruits.',
     ]);
     $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
         'name' => 'Carry Sea 3',
         'item_category_id' => $itemCategory->id,
         'description' => 'A useful product description.',
@@ -218,14 +225,13 @@ it('keeps item category SEO descriptions separate from product metadata', functi
     $product->itemSubcategories()->attach($subcategory);
 
     $this->get(route('product-details.show', $product))
-        ->assertSee('name="description" content="Carry Sea 3. A useful product description."', false)
+        ->assertSee('name="description" content="Dapatkan Carry Sea 3 untuk game Blox Fruits dengan harga terbaik, aman, dan terpercaya hanya di Meo Xstore."', false)
+        ->assertSee('A useful product description.')
         ->assertDontSee('Layanan Sea 3 untuk Carry Sea 3 di Blox Fruits.');
 
     $product->update(['description' => null]);
     $this->get(route('product-details.show', $product))
-        ->assertSee('name="description" content="'.e(__('store.product_meta_description', [
-            'product' => 'Carry Sea 3',
-        ])).'"', false)
+        ->assertSee('name="description" content="Dapatkan Carry Sea 3 untuk game Blox Fruits dengan harga terbaik, aman, dan terpercaya hanya di Meo Xstore."', false)
         ->assertDontSee('Layanan Sea 3 untuk Carry Sea 3 di Blox Fruits.')
         ->assertDontSee('Custom Joki Carry Sea 3 Blox Fruits terpercaya di MeoXStore.');
 
@@ -371,6 +377,75 @@ it('uses actual sales and review ratings for daily picks', function () {
                 && (int) $dailyPick->sold_quantity === 3
                 && (float) $dailyPick->reviews_avg_rating === 4.0;
         });
+});
+
+it('shows up to ten unique recent products from completed purchases on the homepage', function () {
+    $this->travelTo(Carbon::parse('2026-01-15 10:00:00'));
+
+    $buyer = User::factory()->create();
+    $products = Product::factory()->count(12)->create();
+    foreach ($products as $index => $product) {
+        $product->variants()->update(['stock' => 10, 'maximum_quantity' => 10]);
+        $order = Order::query()->create([
+            'user_id' => $buyer->id,
+            'status' => 'completed',
+            'completed_at' => now()->subMinutes(12 - $index),
+            'total' => 500,
+        ]);
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'variant_name' => 'Standard',
+            'quantity' => 1,
+            'unit_price' => 500,
+        ]);
+    }
+
+    $latestProduct = $products->firstOrFail();
+    $repeatPurchase = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'completed',
+        'completed_at' => now(),
+        'total' => 500,
+    ]);
+    $repeatPurchase->items()->create([
+        'product_id' => $latestProduct->id,
+        'product_name' => $latestProduct->name,
+        'variant_name' => 'Standard',
+        'quantity' => 1,
+        'unit_price' => 500,
+    ]);
+
+    $pendingProduct = Product::factory()->create(['name' => 'Not a completed purchase']);
+    $pendingProduct->variants()->update(['stock' => 10, 'maximum_quantity' => 10]);
+    $pendingOrder = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'pending',
+        'total' => 500,
+    ]);
+    $pendingOrder->items()->create([
+        'product_id' => $pendingProduct->id,
+        'product_name' => $pendingProduct->name,
+        'variant_name' => 'Standard',
+        'quantity' => 1,
+        'unit_price' => 500,
+    ]);
+
+    $response = $this->get(route('home'))
+        ->assertSee(__('store.last_buy_label'))
+        ->assertSee(__('store.last_buy_title'))
+        ->assertViewHas('lastBuyProducts', function ($lastBuyProducts) use ($latestProduct, $products): bool {
+            $expectedProductIds = collect([$latestProduct->id])
+                ->merge($products->slice(3, 9)->reverse()->modelKeys())
+                ->all();
+
+            return $lastBuyProducts->modelKeys() === $expectedProductIds;
+        })
+        ->assertDontSee('Not a completed purchase');
+
+    expect(substr_count($response->getContent(), 'data-last-buy'))
+        ->toBe(1);
+    $response->assertSee('href="'.route('product-details.show', ['product' => $latestProduct->slug]).'"', false);
 });
 
 it('limits mobile shop pagination to five page numbers with arrow-only controls', function () {
@@ -1068,14 +1143,117 @@ it('includes the game category in the product page title', function () {
     $this->travelTo(Carbon::parse('2026-11-15 12:00:00'));
 
     $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
+    $itemCategory = ItemCategory::factory()->create(['name' => 'Joki']);
     $product = Product::factory()->create([
         'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
         'name' => '100 Level',
         'status' => 'active',
     ]);
 
     $this->get(route('product-details.show', $product))
-        ->assertSee('<title>100 Level Blox Fruit Termurah November 2026 | Meoxstore</title>', false);
+        ->assertSee('<title>Blox Fruit Joki 100 Level November 2026 Terpercaya | Meo Xstore</title>', false);
+});
+
+it('uses independent category fallbacks and dynamic placeholders for product metadata', function () {
+    $this->travelTo(Carbon::parse('2026-11-15 12:00:00'));
+
+    $gameCategory = GameCategory::factory()->create([
+        'name' => 'Blox Fruit',
+        'seo_title_template' => 'Game {product_name}',
+        'seo_description_template' => 'Game description {product_name}',
+    ]);
+    $itemCategory = ItemCategory::factory()->create([
+        'name' => 'Joki',
+        'seo_title_template' => 'Category {product_name}',
+        'seo_description_template' => 'Category description for {product_name}.',
+    ]);
+    $subcategory = ItemCategory::factory()->create([
+        'name' => 'Sword Boost',
+        'parent_id' => $itemCategory->id,
+        'seo_title_template' => 'Subcategory {product_name} {month} {year}',
+    ]);
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+        'name' => 'Farm Sword',
+    ]);
+    $product->itemSubcategories()->attach($subcategory);
+
+    $this->get(route('product-details.show', $product))
+        ->assertSee('<title>Subcategory Farm Sword November 2026</title>', false)
+        ->assertSee('name="description" content="Category description for Farm Sword."', false);
+
+    expect($product->fresh()->meta_title)->toBeNull()
+        ->and($product->fresh()->meta_description)->toBeNull();
+});
+
+it('uses configurable global product templates when category templates are empty', function () {
+    $this->travelTo(Carbon::parse('2026-11-15 12:00:00'));
+    StoreSetting::current()->update([
+        'seo_templates' => [
+            'product_title' => 'Global {game_name} {product_name} {month} {year}',
+            'product_description' => 'Global description for {product_name}.',
+        ],
+    ]);
+    $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
+    $itemCategory = ItemCategory::factory()->create(['name' => 'Joki']);
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+        'name' => 'Storm Sword',
+    ]);
+
+    $this->get(route('product-details.show', $product))
+        ->assertSee('<title>Global Blox Fruit Storm Sword November 2026</title>', false)
+        ->assertSee('name="description" content="Global description for Storm Sword."', false);
+});
+
+it('uses manual product metadata without replacing automatic metadata fields', function () {
+    $this->travelTo(Carbon::parse('2026-11-15 12:00:00'));
+
+    $gameCategory = GameCategory::factory()->create([
+        'name' => 'Blox Fruit',
+        'seo_title_template' => 'Automatic {product_name} {year}',
+        'seo_description_template' => 'Automatic description for {product_name}.',
+    ]);
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'name' => 'Manual Sword',
+        'meta_title' => 'Manual title',
+    ]);
+
+    $this->get(route('product-details.show', $product))
+        ->assertSee('<title>Manual title</title>', false)
+        ->assertSee('name="description" content="Automatic description for Manual Sword."', false);
+
+    expect($product->fresh()->meta_title)->toBe('Manual title')
+        ->and($product->fresh()->meta_description)->toBeNull();
+
+    $productWithManualDescription = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'name' => 'Second Sword',
+        'meta_description' => 'Manual description.',
+    ]);
+
+    $this->get(route('product-details.show', $productWithManualDescription))
+        ->assertSee('<title>Automatic Second Sword 2026</title>', false)
+        ->assertSee('name="description" content="Manual description."', false);
+
+    expect($productWithManualDescription->fresh()->meta_title)->toBeNull()
+        ->and($productWithManualDescription->fresh()->meta_description)->toBe('Manual description.');
+});
+
+it('renders game-specific metadata on filtered shop pages', function () {
+    $gameCategory = GameCategory::factory()->create([
+        'name' => 'Blox Fruit',
+        'seo_title_template' => 'Best items for {game_name}',
+        'seo_description_template' => 'Browse trusted items for {game_name}.',
+    ]);
+
+    $this->get(route('shop.category', ['game' => $gameCategory->slug]))
+        ->assertSee('<title>Best items for Blox Fruit</title>', false)
+        ->assertSee('name="description" content="Browse trusted items for Blox Fruit."', false);
 });
 
 it('filters shop products by selected game and renders server-side item category links', function () {

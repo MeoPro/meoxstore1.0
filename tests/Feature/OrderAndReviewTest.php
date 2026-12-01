@@ -144,8 +144,7 @@ it('reserves stock for a customer order and counts sales only after completion',
     Mail::assertQueued(BuyerOrderUpdate::class, fn (BuyerOrderUpdate $mail): bool => $mail->order->is($order)
         && $mail->type === BuyerOrderUpdateType::PaymentSubmitted
         && $mail->hasTo($buyer->email));
-    Mail::assertQueued(PaymentProofReceived::class, fn (PaymentProofReceived $mail): bool => $mail->order->is($order)
-        && $mail->hasTo('devanoivan@gmail.com'));
+    Mail::assertNotQueued(PaymentProofReceived::class);
     Storage::disk('local')->assertExists($order->fresh()->payment_proof_path);
     $this->get(route('orders.show', $order))
         ->assertSee(Storage::disk('public')->url('products/fruit-pack.webp'), false)

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\GameCategory;
 use App\Models\ItemCategory;
 use App\Models\Product;
+use App\Rules\ValidSeoTemplate;
+use App\Services\SeoTemplateRenderer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,6 +20,8 @@ use Throwable;
 
 class GameCategoryController extends Controller
 {
+    public function __construct(private SeoTemplateRenderer $seoTemplateRenderer) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -49,6 +53,7 @@ class GameCategoryController extends Controller
             'categoryType' => 'game',
             'title' => 'Add Game Category',
             'routePrefix' => 'admin.game-categories',
+            'placeholderDescriptions' => $this->seoTemplateRenderer->placeholderDescriptions(),
         ]);
     }
 
@@ -60,6 +65,8 @@ class GameCategoryController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('game_categories', 'name')],
             'meta_description' => ['nullable', 'string', 'max:320'],
+            'seo_title_template' => ['nullable', 'string', 'max:255', new ValidSeoTemplate],
+            'seo_description_template' => ['nullable', 'string', 'max:320', new ValidSeoTemplate],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
@@ -69,6 +76,8 @@ class GameCategoryController extends Controller
             $category = GameCategory::create([
                 'name' => $validated['name'],
                 'meta_description' => $validated['meta_description'] ?? null,
+                'seo_title_template' => $validated['seo_title_template'] ?? null,
+                'seo_description_template' => $validated['seo_description_template'] ?? null,
                 'status' => $validated['status'] ?? 'active',
                 'image' => $imagePath,
             ]);
@@ -105,6 +114,7 @@ class GameCategoryController extends Controller
             'categoryType' => 'game',
             'title' => 'Edit Game Category',
             'routePrefix' => 'admin.game-categories',
+            'placeholderDescriptions' => $this->seoTemplateRenderer->placeholderDescriptions(),
         ]);
     }
 
@@ -116,6 +126,8 @@ class GameCategoryController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('game_categories', 'name')->ignore($gameCategory)],
             'meta_description' => ['nullable', 'string', 'max:320'],
+            'seo_title_template' => ['nullable', 'string', 'max:255', new ValidSeoTemplate],
+            'seo_description_template' => ['nullable', 'string', 'max:320', new ValidSeoTemplate],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
@@ -126,6 +138,8 @@ class GameCategoryController extends Controller
             $gameCategory->update([
                 'name' => $validated['name'],
                 'meta_description' => $validated['meta_description'] ?? null,
+                'seo_title_template' => $validated['seo_title_template'] ?? null,
+                'seo_description_template' => $validated['seo_description_template'] ?? null,
                 'status' => $validated['status'] ?? $gameCategory->status,
                 'image' => $imagePath ?? $previousImage,
             ]);

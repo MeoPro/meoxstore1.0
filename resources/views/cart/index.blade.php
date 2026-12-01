@@ -15,6 +15,23 @@
         'resources/js/app.js',
     ])
     <style>
+        .cart-page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+        .cart-page main.cart-main { flex: 1 0 auto; margin-top: 0; min-height: 18rem; width: 100%; }
+        .cart-page > .storefront-footer { flex: 0 0 auto; margin-top: auto; }
+        .cart-empty-state {
+            align-items: flex-start;
+            background: #fff;
+            border: 1px solid #e6eaef;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 640px;
+            padding: 24px;
+        }
+        .cart-empty-state h1 { color: #182230; font-size: 22px; font-weight: 650; margin: 0; }
+        .cart-empty-description { color: #697586; margin: 0 !important; }
+        .cart-empty-button { align-items: center; display: inline-flex; min-height: 44px; }
         .cart-layout { align-items: start; display: grid; gap: 36px; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
         .cart-items { min-width: 0; }
         .cart-toolbar { align-items: center; border-bottom: 1px solid #e3e7ec; display: flex; gap: 18px; justify-content: space-between; padding: 14px 0; }
@@ -156,6 +173,9 @@
             }
             .cart-page .header-area,
             .cart-page .page-heading.header-text { display: none !important; }
+            .cart-page main.cart-main { padding-top: 76px; }
+            .cart-empty-state { border-radius: 16px; padding: 20px; }
+            .cart-empty-state h1 { font-size: 19px; }
             .cart-mobile-topbar {
                 align-items: center;
                 background: #fff;
@@ -587,7 +607,7 @@
             <span class="breadcrumb"><a href="{{ route('home') }}">{{ __('store.home') }}</a> &gt; {{ __('store.cart') }}</span>
         </div></div></div>
     </div>
-    <main class="section">
+    <main class="section cart-main">
         <div class="container">
             @if (session('success'))
                 <div class="alert alert-success" role="status">{{ session('success') }}</div>
@@ -598,10 +618,10 @@
             <div class="alert alert-danger" role="alert" data-cart-quantity-error hidden></div>
             <section>
                 @if ($items->isEmpty())
-                    <div class="cart-panel">
+                    <div class="cart-panel cart-empty-state">
                         <h1 class="h3">{{ __('store.cart_title') }}</h1>
-                        <p class="text-secondary my-4">{{ __('store.empty_cart') }}</p>
-                        <a class="btn btn-primary rounded-pill" href="{{ route('shop') }}">{{ __('store.continue_shopping') }}</a>
+                        <p class="cart-empty-description">{{ __('store.empty_cart') }}</p>
+                        <a class="btn btn-primary rounded-pill cart-empty-button" href="{{ route('shop') }}">{{ __('store.continue_shopping') }}</a>
                     </div>
                 @else
                     <form id="cart-checkout-form" method="POST" action="{{ route('cart.checkout') }}">

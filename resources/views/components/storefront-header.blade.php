@@ -3,6 +3,7 @@
 <header @class([
     'header-area',
     'header-sticky',
+    'background-header' => request()->routeIs('cart.index'),
     'header-scroll-toggle' => request()->routeIs('profile.*', 'checkout.show', 'orders.show', 'orders.lookup*'),
     'header-has-storefront-rating' => $storefrontRatingAverage !== null,
 ])>

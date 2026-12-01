@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductCurrencyRate;
 use App\Models\ProductVariant;
 use App\Services\AccountListingFormatter;
+use App\Services\SeoTemplateRenderer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -19,6 +20,7 @@ class ShopController extends Controller
 {
     public function __construct(
         private readonly AccountListingFormatter $accountListingFormatter,
+        private readonly SeoTemplateRenderer $seoTemplateRenderer,
     ) {}
 
     public function index(Request $request): View
@@ -105,7 +107,14 @@ class ShopController extends Controller
                 }
             })
             ->orderBy('name')
-            ->get(['id', 'name', 'slug', 'meta_description']);
+            ->get([
+                'id',
+                'name',
+                'slug',
+                'meta_description',
+                'seo_title_template',
+                'seo_description_template',
+            ]);
         $itemCategorySlug = $request->route('item_category') ?? $request->query('item_category');
         abort_unless($itemCategorySlug === null || is_string($itemCategorySlug), 400);
         $selectedItemCategory = $itemCategorySlug === null || $itemCategorySlug === ''
@@ -133,7 +142,15 @@ class ShopController extends Controller
                         ->when($hasGameFilter, fn (Builder $productQuery) => $productQuery->where('game_category_id', $selectedGameCategoryId));
                 })
                 ->orderBy('name')
-                ->get(['id', 'parent_id', 'name', 'slug', 'meta_description']);
+                ->get([
+                    'id',
+                    'parent_id',
+                    'name',
+                    'slug',
+                    'meta_description',
+                    'seo_title_template',
+                    'seo_description_template',
+                ]);
         $itemSubcategorySlug = $request->route('item_subcategory') ?? $request->query('item_subcategory');
         abort_unless($itemSubcategorySlug === null || is_string($itemSubcategorySlug), 400);
         $selectedItemSubcategory = $itemSubcategorySlug === null || $itemSubcategorySlug === ''
@@ -240,6 +257,24 @@ class ShopController extends Controller
         $shopMetaDescription = $selectedItemSubcategory?->metaDescriptionFor()
             ?? $selectedItemCategory?->metaDescriptionFor()
             ?? $selectedGameCategory?->meta_description;
+        $seoValues = $this->seoTemplateRenderer->values(
+            gameName: $selectedGameCategory?->name ?? '',
+            itemCategoryName: $selectedItemCategory?->localizedName() ?? '',
+            subcategoryName: $selectedItemSubcategory?->localizedName() ?? '',
+        );
+        $shopMetaTitle = $this->seoTemplateRenderer->renderFirst([
+            $selectedItemSubcategory?->seo_title_template,
+            $selectedItemCategory?->seo_title_template,
+            $selectedGameCategory?->seo_title_template,
+        ], $seoValues);
+
+        if ($shopMetaDescription === null) {
+            $shopMetaDescription = $this->seoTemplateRenderer->renderFirst([
+                $selectedItemSubcategory?->seo_description_template,
+                $selectedItemCategory?->seo_description_template,
+                $selectedGameCategory?->seo_description_template,
+            ], $seoValues);
+        }
 
         if ($shopMetaDescription === null) {
             $shopMetaDescription = Str::limit(Str::squish(
@@ -264,6 +299,7 @@ class ShopController extends Controller
             'searchTerm' => $searchTerm,
             'minimumPriceFilter' => $minimumPriceFilter,
             'maximumPriceFilter' => $maximumPriceFilter,
+            'metaTitle' => $shopMetaTitle,
             'metaDescription' => $shopMetaDescription,
         ]);
     }

@@ -6,19 +6,21 @@ use App\Models\ItemCategory;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductCurrencyRate;
+use App\Models\StoreSetting;
 use App\Services\AccountListingFormatter;
+use App\Services\SeoTemplateRenderer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class ProductDetailsController extends Controller
 {
     public function __construct(
         private readonly AccountListingFormatter $accountListingFormatter,
+        private readonly SeoTemplateRenderer $seoTemplateRenderer,
     ) {}
 
     public function index(): RedirectResponse
@@ -54,9 +56,9 @@ class ProductDetailsController extends Controller
         }
 
         $product->load([
-            'gameCategory:id,name,slug',
-            'itemCategory:id,name,slug,bobux_type,uses_robux',
-            'itemSubcategories:id,parent_id,name,slug',
+            'gameCategory:id,name,slug,seo_title_template,seo_description_template',
+            'itemCategory:id,name,slug,bobux_type,uses_robux,seo_title_template,seo_description_template',
+            'itemSubcategories:id,parent_id,name,slug,seo_title_template,seo_description_template',
             'reviews' => fn ($query) => $query->where('is_hidden', false)->with('user:id,name')->latest()->limit(20),
             'variants' => fn ($query) => $query
                 ->where('status', 'active')
@@ -78,11 +80,37 @@ class ProductDetailsController extends Controller
         if ($product->is_account_listing) {
             $productDescription = $this->accountListingFormatter->stylizeAccountCategoryLabels($productDescription);
         }
+        $seoValues = $this->seoTemplateRenderer->values(
+            $product->localizedName(),
+            $product->gameCategory?->name ?? '',
+            $product->itemCategory?->localizedName() ?? '',
+            $product->itemSubcategories->first()?->localizedName() ?? '',
+        );
+        $globalSeoTemplates = StoreSetting::current()->seoTemplates();
+        $subcategoryTitleTemplates = $product->itemSubcategories
+            ->pluck('seo_title_template')
+            ->filter(fn (?string $template): bool => filled($template))
+            ->all();
+        $subcategoryDescriptionTemplates = $product->itemSubcategories
+            ->pluck('seo_description_template')
+            ->filter(fn (?string $template): bool => filled($template))
+            ->all();
+        $metaTitle = filled($product->meta_title)
+            ? $product->meta_title
+            : $this->seoTemplateRenderer->renderFirst([
+                ...$subcategoryTitleTemplates,
+                $product->itemCategory?->seo_title_template,
+                $product->gameCategory?->seo_title_template,
+                $globalSeoTemplates['product_title'],
+            ], $seoValues);
         $metaDescription = filled($product->meta_description)
             ? $product->meta_description
-            : (filled($product->description)
-                ? Str::limit(Str::squish($product->localizedName().'. '.strip_tags($productDescription)), 160)
-                : __('store.product_meta_description', ['product' => $product->localizedName()]));
+            : $this->seoTemplateRenderer->renderFirst([
+                ...$subcategoryDescriptionTemplates,
+                $product->itemCategory?->seo_description_template,
+                $product->gameCategory?->seo_description_template,
+                $globalSeoTemplates['product_description'],
+            ], $seoValues);
 
         $currencyRates = ProductCurrencyRate::current();
         $availableVariants = $product->variants->where('stock', '>', 0);
@@ -190,6 +218,7 @@ class ProductDetailsController extends Controller
             'product' => $product,
             'productDescription' => $productDescription,
             'metaDescription' => $metaDescription,
+            'metaTitle' => $metaTitle,
             'selectedVariant' => $selectedVariant,
             'currencyRates' => $currencyRates,
             'selectedCurrency' => $selectedCurrency,

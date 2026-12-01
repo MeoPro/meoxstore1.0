@@ -26,11 +26,28 @@
                 <div class="form-text">
                     Used for search results when this game, category, or subcategory is selected. Leave blank for an automatic description.
                     @if ($categoryType === 'item')
-                        Product pages can use <code>[kategori item]</code> and <code>[nama produk]</code>. A product uses its subcategory description first, then its parent category.
+                        Legacy category-page placeholders <code>[kategori item]</code> and <code>[nama produk]</code> are supported. Product metadata uses the SEO templates below, not this category description.
                     @endif
                 </div>
                 @error('meta_description')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
+            <div class="col-12">
+                <h2 class="fs-6 fw-semibold mb-1">SEO templates</h2>
+                <p class="form-text">These templates control this category page and can be used as product metadata fallbacks. Leave either field blank to continue to the next fallback level.</p>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="seo_title_template">Meta title template <span class="text-muted">(optional)</span></label>
+                <input class="form-control @error('seo_title_template') is-invalid @enderror" id="seo_title_template" name="seo_title_template" value="{{ old('seo_title_template', $category->seo_title_template) }}" maxlength="255" list="seo-template-placeholders" data-seo-template-input="category-title">
+                <div class="form-text">Preview: <span data-seo-template-preview="category-title"></span></div>
+                @error('seo_title_template')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="seo_description_template">Meta description template <span class="text-muted">(optional)</span></label>
+                <textarea class="form-control @error('seo_description_template') is-invalid @enderror" id="seo_description_template" name="seo_description_template" rows="3" maxlength="320" list="seo-template-placeholders" data-seo-template-input="category-description">{{ old('seo_description_template', $category->seo_description_template) }}</textarea>
+                <div class="form-text">Preview: <span data-seo-template-preview="category-description"></span></div>
+                @error('seo_description_template')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            @include('admin.seo-settings._placeholders')
             @if ($categoryType === 'item')
                 <div class="col-12 col-md-6">
                     <label class="form-label" for="game_category_id">Game</label>

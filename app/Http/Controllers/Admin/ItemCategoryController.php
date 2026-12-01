@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\GameCategory;
 use App\Models\ItemCategory;
 use App\Models\Product;
+use App\Rules\ValidSeoTemplate;
+use App\Services\SeoTemplateRenderer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +21,8 @@ use Throwable;
 
 class ItemCategoryController extends Controller
 {
+    public function __construct(private SeoTemplateRenderer $seoTemplateRenderer) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -67,6 +71,7 @@ class ItemCategoryController extends Controller
                 selectedId: filter_var($request->old('parent_id'), FILTER_VALIDATE_INT) ?: null,
             ),
             'selectedGameCategoryId' => $request->old('game_category_id'),
+            'placeholderDescriptions' => $this->seoTemplateRenderer->placeholderDescriptions(),
         ]);
     }
 
@@ -129,6 +134,8 @@ class ItemCategoryController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:320'],
+            'seo_title_template' => ['nullable', 'string', 'max:255', new ValidSeoTemplate],
+            'seo_description_template' => ['nullable', 'string', 'max:320', new ValidSeoTemplate],
             'game_category_id' => [
                 'required',
                 'integer',
@@ -154,6 +161,8 @@ class ItemCategoryController extends Controller
                     [
                         'parent_id' => $parentCategory?->id,
                         'meta_description' => $validated['meta_description'] ?? null,
+                        'seo_title_template' => $validated['seo_title_template'] ?? null,
+                        'seo_description_template' => $validated['seo_description_template'] ?? null,
                         'bobux_type' => $parentCategory === null ? $bobuxType : null,
                         'uses_robux' => $parentCategory === null
                             && in_array($bobuxType, ['gift_ingame', 'gamepass_5_days'], true),
@@ -230,6 +239,7 @@ class ItemCategoryController extends Controller
             'selectedGameCategoryId' => ($itemCategory->parent?->gameCategories() ?? $itemCategory->gameCategories())
                 ->orderBy('game_categories.name')
                 ->value('game_categories.id'),
+            'placeholderDescriptions' => $this->seoTemplateRenderer->placeholderDescriptions(),
         ]);
     }
 
@@ -241,6 +251,8 @@ class ItemCategoryController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255', Rule::unique('item_categories', 'name')->ignore($itemCategory)],
             'meta_description' => ['nullable', 'string', 'max:320'],
+            'seo_title_template' => ['nullable', 'string', 'max:255', new ValidSeoTemplate],
+            'seo_description_template' => ['nullable', 'string', 'max:320', new ValidSeoTemplate],
             'game_category_id' => [
                 'required',
                 'integer',
@@ -268,6 +280,8 @@ class ItemCategoryController extends Controller
                 $itemCategory->update([
                     'name' => $validated['name'],
                     'meta_description' => $validated['meta_description'] ?? null,
+                    'seo_title_template' => $validated['seo_title_template'] ?? null,
+                    'seo_description_template' => $validated['seo_description_template'] ?? null,
                     'parent_id' => $parentCategory?->id,
                     'bobux_type' => $parentCategory === null ? $bobuxType : null,
                     'uses_robux' => $parentCategory === null

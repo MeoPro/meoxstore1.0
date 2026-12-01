@@ -58,6 +58,30 @@ class HomeController extends Controller
                 ->whereHas('variants', $availableVariants)
                 ->get();
 
+        $lastBuyProductIds = OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('products', 'products.id', '=', 'order_items.product_id')
+            ->where('orders.status', 'completed')
+            ->where('products.status', 'active')
+            ->whereHas('product', fn (Builder $query) => $query->whereHas('variants', $availableVariants))
+            ->select('order_items.product_id')
+            ->groupBy('order_items.product_id')
+            ->orderByRaw('MAX(COALESCE(orders.completed_at, orders.created_at)) DESC')
+            ->orderByRaw('MAX(orders.id) DESC')
+            ->orderByRaw('MAX(order_items.id) DESC')
+            ->limit(10)
+            ->pluck('order_items.product_id');
+
+        $lastBuyProducts = $lastBuyProductIds->isEmpty()
+            ? collect()
+            : $this->homepageProductCardQuery()
+                ->whereKey($lastBuyProductIds)
+                ->where('status', 'active')
+                ->whereHas('variants', $availableVariants)
+                ->get()
+                ->sortBy(fn (Product $product): int|false => $lastBuyProductIds->search($product->id))
+                ->values();
+
         $bestSellingGameCategoryIds = Product::query()
             ->join('order_items', 'order_items.product_id', '=', 'products.id')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
@@ -128,6 +152,7 @@ class HomeController extends Controller
         return view('home', [
             'trendingItems' => $trendingItems,
             'dailyPicks' => $dailyPicks,
+            'lastBuyProducts' => $lastBuyProducts,
             'bestSellingGameCategories' => $bestSellingGameCategories,
             'bestSellingItemCategories' => $bestSellingItemCategories,
             'currencyRates' => ProductCurrencyRate::current(),

@@ -2,21 +2,10 @@
 <html lang="{{ app()->getLocale() }}">
 <head>
   @php
-    $productPageTitle = $product->localizedName();
-    $gameCategoryName = $product->gameCategory?->name;
-
-    if ($gameCategoryName !== null && mb_stripos($productPageTitle, $gameCategoryName) === false) {
-        $productPageTitle .= ' '.$gameCategoryName;
-    }
-
-    $productPageTitle = __('store.product_seo_title', [
-        'product' => $productPageTitle,
-        'period' => now()->locale(app()->getLocale())->translatedFormat('F Y'),
-    ]);
   @endphp
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ $productPageTitle }} | Meoxstore</title>
+  <title>{{ $metaTitle }}</title>
   <meta name="description" content="{{ $metaDescription }}">
   <meta property="og:description" content="{{ $metaDescription }}">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">

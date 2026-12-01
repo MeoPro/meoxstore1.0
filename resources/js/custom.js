@@ -877,6 +877,7 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 	"use strict";
 
 	var previousScroll = $(window).scrollTop();
+	var isCartPage = document.body.classList.contains("cart-page");
 
 	$(window).scroll(function() {
 	  var scroll = $(window).scrollTop();
@@ -884,7 +885,7 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 	  var header = $('header.header-area').height();
 	  var threshold = box === undefined ? 1 : box - header;
 
-	  if (scroll >= threshold) {
+	  if (isCartPage || scroll >= threshold) {
 	    $("header").addClass("background-header");
 	  } else {
 	    $("header").removeClass("background-header");

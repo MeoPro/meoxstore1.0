@@ -32,8 +32,13 @@ class TelegramBotApi
      * @param  array<string, mixed>|null  $replyMarkup
      * @return array<string, mixed>
      */
-    public function sendMessage(string $chatId, string $text, ?array $replyMarkup = null, ?string $parseMode = null): array
-    {
+    public function sendMessage(
+        string $chatId,
+        string $text,
+        ?array $replyMarkup = null,
+        ?string $parseMode = null,
+        int $timeout = 60,
+    ): array {
         $parameters = [
             'chat_id' => $chatId,
             'text' => $text,
@@ -48,7 +53,7 @@ class TelegramBotApi
             $parameters['parse_mode'] = $parseMode;
         }
 
-        return $this->call('sendMessage', $parameters);
+        return $this->call('sendMessage', $parameters, $timeout);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\AuthorizeOrderAccess;
+use App\Actions\SendOrderTelegramNotification;
 use App\Models\Order;
 use App\Models\OrderMessage;
 use Illuminate\Http\JsonResponse;
@@ -12,7 +13,10 @@ use Illuminate\Support\Facades\DB;
 
 class OrderMessageController extends Controller
 {
-    public function __construct(private AuthorizeOrderAccess $authorizeOrderAccess) {}
+    public function __construct(
+        private AuthorizeOrderAccess $authorizeOrderAccess,
+        private SendOrderTelegramNotification $sendOrderTelegramNotification,
+    ) {}
 
     public function poll(Request $request, Order $order): JsonResponse
     {
@@ -34,17 +38,21 @@ class OrderMessageController extends Controller
             'body' => ['required', 'string', 'max:2000'],
         ]);
 
-        DB::transaction(function () use ($request, $order, $isAdminRoute, $validated): void {
+        $message = DB::transaction(function () use ($request, $order, $isAdminRoute, $validated): OrderMessage {
             $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
             $this->authorizeParticipant($request, $lockedOrder, $isAdminRoute);
             $this->ensureChatIsOpen($lockedOrder);
 
-            $lockedOrder->messages()->create([
+            return $lockedOrder->messages()->create([
                 'user_id' => $request->user()?->id,
                 'sender_type' => $isAdminRoute ? 'admin' : 'buyer',
                 'body' => $validated['body'],
             ]);
         });
+
+        if (! $isAdminRoute) {
+            $this->sendOrderTelegramNotification->notifyBuyerMessage($message);
+        }
 
         if ($request->expectsJson()) {
             return response()->json([

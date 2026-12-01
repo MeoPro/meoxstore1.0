@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\PerformanceController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductCurrencyRateController;
 use App\Http\Controllers\Admin\ProductReviewController as AdminProductReviewController;
+use App\Http\Controllers\Admin\SeoSettingsController;
 use App\Http\Controllers\Admin\SocialLinkController;
 use App\Http\Controllers\Admin\SystemStatusController;
 use App\Http\Controllers\Admin\UserController;
@@ -143,6 +144,8 @@ Route::middleware('auth')->group(function () {
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
     Route::get('system-status', [SystemStatusController::class, 'index'])->name('system-status.index');
+    Route::get('seo-settings', [SeoSettingsController::class, 'index'])->name('seo-settings.index');
+    Route::put('seo-settings', [SeoSettingsController::class, 'update'])->name('seo-settings.update');
     Route::get('home-banners', [HomeBannerController::class, 'index'])->name('home-banners.index');
     Route::put('home-banners', [HomeBannerController::class, 'update'])->name('home-banners.update');
     Route::post('system-status/email-test', [SystemStatusController::class, 'sendTestEmail'])

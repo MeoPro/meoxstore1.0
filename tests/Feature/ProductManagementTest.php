@@ -95,27 +95,39 @@ it('creates categories with active status and rejects duplicate names', function
 
     $this->get(route('admin.game-categories.create'))
         ->assertOk()
-        ->assertSee('name="meta_description"', false);
+        ->assertSee('name="meta_description"', false)
+        ->assertSee('name="seo_title_template"', false);
 
     $this->post(route('admin.game-categories.store'), [
         'name' => 'Blox Fruit',
         'meta_description' => 'Manual description for the Blox Fruit game page.',
+        'seo_title_template' => 'Game {game_name} {year}',
+        'seo_description_template' => 'Items for {game_name}.',
     ])
         ->assertRedirectToRoute('admin.game-categories.index');
 
     $category = GameCategory::query()->where('name', 'Blox Fruit')->firstOrFail();
     expect($category->status)->toBe('active');
     expect($category->meta_description)->toBe('Manual description for the Blox Fruit game page.');
+    expect($category->seo_title_template)->toBe('Game {game_name} {year}');
+    expect($category->seo_description_template)->toBe('Items for {game_name}.');
 
     $this->put(route('admin.game-categories.update', $category), [
         'name' => 'Blox Fruit',
         'meta_description' => 'Updated manual description for the Blox Fruit game page.',
+        'seo_title_template' => 'Updated {game_name} {year}',
+        'seo_description_template' => 'Updated items for {game_name}.',
         'status' => 'active',
     ])->assertRedirectToRoute('admin.game-categories.index');
     expect($category->fresh()->meta_description)->toBe('Updated manual description for the Blox Fruit game page.');
+    expect($category->fresh()->seo_title_template)->toBe('Updated {game_name} {year}');
 
     $this->post(route('admin.game-categories.store'), ['name' => 'Blox Fruit'])
         ->assertInvalid(['name']);
+    $this->post(route('admin.game-categories.store'), [
+        'name' => 'Invalid SEO Game',
+        'seo_title_template' => 'Game {unknown_placeholder}',
+    ])->assertSessionHasErrors(['seo_title_template']);
 
     $this->patch(route('admin.game-categories.status', $category))
         ->assertRedirect();
@@ -180,18 +192,23 @@ it('renders item category management and creates an active item category', funct
         ->assertSee('Add Item Category')
         ->assertSee('name="game_category_id"', false)
         ->assertSee('name="meta_description"', false)
+        ->assertSee('name="seo_title_template"', false)
         ->assertSee('Blox Fruit');
 
     $this->post(route('admin.item-categories.store'), [
         'name' => 'Account',
         'game_category_id' => $gameCategory->id,
         'meta_description' => 'Manual description for the account category.',
+        'seo_title_template' => 'Category {item_category} {year}',
+        'seo_description_template' => 'Browse {item_category}.',
     ])
         ->assertRedirectToRoute('admin.item-categories.index');
 
     $itemCategory = ItemCategory::query()->where('name', 'Account')->firstOrFail();
     expect($itemCategory->status)->toBe('active');
     expect($itemCategory->meta_description)->toBe('Manual description for the account category.');
+    expect($itemCategory->seo_title_template)->toBe('Category {item_category} {year}')
+        ->and($itemCategory->seo_description_template)->toBe('Browse {item_category}.');
     $this->assertDatabaseHas('game_category_item_category', [
         'game_category_id' => $gameCategory->id,
         'item_category_id' => $itemCategory->id,
@@ -213,11 +230,13 @@ it('creates a subcategory beneath a main item category and returns it in the pro
         'game_category_id' => $gameCategory->id,
         'parent_id' => $mainCategory->id,
         'meta_description' => 'Manual description for the Material subcategory.',
+        'seo_title_template' => 'Subcategory {subcategory_name} {year}',
     ])->assertRedirectToRoute('admin.item-categories.index');
 
     $subcategory = ItemCategory::query()->where('name', 'Material')->firstOrFail();
     expect($subcategory->parent_id)->toBe($mainCategory->id)
-        ->and($subcategory->meta_description)->toBe('Manual description for the Material subcategory.');
+        ->and($subcategory->meta_description)->toBe('Manual description for the Material subcategory.')
+        ->and($subcategory->seo_title_template)->toBe('Subcategory {subcategory_name} {year}');
     $this->assertDatabaseMissing('game_category_item_category', [
         'game_category_id' => $gameCategory->id,
         'item_category_id' => $subcategory->id,
@@ -534,6 +553,35 @@ it('rejects a product whose item category is not mapped to its game', function (
     $this->post(route('admin.products.store'), $input)->assertInvalid(['item_category_id']);
 
     expect(Product::query()->count())->toBe(0);
+});
+
+it('stores and updates manual SEO metadata for products', function () {
+    $this->actingAs(User::factory()->create());
+    $gameCategory = GameCategory::factory()->create();
+    $itemCategory = ItemCategory::factory()->create();
+    $input = productInput($gameCategory, $itemCategory, [variantInput()]);
+    $input['meta_title'] = 'Manual product title';
+    $input['meta_description'] = 'Manual product description.';
+
+    $this->post(route('admin.products.store'), $input)
+        ->assertRedirectToRoute('admin.products.index');
+
+    $product = Product::query()->where('name', 'Blox Fruit Account')->firstOrFail();
+    expect($product->meta_title)->toBe('Manual product title')
+        ->and($product->meta_description)->toBe('Manual product description.');
+
+    $this->get(route('admin.products.edit', $product))
+        ->assertSee('value="Manual product title"', false)
+        ->assertSee('Manual product description.');
+
+    $updatedInput = productInput($gameCategory, $itemCategory, [variantInput()]);
+    $updatedInput['meta_title'] = 'Updated manual title';
+    $updatedInput['meta_description'] = null;
+    $this->put(route('admin.products.update', $product), $updatedInput)
+        ->assertRedirect(route('admin.products.edit', $product));
+
+    expect($product->fresh()->meta_title)->toBe('Updated manual title')
+        ->and($product->fresh()->meta_description)->toBeNull();
 });
 
 it('stores multiple item subcategories beneath the selected main category', function () {

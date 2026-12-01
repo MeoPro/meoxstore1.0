@@ -7,6 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 class StoreSetting extends Model
 {
     /**
+     * @var array{product_title: string, product_description: string}
+     */
+    private const DEFAULT_SEO_TEMPLATES = [
+        'product_title' => '{game_name} {item_category} {product_name} {month} {year} Terpercaya | Meo Xstore',
+        'product_description' => 'Dapatkan {product_name} untuk game {game_name} dengan harga terbaik, aman, dan terpercaya hanya di Meo Xstore.',
+    ];
+
+    /**
      * @var array<string, string>
      */
     private const DEFAULT_TELEGRAM_ACCOUNT_CATEGORIES = [
@@ -25,6 +33,7 @@ class StoreSetting extends Model
         'telegram_account_rates',
         'telegram_account_categories',
         'home_banners',
+        'seo_templates',
     ];
 
     protected function casts(): array
@@ -35,6 +44,7 @@ class StoreSetting extends Model
             'telegram_account_rates' => 'array',
             'telegram_account_categories' => 'array',
             'home_banners' => 'array',
+            'seo_templates' => 'array',
         ];
     }
 
@@ -44,6 +54,14 @@ class StoreSetting extends Model
             ['id' => 1],
             ['is_online' => true],
         );
+    }
+
+    /**
+     * @return array{product_title: string, product_description: string}
+     */
+    public function seoTemplates(): array
+    {
+        return array_replace(self::DEFAULT_SEO_TEMPLATES, $this->seo_templates ?? []);
     }
 
     /**

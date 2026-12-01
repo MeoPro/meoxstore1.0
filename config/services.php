@@ -39,6 +39,7 @@ return [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
         'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
         'service_token' => env('TELEGRAM_SERVICE_TOKEN'),
+        'admin_chat_id' => env('TELEGRAM_ADMIN_CHAT_ID'),
         'admin_ids' => array_values(array_filter(array_map(
             'trim',
             explode(',', (string) env('TELEGRAM_ADMIN_IDS', '')),

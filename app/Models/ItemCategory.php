@@ -20,6 +20,8 @@ class ItemCategory extends Model
     protected $fillable = [
         'name',
         'meta_description',
+        'seo_title_template',
+        'seo_description_template',
         'parent_id',
         'bobux_type',
         'uses_robux',
