@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
     restoreHeaderVisibility,
     saveHeaderVisibility,
+    shouldApplyStickyHeader,
 } from '../../resources/js/storefront-header-visibility.js';
 
 function createStorage() {
@@ -26,4 +27,10 @@ test('restores the saved header visibility only after a reload', () => {
 
 test('returns no saved state when the current path has no stored visibility', () => {
     assert.equal(restoreHeaderVisibility(createStorage(), '/checkout', true), null);
+});
+
+test('applies the sticky header when the restored scroll position passes its threshold', () => {
+    assert.equal(shouldApplyStickyHeader(600, 240, false), true);
+    assert.equal(shouldApplyStickyHeader(0, 240, false), false);
+    assert.equal(shouldApplyStickyHeader(0, 240, true), true);
 });

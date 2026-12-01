@@ -1,5 +1,9 @@
 import { createPurchaseSheetScrollLock } from './purchase-sheet-scroll';
-import { restoreHeaderVisibility, saveHeaderVisibility } from './storefront-header-visibility';
+import {
+    restoreHeaderVisibility,
+    saveHeaderVisibility,
+    shouldApplyStickyHeader,
+} from './storefront-header-visibility';
 
 const hidePreloader = function() {
     const preloader = document.querySelector('#js-preloader');
@@ -931,28 +935,37 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 	  });
 	}
 
-	$(window).scroll(function() {
+	var updateHeader = function(isRestoringPosition) {
 	  var scroll = $(window).scrollTop();
 	  var box = $('.header-text').height();
 	  var header = $('header.header-area').height();
 	  var threshold = box === undefined ? 1 : box - header;
 
-	  if (isCartPage || scroll >= threshold) {
-	    $("header").addClass("background-header");
-	  } else {
-	    $("header").removeClass("background-header");
+	  if (headerElement) {
+	    headerElement.classList.toggle(
+	      "background-header",
+	      shouldApplyStickyHeader(scroll, threshold, isCartPage)
+	    );
 	  }
 
 	  if (document.body.classList.contains("product-detail-page") || $("header.header-area").hasClass("header-scroll-toggle")) {
-	    if (scroll <= 0 || scroll < previousScroll) {
+	    if (!isRestoringPosition && (scroll <= 0 || scroll < previousScroll)) {
 	      $("header.header-area").removeClass("header-hidden");
-	    } else if (scroll > header) {
+	    } else if (!isRestoringPosition && scroll > previousScroll && scroll > header) {
 	      $("header.header-area").addClass("header-hidden");
 	    }
 	  }
 
 	  previousScroll = scroll;
-	})
+	};
+
+	$(window).scroll(function() {
+	  updateHeader(false);
+	});
+	window.addEventListener("pageshow", function() {
+	  updateHeader(true);
+	});
+	updateHeader(true);
 
 	var width = $(window).width();
 		$(window).resize(function() {

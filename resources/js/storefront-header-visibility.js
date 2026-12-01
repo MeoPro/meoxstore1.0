@@ -1,5 +1,9 @@
 const storageKey = (pathname) => `storefront-header-visibility:${pathname}`;
 
+export const shouldApplyStickyHeader = (scroll, threshold, isCartPage) => (
+    isCartPage || scroll >= threshold
+);
+
 export const restoreHeaderVisibility = (storage, pathname, isReload) => {
     if (!isReload) {
         return null;
