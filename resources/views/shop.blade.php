@@ -380,32 +380,62 @@ https://templatemo.com/tm-589-lugx-gaming
             </details>
             </form>
           </div>
-          <div data-shop-game-filters>
-            <div class="shop-category-filter-row">
-              <span class="shop-category-filter-label">{{ __('store.game') }}</span>
-              <ul class="trending-filter" aria-label="{{ __('store.game') }}">
-              <li>
-                <a
-                  data-shop-game-category-link
-                  @class(['is_active' => $selectedGameCategory === null])
-                  href="{{ $gameShopUrl() }}"
-                  @if ($selectedGameCategory === null) aria-current="page" @endif
-                >{{ __('store.all_games') }}</a>
-              </li>
-              @foreach ($gameCategories as $gameCategory)
-                <li>
-                  <a
-                    data-shop-game-category-link
-                    data-game-id="{{ $gameCategory->id }}"
-                    @class(['is_active' => $selectedGameCategory?->id === $gameCategory->id])
-                    href="{{ $gameShopUrl($gameCategory) }}"
-                    @if ($selectedGameCategory?->id === $gameCategory->id) aria-current="page" @endif
-                  >{{ $gameCategory->name }}</a>
-                </li>
-              @endforeach
-              </ul>
+          @if ($selectedGameCategory)
+            @if ($itemCategories->isNotEmpty())
+              <div data-shop-item-filters>
+                <div class="shop-category-filter-row">
+                  <span class="shop-category-filter-label">{{ __('store.item') }}</span>
+                  <ul class="trending-filter" aria-label="{{ __('store.filter_item_category') }}">
+                    <li>
+                      <a
+                        data-shop-item-category-link
+                        @class(['is_active' => $selectedItemCategory === null])
+                        href="{{ $shopUrl(array_merge($gameFilterValues, ['item_category' => null, 'item_subcategory' => null])) }}"
+                        @if ($selectedItemCategory === null) aria-current="page" @endif
+                      >{{ __('store.all_items') }}</a>
+                    </li>
+                    @foreach ($itemCategories as $itemCategory)
+                      <li>
+                        <a
+                          data-shop-item-category-link
+                          @class(['is_active' => $selectedItemCategory?->is($itemCategory)])
+                          href="{{ $shopUrl(array_merge($gameFilterValues, ['item_category' => $itemCategory->slug, 'item_subcategory' => null])) }}"
+                          @if ($selectedItemCategory?->is($itemCategory)) aria-current="page" @endif
+                        >{{ $itemCategory->localizedName() }}</a>
+                      </li>
+                    @endforeach
+                  </ul>
+                </div>
+              </div>
+            @endif
+          @else
+            <div data-shop-game-filters>
+              <div class="shop-category-filter-row">
+                <span class="shop-category-filter-label">{{ __('store.game') }}</span>
+                <ul class="trending-filter" aria-label="{{ __('store.game') }}">
+                  <li>
+                    <a
+                      data-shop-game-category-link
+                      @class(['is_active' => $selectedGameCategory === null])
+                      href="{{ $gameShopUrl() }}"
+                      @if ($selectedGameCategory === null) aria-current="page" @endif
+                    >{{ __('store.all_games') }}</a>
+                  </li>
+                  @foreach ($gameCategories as $gameCategory)
+                    <li>
+                      <a
+                        data-shop-game-category-link
+                        data-game-id="{{ $gameCategory->id }}"
+                        @class(['is_active' => $selectedGameCategory?->id === $gameCategory->id])
+                        href="{{ $gameShopUrl($gameCategory) }}"
+                        @if ($selectedGameCategory?->id === $gameCategory->id) aria-current="page" @endif
+                      >{{ $gameCategory->name }}</a>
+                    </li>
+                  @endforeach
+                </ul>
+              </div>
             </div>
-          </div>
+          @endif
         </div>
       </div>
       <div class="shop-product-results" data-shop-product-results aria-busy="false">

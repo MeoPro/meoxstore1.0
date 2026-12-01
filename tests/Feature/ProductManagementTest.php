@@ -11,6 +11,7 @@ use App\Models\ProductVariant;
 use App\Models\StoreSetting;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -1338,6 +1339,33 @@ it('stores an optional product image on the public disk', function () {
     $product = Product::query()->where('name', 'Blox Fruit Account')->firstOrFail();
     expect($product->image)->not->toBeNull();
     Storage::disk('public')->assertExists($product->image);
+});
+
+it('points the public storage link at the configured public disk root', function () {
+    expect(array_values(config('filesystems.links')))
+        ->toContain(config('filesystems.disks.public.root'));
+});
+
+it('reports a storage error when a product image cannot be stored', function () {
+    $gameCategory = GameCategory::factory()->create();
+    $itemCategory = ItemCategory::factory()->create();
+    $disk = Mockery::mock(FilesystemAdapter::class);
+    $disk->shouldReceive('putFileAs')->once()->andReturn(false);
+    Storage::shouldReceive('disk')->once()->with('public')->andReturn($disk);
+
+    $this->actingAs(User::factory()->create())
+        ->from(route('admin.products.create'))
+        ->post(route('admin.products.store'), array_merge(
+            productInput($gameCategory, $itemCategory, [variantInput()]),
+            ['image' => UploadedFile::fake()->createWithContent(
+                'product.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'),
+            )],
+        ))
+        ->assertRedirect(route('admin.products.create'))
+        ->assertSessionHasErrors('image');
+
+    expect(Product::query()->exists())->toBeFalse();
 });
 
 it('rejects products without a variant and leaves no product behind', function () {

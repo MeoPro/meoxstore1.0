@@ -304,11 +304,14 @@ it('renders a branded 404 page with available product recommendations', function
         ->assertSee(route('home'), false);
 });
 
-it('returns not found for obsolete public-directory URLs', function () {
+it('returns not found for obsolete deployment-directory URLs', function () {
     $this->get('/meoxstore_public/blog?campaign=legacy')
         ->assertNotFound();
 
     $this->get('/meoxstore_public')
+        ->assertNotFound();
+
+    $this->get('/meoxstore.com/')
         ->assertNotFound();
 });
 
@@ -1348,8 +1351,12 @@ it('filters shop products by selected game and renders server-side item category
         ->assertSee(e(route('shop.category', ['game' => $bloxFruit->slug, 'item_category' => $fruit->slug])), false)
         ->assertDontSee('data-shop-filter-group="item"', false)
         ->assertDontSee('<details class="shop-item-category-picker">', false)
+        ->assertSee('data-shop-item-filters', false)
+        ->assertSee('data-shop-item-category-link', false)
+        ->assertSee(__('store.all_items'))
         ->assertSee('Buah')
         ->assertDontSee('World Lock')
+        ->assertDontSee('data-shop-game-filters', false)
         ->assertDontSee('data-shop-filter-group="game"', false);
 });
 
@@ -1364,6 +1371,7 @@ it('shows game-linked item categories before products are assigned', function ()
             'game' => $gameCategory->slug,
             'item_category' => $fruitCategory->slug,
         ])), false)
+        ->assertSee('data-shop-item-filters', false)
         ->assertSee('Buah');
 });
 
@@ -1464,11 +1472,10 @@ it('shows game category filters but only products for the selected legacy item c
             'X-Requested-With' => 'XMLHttpRequest',
         ])
         ->get(route('shop', ['game' => $gameCategory->id, 'item_category' => $accountCategory->id]))
-        ->assertSee(__('store.all_games'))
-        ->assertSee('data-shop-game-filters', false)
-        ->assertSee('data-shop-game-category-link', false)
-        ->assertDontSee('data-shop-item-filters', false)
-        ->assertDontSee('data-shop-item-category-link', false)
+        ->assertSee(__('store.all_items'))
+        ->assertSee('data-shop-item-filters', false)
+        ->assertSee('data-shop-item-category-link', false)
+        ->assertDontSee('data-shop-game-filters', false)
         ->assertDontSee('data-shop-subcategory-filter-link', false)
         ->assertSee('Blox Fruit')
         ->assertViewHas('products', fn ($products): bool => $products->total() === 1)
@@ -1476,9 +1483,9 @@ it('shows game category filters but only products for the selected legacy item c
         ->assertDontSee('Legendary');
 
     $this->get(route('shop', ['game' => $gameCategory->id, 'item_category' => $fruitCategory->id]))
-        ->assertSee(__('store.all_games'))
-        ->assertSee('data-shop-game-filters', false)
-        ->assertDontSee('data-shop-item-filters', false)
+        ->assertSee(__('store.all_items'))
+        ->assertSee('data-shop-item-filters', false)
+        ->assertDontSee('data-shop-game-filters', false)
         ->assertDontSee('data-shop-subcategory-filter-link', false)
         ->assertViewHas('products', fn ($products): bool => $products->total() === 1)
         ->assertDontSee('Premium')
@@ -1551,17 +1558,17 @@ it('translates known item category names in the selected storefront language', f
     }
 
     $this->withSession(['locale' => 'en'])
-        ->get(route('shop'))
+        ->get(route('shop.category', ['game' => $gameCategory->slug]))
         ->assertSee('Account')
         ->assertSee('Fruit')
         ->assertSee('Item')
-        ->assertSee('Leveling Service')
+        ->assertSee('Boost Service')
         ->assertSee('Permanent')
         ->assertSee('Skin')
         ->assertSee('Mystery Category');
 
     $this->withSession(['locale' => 'id'])
-        ->get(route('shop'))
+        ->get(route('shop.category', ['game' => $gameCategory->slug]))
         ->assertSee('Akun')
         ->assertSee('Buah')
         ->assertSee('Item')
@@ -1571,11 +1578,11 @@ it('translates known item category names in the selected storefront language', f
         ->assertSee('Mystery Category');
 
     $this->withSession(['locale' => 'ms'])
-        ->get(route('shop'))
+        ->get(route('shop.category', ['game' => $gameCategory->slug]))
         ->assertSee('Akaun')
         ->assertSee('Buah')
         ->assertSee('Item')
-        ->assertSee('Servis naik level')
+        ->assertSee('Joki')
         ->assertSee('Kekal')
         ->assertSee('Skin')
         ->assertSee('Mystery Category');
@@ -1607,9 +1614,11 @@ it('filters shop results by a recommended item category', function () {
 });
 
 it('filters products by the starting price within the selected item category', function () {
+    $gameCategory = GameCategory::factory()->create(['name' => 'Blox Fruit']);
     $itemCategory = ItemCategory::factory()->create(['name' => 'Fruit']);
     $otherItemCategory = ItemCategory::factory()->create(['name' => 'Accessories']);
     $matchingProduct = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
         'item_category_id' => $itemCategory->id,
         'name' => 'Kitsune Fruit',
     ]);
@@ -1621,21 +1630,25 @@ it('filters products by the starting price within the selected item category', f
     ]);
 
     $belowRangeProduct = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
         'item_category_id' => $itemCategory->id,
         'name' => 'Low Starting Price',
     ]);
     $belowRangeProduct->variants()->firstOrFail()->update(['price' => '9000.00']);
     ProductVariant::factory()->for($belowRangeProduct)->create(['price' => '18000.00']);
     Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
         'item_category_id' => $itemCategory->id,
         'name' => 'Above Price Range',
     ])->variants()->firstOrFail()->update(['price' => '30000.00']);
     Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
         'item_category_id' => $otherItemCategory->id,
         'name' => 'Different Item Category',
     ])->variants()->firstOrFail()->update(['price' => '15000.00']);
 
-    $this->get(route('shop', [
+    $this->get(route('shop.category', [
+        'game' => $gameCategory->slug,
         'item_category' => $itemCategory->id,
         'min_price' => '10000',
         'max_price' => '25000',
@@ -1656,8 +1669,14 @@ it('filters products by the starting price within the selected item category', f
         ->assertSee('value="10000"', false)
         ->assertSee('name="max_price"', false)
         ->assertSee('value="25000"', false)
-        ->assertSee(e(route('shop', ['min_price' => '10000', 'max_price' => '25000'])), false)
-        ->assertSee(e(route('shop', [
+        ->assertSee(e(route('shop.category', [
+            'game' => $gameCategory->slug,
+            'item_category' => $itemCategory->slug,
+            'min_price' => '10000',
+            'max_price' => '25000',
+        ])), false)
+        ->assertSee(e(route('shop.category', [
+            'game' => $gameCategory->slug,
             'item_category' => $otherItemCategory->slug,
             'min_price' => '10000',
             'max_price' => '25000',
@@ -1954,7 +1973,7 @@ it('searches styled account category labels with ordinary text', function () {
         ->assertSee($account->name);
 });
 
-it('shows one filter for duplicate localized item categories across games', function () {
+it('shows game categories on the shop page while preserving legacy cross-game item filtering', function () {
     $originalLocale = app()->getLocale();
 
     try {
@@ -1979,9 +1998,11 @@ it('shows one filter for duplicate localized item categories across games', func
 
         $this->get(route('shop'))
             ->assertOk()
-            ->assertViewHas('itemCategories', fn ($categories): bool => $categories->count() === 1
-                && $categories->first()->localizedName() === 'Akun')
-            ->assertSee(route('shop', ['item_category' => $firstAccountCategory->slug]), false)
+            ->assertSee('data-shop-game-filters', false)
+            ->assertSee('Growtopia')
+            ->assertSee('Roblox')
+            ->assertDontSee('data-shop-item-filters', false)
+            ->assertDontSee('data-shop-item-category-link', false)
             ->assertSee('Growtopia Account')
             ->assertSee('Roblox Account');
 

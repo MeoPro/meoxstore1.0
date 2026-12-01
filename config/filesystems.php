@@ -1,5 +1,8 @@
 <?php
 
+$publicStoragePath = env('PUBLIC_STORAGE_PATH', storage_path('app/public'));
+$publicStorageLinkPath = env('PUBLIC_STORAGE_LINK_PATH', public_path('storage'));
+
 return [
 
     /*
@@ -40,7 +43,7 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => env('PUBLIC_STORAGE_PATH', storage_path('app/public')),
+            'root' => $publicStoragePath,
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,
@@ -74,7 +77,7 @@ return [
     */
 
     'links' => [
-        public_path('storage') => storage_path('app/public'),
+        $publicStorageLinkPath => $publicStoragePath,
     ],
 
 ];

@@ -299,6 +299,7 @@ class ShopController extends Controller
         return view('shop', [
             'products' => $products,
             'gameCategories' => $gameCategories,
+            'itemCategories' => $availableItemCategories,
             'selectedItemCategory' => $selectedItemCategory,
             'selectedItemSubcategory' => $selectedItemSubcategory,
             'currencyRates' => $currencyRates,

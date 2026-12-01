@@ -121,7 +121,7 @@ class ProductController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validateProduct($request);
-        $imagePath = $request->file('image')?->store('products', 'public');
+        $imagePath = $this->storeProductImage($request);
 
         try {
             $product = DB::transaction(function () use ($validated, $imagePath): Product {
@@ -288,7 +288,7 @@ class ProductController extends Controller
     {
         $validated = $this->validateProduct($request, $product);
         $previousImage = $product->image;
-        $imagePath = $request->file('image')?->store('products', 'public');
+        $imagePath = $this->storeProductImage($request);
 
         try {
             DB::transaction(function () use ($validated, $product, $imagePath): void {
@@ -423,6 +423,23 @@ class ProductController extends Controller
         };
 
         return back()->with('success', $message);
+    }
+
+    private function storeProductImage(Request $request): ?string
+    {
+        $image = $request->file('image');
+        if ($image === null) {
+            return null;
+        }
+
+        $imagePath = $image->store('products', 'public');
+        if (! is_string($imagePath) || $imagePath === '') {
+            throw ValidationException::withMessages([
+                'image' => 'The product image could not be stored. Please check the public storage configuration and try again.',
+            ]);
+        }
+
+        return $imagePath;
     }
 
     private function validateProduct(Request $request, ?Product $product = null): array

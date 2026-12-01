@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # Reject direct requests to the deployment folder without blocking internal rewrites.
+    RewriteCond %{THE_REQUEST} \s/+meoxstore\.com(?:/|\?|\s) [NC]
+    RewriteRule ^ - [R=404,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
