@@ -68,6 +68,7 @@
         position: fixed !important;
         right: 0;
         top: 40px;
+        transition: transform .3s cubic-bezier(.2, .8, .2, 1), top .3s ease, height .3s ease, background-color .3s ease, box-shadow .3s ease;
     }
     .header-area.header-scroll-toggle {
         background: #0071f8 !important;
@@ -83,7 +84,7 @@
     }
     .header-area.header-has-storefront-rating { top: 40px !important; }
     .header-area.header-has-storefront-rating .storefront-rating-banner { top: -40px; }
-    .header-area.header-scroll-behavior.header-hidden { transform: translateY(-100%); }
+    .header-area.header-scroll-behavior.header-hidden { transform: translate3d(0, calc(-100% - 40px), 0); }
     .header-area.header-scroll-toggle .main-nav .logo { margin-top: 18px; }
     .header-area.header-scroll-toggle .main-nav .logo img { max-width: 110px; }
     .header-area.header-scroll-toggle .main-nav .nav li a { color: #fff !important; }

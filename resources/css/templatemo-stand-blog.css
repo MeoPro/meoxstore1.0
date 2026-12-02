@@ -187,10 +187,10 @@ header .navbar {
 .blog-storefront-page > header.header-scroll-behavior {
 	position: fixed;
 	top: 0;
-	transition: transform .25s ease, background-color .3s ease, box-shadow .3s ease;
+	transition: transform .3s cubic-bezier(.2, .8, .2, 1), background-color .3s ease, box-shadow .3s ease;
 }
 .blog-storefront-page > header.header-hidden {
-	transform: translateY(-100%);
+	transform: translate3d(0, -100%, 0);
 }
 .background-header .navbar-brand h2 {
 	color: #121212!important;
