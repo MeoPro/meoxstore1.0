@@ -1,7 +1,14 @@
 {
-  "_blog-header-M8qJo4gf.js": {
-    "file": "assets/blog-header-M8qJo4gf.js",
-    "name": "blog-header"
+  "_blog-header-BvSTogTB.js": {
+    "file": "assets/blog-header-BvSTogTB.js",
+    "name": "blog-header",
+    "imports": [
+      "_storefront-header-visibility-B_FLpGtA.js"
+    ]
+  },
+  "_storefront-header-visibility-B_FLpGtA.js": {
+    "file": "assets/storefront-header-visibility-B_FLpGtA.js",
+    "name": "storefront-header-visibility"
   },
   "node_modules/@fontsource-variable/inter/files/inter-cyrillic-ext-wght-normal.woff2": {
     "file": "assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2",
@@ -41,7 +48,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-Lhuxdsfr.css",
+    "file": "assets/app-C-mPbL-l.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -77,7 +84,7 @@
     ]
   },
   "resources/css/templatemo-lugx-gaming.css": {
-    "file": "assets/templatemo-lugx-gaming-CKHLrazR.css",
+    "file": "assets/templatemo-lugx-gaming-Bxyh_mEz.css",
     "src": "resources/css/templatemo-lugx-gaming.css",
     "isEntry": true,
     "name": "templatemo-lugx-gaming",
@@ -86,7 +93,7 @@
     ]
   },
   "resources/css/templatemo-stand-blog.css": {
-    "file": "assets/templatemo-stand-blog--_2cQBUo.css",
+    "file": "assets/templatemo-stand-blog-8_rv9ddb.css",
     "src": "resources/css/templatemo-stand-blog.css",
     "isEntry": true,
     "name": "templatemo-stand-blog",
@@ -95,10 +102,13 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-yN2c86tp.js",
+    "file": "assets/app-C-yPYgot.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_storefront-header-visibility-B_FLpGtA.js"
+    ]
   },
   "resources/js/blog-editor.js": {
     "file": "assets/blog-editor-C7BnVjH2.js",
@@ -110,21 +120,23 @@
     ]
   },
   "resources/js/blog.js": {
-    "file": "assets/blog-Ca1-TELI.js",
+    "file": "assets/blog-DFex6CDk.js",
     "name": "blog",
     "src": "resources/js/blog.js",
     "isEntry": true,
     "imports": [
-      "_blog-header-M8qJo4gf.js"
+      "_blog-header-BvSTogTB.js",
+      "_storefront-header-visibility-B_FLpGtA.js"
     ]
   },
   "resources/js/customblog.js": {
-    "file": "assets/customblog-B73O_Xj9.js",
+    "file": "assets/customblog-BSEYbwCh.js",
     "name": "customblog",
     "src": "resources/js/customblog.js",
     "isEntry": true,
     "imports": [
-      "_blog-header-M8qJo4gf.js"
+      "_blog-header-BvSTogTB.js",
+      "_storefront-header-visibility-B_FLpGtA.js"
     ]
   },
   "resources/js/shop.js": {

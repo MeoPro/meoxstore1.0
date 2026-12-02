@@ -4,6 +4,8 @@ import {
     restoreHeaderVisibility,
     saveHeaderVisibility,
     shouldApplyStickyHeader,
+    shouldHideHeader,
+    shouldShowHeader,
 } from '../../resources/js/storefront-header-visibility.js';
 
 function createStorage() {
@@ -33,4 +35,16 @@ test('applies the sticky header when the restored scroll position passes its thr
     assert.equal(shouldApplyStickyHeader(600, 240, false), true);
     assert.equal(shouldApplyStickyHeader(0, 240, false), false);
     assert.equal(shouldApplyStickyHeader(0, 240, true), true);
+});
+
+test('hides the header only when scrolling down past its height', () => {
+    assert.equal(shouldHideHeader(101, 100, 80), true);
+    assert.equal(shouldHideHeader(80, 70, 80), false);
+    assert.equal(shouldHideHeader(90, 100, 80), false);
+});
+
+test('shows the header while scrolling up or at the top of the page', () => {
+    assert.equal(shouldShowHeader(99, 100), true);
+    assert.equal(shouldShowHeader(0, 1), true);
+    assert.equal(shouldShowHeader(101, 100), false);
 });

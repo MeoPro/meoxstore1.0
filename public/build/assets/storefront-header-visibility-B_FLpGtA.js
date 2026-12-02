@@ -1,0 +1,1 @@
+const r=e=>`storefront-header-visibility:${e}`,a=(e,i,s)=>s||e>=i,n=(e,i,s)=>e>i&&e>s,d=(e,i)=>e<=0||e<i,o=(e,i,s)=>{if(!s)return null;const t=e.getItem(r(i));return t==="visible"?!0:t==="hidden"?!1:null},l=(e,i,s)=>{e.setItem(r(i),s?"visible":"hidden")};export{a,d as b,n as c,o as r,l as s};

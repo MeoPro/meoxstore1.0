@@ -3,6 +3,7 @@
 <header @class([
     'header-area',
     'header-sticky',
+    'header-scroll-behavior',
     'background-header' => request()->routeIs('cart.index'),
     'header-scroll-toggle' => request()->routeIs('profile.*', 'checkout.show', 'orders.show', 'orders.lookup*'),
     'header-has-storefront-rating' => $storefrontRatingAverage !== null,
@@ -62,6 +63,12 @@
     </div>
 </header>
 <style>
+    .header-area.header-scroll-behavior {
+        left: 0;
+        position: fixed !important;
+        right: 0;
+        top: 40px;
+    }
     .header-area.header-scroll-toggle {
         background: #0071f8 !important;
         border-radius: 0 0 25px 25px;
@@ -76,7 +83,7 @@
     }
     .header-area.header-has-storefront-rating { top: 40px !important; }
     .header-area.header-has-storefront-rating .storefront-rating-banner { top: -40px; }
-    .header-area.header-scroll-toggle.header-hidden { transform: translateY(-100%); }
+    .header-area.header-scroll-behavior.header-hidden { transform: translateY(-100%); }
     .header-area.header-scroll-toggle .main-nav .logo { margin-top: 18px; }
     .header-area.header-scroll-toggle .main-nav .logo img { max-width: 110px; }
     .header-area.header-scroll-toggle .main-nav .nav li a { color: #fff !important; }

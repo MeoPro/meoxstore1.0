@@ -3,7 +3,7 @@
     $isBlogContent = request()->routeIs('blog.posts', 'blog.show', 'blog.categories.show');
 @endphp
 
-<header class="">
+<header class="header-scroll-behavior">
     <nav class="navbar navbar-expand-lg" aria-label="Blog navigation">
         <div class="container">
             <a class="navbar-brand" href="{{ route('blog.index') }}"><h2>Meoxstore<em>.</em></h2></a>

@@ -4,6 +4,14 @@ export const shouldApplyStickyHeader = (scroll, threshold, isCartPage) => (
     isCartPage || scroll >= threshold
 );
 
+export const shouldHideHeader = (scroll, previousScroll, headerHeight) => (
+    scroll > previousScroll && scroll > headerHeight
+);
+
+export const shouldShowHeader = (scroll, previousScroll) => (
+    scroll <= 0 || scroll < previousScroll
+);
+
 export const restoreHeaderVisibility = (storage, pathname, isReload) => {
     if (!isReload) {
         return null;

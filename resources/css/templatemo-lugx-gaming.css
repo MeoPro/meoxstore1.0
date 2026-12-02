@@ -1202,7 +1202,8 @@ Page Header Style
   color: #fff;
 }
 
-.page-heading h3 {
+.page-heading h3,
+.page-heading h1.page-heading-title {
   font-size: 26px;
   text-transform: uppercase;
   color: #fff;
@@ -1618,7 +1619,8 @@ body {
 }
 
 @media (max-width: 767px) {
-  .page-heading h3 {
+  .page-heading h3,
+  .page-heading h1.page-heading-title {
     font-size: 22px;
   }
 

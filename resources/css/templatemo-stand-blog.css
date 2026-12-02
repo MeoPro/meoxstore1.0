@@ -184,6 +184,14 @@ header .navbar {
 	position: fixed;
 	box-shadow: 0px 1px 10px rgba(0,0,0,0.1);
 }
+.blog-storefront-page > header.header-scroll-behavior {
+	position: fixed;
+	top: 0;
+	transition: transform .25s ease, background-color .3s ease, box-shadow .3s ease;
+}
+.blog-storefront-page > header.header-hidden {
+	transform: translateY(-100%);
+}
 .background-header .navbar-brand h2 {
 	color: #121212!important;
 }

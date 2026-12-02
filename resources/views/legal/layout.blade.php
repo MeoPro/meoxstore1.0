@@ -21,7 +21,7 @@
         <div class="container">
             <div class="row">
                 <div class="col-lg-12">
-                    <h1 class="h3">@yield('title')</h1>
+                    <h1 class="page-heading-title">@yield('title')</h1>
                     <span class="breadcrumb"><a href="{{ route('home') }}">Beranda</a> &gt; @yield('title')</span>
                 </div>
             </div>
@@ -31,7 +31,7 @@
         <div class="container legal-page-container">
             <article class="bg-white rounded-4 p-4 p-md-5 shadow-sm legal-document">
                 <p class="legal-last-updated">Terakhir diperbarui: 2 Desember 2026</p>
-                <p class="legal-language-note">Dokumen ini ditulis dalam Bahasa Indonesia. Jika tersedia terjemahan, versi Bahasa Indonesia menjadi acuan.</p>
+                <p class="legal-language-note">Dokumen ini disusun dalam Bahasa Indonesia. Apabila tersedia terjemahan ke bahasa lain, versi Bahasa Indonesia akan menjadi acuan utama apabila terdapat perbedaan penafsiran.</p>
                 @yield('content')
             </article>
         </div>

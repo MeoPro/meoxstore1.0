@@ -347,7 +347,7 @@ it('keeps guest cart items and checks out them together after sign in', function
     $this->get(route('cart.index'))
         ->assertSee($firstProduct->name)
         ->assertSee($secondProduct->name)
-        ->assertSee('class="header-area header-sticky background-header"', false);
+        ->assertSee('class="header-area header-sticky header-scroll-behavior background-header"', false);
 
     $paymentSetting = PaymentSetting::query()->create([
         'type' => 'bank_transfer',
@@ -384,7 +384,7 @@ it('keeps guest cart items and checks out them together after sign in', function
 
 it('keeps the empty cart layout and blue header stable across refreshes and after removing the last item', function () {
     $this->get(route('cart.index'))
-        ->assertSee('class="header-area header-sticky background-header"', false)
+        ->assertSee('class="header-area header-sticky header-scroll-behavior background-header"', false)
         ->assertSee('<h3>'.e(__('store.cart_title')).'</h3>', false)
         ->assertDontSee(__('store.empty_cart'))
         ->assertDontSee('<h1 class="h3">', false)
@@ -398,7 +398,7 @@ it('keeps the empty cart layout and blue header stable across refreshes and afte
         ->assertDontSee('class="cart-action-bar"', false);
 
     $this->get(route('cart.index'))
-        ->assertSee('class="header-area header-sticky background-header"', false)
+        ->assertSee('class="header-area header-sticky header-scroll-behavior background-header"', false)
         ->assertSee(__('store.continue_shopping'));
 
     $product = Product::factory()->create(['status' => 'active']);
@@ -413,11 +413,11 @@ it('keeps the empty cart layout and blue header stable across refreshes and afte
     $this->get(route('cart.index'))
         ->assertSee($product->name)
         ->assertDontSee('<h1 class="h3 mb-2">', false)
-        ->assertSee('class="header-area header-sticky background-header"', false);
+        ->assertSee('class="header-area header-sticky header-scroll-behavior background-header"', false);
     $this->get(route('shop'))->assertOk();
     $this->get(route('cart.index'))
         ->assertSee($product->name)
-        ->assertSee('class="header-area header-sticky background-header"', false);
+        ->assertSee('class="header-area header-sticky header-scroll-behavior background-header"', false);
 
     $this->delete(route('cart.items.destroy', $variant))
         ->assertRedirect(route('cart.index'));
@@ -427,7 +427,7 @@ it('keeps the empty cart layout and blue header stable across refreshes and afte
         ->assertDontSee(__('store.empty_cart'))
         ->assertDontSee('<h1 class="h3">', false)
         ->assertSee(__('store.continue_shopping'))
-        ->assertSee('class="header-area header-sticky background-header"', false)
+        ->assertSee('class="header-area header-sticky header-scroll-behavior background-header"', false)
         ->assertDontSee('class="cart-action-bar"', false);
 });
 

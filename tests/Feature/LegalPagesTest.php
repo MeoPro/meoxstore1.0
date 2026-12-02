@@ -9,13 +9,15 @@ it('renders public legal policies with links from the shared footer', function (
         ->assertOk()
         ->assertSee($title)
         ->assertSee($section)
+        ->assertSee('page-heading-title', false)
+        ->assertSee('header-scroll-behavior', false)
         ->assertSee('href="'.route('legal.terms').'"', false)
         ->assertSee('href="'.route('legal.privacy').'"', false)
         ->assertSee('href="'.route('legal.refunds').'"', false);
 })->with([
     'terms' => ['legal.terms', 'Syarat & Ketentuan', 'Pesanan dan Pembayaran'],
     'privacy' => ['legal.privacy', 'Kebijakan Privasi', 'Data yang Kami Kumpulkan'],
-    'refunds' => ['legal.refunds', 'Kebijakan Refund', 'Kesalahan Meoxstore'],
+    'refunds' => ['legal.refunds', 'Kebijakan Refund', 'Kondisi yang Memenuhi Syarat Refund'],
 ]);
 
 it('links the homepage benefit cards to useful destinations and provides a search description', function () {
@@ -25,6 +27,7 @@ it('links the homepage benefit cards to useful destinations and provides a searc
         ->assertSee('href="'.route('orders.lookup').'"', false)
         ->assertSee('href="'.route('shop').'"', false)
         ->assertSee('href="'.route('contact').'"', false)
+        ->assertSee('header-scroll-behavior', false)
         ->assertSee('meta name="description"', false)
         ->assertDontSee('href="#"', false);
 });

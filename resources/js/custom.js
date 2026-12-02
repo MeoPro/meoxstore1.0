@@ -3,6 +3,8 @@ import {
     restoreHeaderVisibility,
     saveHeaderVisibility,
     shouldApplyStickyHeader,
+    shouldHideHeader,
+    shouldShowHeader,
 } from './storefront-header-visibility';
 
 const hidePreloader = function() {
@@ -909,7 +911,7 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 	var headerElement = document.querySelector("header.header-area");
 	var shouldPersistHeaderVisibility = headerElement && (
 	  document.body.classList.contains("product-detail-page") ||
-	  headerElement.classList.contains("header-scroll-toggle")
+	  headerElement.classList.contains("header-scroll-behavior")
 	);
 	var navigationEntry = performance.getEntriesByType("navigation")[0];
 	var isReload = navigationEntry && navigationEntry.type === "reload";
@@ -948,10 +950,10 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 	    );
 	  }
 
-	  if (document.body.classList.contains("product-detail-page") || $("header.header-area").hasClass("header-scroll-toggle")) {
-	    if (!isRestoringPosition && (scroll <= 0 || scroll < previousScroll)) {
+	  if (document.body.classList.contains("product-detail-page") || (headerElement && headerElement.classList.contains("header-scroll-behavior"))) {
+	    if (!isRestoringPosition && shouldShowHeader(scroll, previousScroll)) {
 	      $("header.header-area").removeClass("header-hidden");
-	    } else if (!isRestoringPosition && scroll > previousScroll && scroll > header) {
+	    } else if (!isRestoringPosition && shouldHideHeader(scroll, previousScroll, header)) {
 	      $("header.header-area").addClass("header-hidden");
 	    }
 	  }

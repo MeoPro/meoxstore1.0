@@ -64,6 +64,7 @@ body.storefront-page {
     margin-top: 0;
 }
 
+.legal-document ol,
 .legal-document ul {
     padding-left: 1.25rem;
 }

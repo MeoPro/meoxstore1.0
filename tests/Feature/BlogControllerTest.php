@@ -47,6 +47,7 @@ it('shows published articles with search metadata and safely rendered Markdown',
 
     $this->get(route('blog.show', ['locale' => 'id', 'blogPost' => 'published-game-guide']))
         ->assertOk()
+        ->assertSee('<header class="header-scroll-behavior">', false)
         ->assertSee('<nav class="navbar navbar-expand-lg" aria-label="Blog navigation">', false)
         ->assertSee('<a class="navbar-brand" href="'.route('blog.index').'">', false)
         ->assertSee('<div class="row align-items-center">', false)
