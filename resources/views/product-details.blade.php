@@ -514,8 +514,10 @@
         position: fixed;
         right: 0;
         top: 0;
+        transition: transform .3s ease;
         z-index: 1100;
       }
+      .product-mobile-topbar.header-hidden { transform: translate3d(0, -100%, 0); }
       .product-mobile-topbar a,
       .product-mobile-menu-trigger {
         align-items: center;

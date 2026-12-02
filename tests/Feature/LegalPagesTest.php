@@ -11,6 +11,7 @@ it('renders public legal policies with links from the shared footer', function (
         ->assertSee($section)
         ->assertSee('page-heading-title', false)
         ->assertSee('header-scroll-behavior', false)
+        ->assertSee('vendor/jquery/jquery.min.js', false)
         ->assertSee('href="'.route('legal.terms').'"', false)
         ->assertSee('href="'.route('legal.privacy').'"', false)
         ->assertSee('href="'.route('legal.refunds').'"', false);

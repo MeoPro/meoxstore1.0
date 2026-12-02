@@ -909,6 +909,16 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 	var previousScroll = $(window).scrollTop();
 	var isCartPage = document.body.classList.contains("cart-page");
 	var headerElement = document.querySelector("header.header-area");
+	var mobileHeaderElements = document.querySelectorAll(".cart-mobile-topbar, .product-mobile-topbar");
+	var setHeaderHidden = function(isHidden) {
+	  if (headerElement) {
+	    headerElement.classList.toggle("header-hidden", isHidden);
+	  }
+
+	  mobileHeaderElements.forEach(function(element) {
+	    element.classList.toggle("header-hidden", isHidden);
+	  });
+	};
 	var shouldPersistHeaderVisibility = headerElement && (
 	  document.body.classList.contains("product-detail-page") ||
 	  headerElement.classList.contains("header-scroll-behavior")
@@ -920,10 +930,10 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 	  : null;
 
 	if (savedHeaderVisibility !== null) {
-	  headerElement.classList.toggle("header-hidden", !savedHeaderVisibility);
+	  setHeaderHidden(!savedHeaderVisibility);
 	  window.addEventListener("pageshow", function() {
 	    previousScroll = $(window).scrollTop();
-	    headerElement.classList.toggle("header-hidden", !savedHeaderVisibility);
+	    setHeaderHidden(!savedHeaderVisibility);
 	  }, { once: true });
 	}
 
@@ -941,6 +951,10 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 	  var scroll = $(window).scrollTop();
 	  var box = $('.header-text').height();
 	  var header = $('header.header-area').height();
+	  var mobileHeaderHeight = Array.from(mobileHeaderElements).reduce(function(height, element) {
+	    return Math.max(height, element.getBoundingClientRect().height);
+	  }, 0);
+	  var visibilityThreshold = Math.max(header, mobileHeaderHeight);
 	  var threshold = box === undefined ? 1 : box - header;
 
 	  if (headerElement) {
@@ -952,9 +966,9 @@ document.querySelectorAll('[data-recommendation-carousel]').forEach(function(car
 
 	  if (document.body.classList.contains("product-detail-page") || (headerElement && headerElement.classList.contains("header-scroll-behavior"))) {
 	    if (!isRestoringPosition && shouldShowHeader(scroll, previousScroll)) {
-	      $("header.header-area").removeClass("header-hidden");
-	    } else if (!isRestoringPosition && shouldHideHeader(scroll, previousScroll, header)) {
-	      $("header.header-area").addClass("header-hidden");
+	      setHeaderHidden(false);
+	    } else if (!isRestoringPosition && shouldHideHeader(scroll, previousScroll, visibilityThreshold)) {
+	      setHeaderHidden(true);
 	    }
 	  }
 

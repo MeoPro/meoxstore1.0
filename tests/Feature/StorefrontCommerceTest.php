@@ -330,6 +330,8 @@ it('keeps guest cart items and checks out them together after sign in', function
         ->assertSee('class="cart-action-bar"', false)
         ->assertSee('data-viewport-action-bar', false)
         ->assertSee('class="cart-mobile-topbar d-md-none"', false)
+        ->assertSee('.cart-mobile-topbar.header-hidden', false)
+        ->assertSee('transition: transform .3s ease', false)
         ->assertSee('aria-controls="cart-mobile-menu" data-cart-mobile-menu-toggle', false)
         ->assertSee('.cart-page.has-cart-action-bar .storefront-whatsapp-float', false)
         ->assertSee('bottom: calc(88px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px))', false)

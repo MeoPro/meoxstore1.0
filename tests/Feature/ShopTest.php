@@ -298,6 +298,7 @@ it('renders a branded 404 page with available product recommendations', function
         ->assertSee(__('store.not_found_title'))
         ->assertSee('<body class="storefront-page not-found-storefront-page">', false)
         ->assertSee('storefront-main-navigation', false)
+        ->assertSee('vendor/jquery/jquery.min.js', false)
         ->assertSee('<section class="mt-5 home-trending-items"', false)
         ->assertSee('shop-product-card', false)
         ->assertSee('404 Recommended Product')
@@ -2355,6 +2356,8 @@ it('shows product details with active variants and safely rendered description',
             '<div class="product-detail-rating"',
         ], false)
         ->assertSee('product-mobile-menu-trigger')
+        ->assertSee('.product-mobile-topbar.header-hidden', false)
+        ->assertSee('transition: transform .3s ease', false)
         ->assertSee('aria-label="Pilih mata uang"', false)
         ->assertSee('data-product-currency="idr"', false)
         ->assertSee('data-idr="Rp 40.000"', false)

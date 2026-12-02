@@ -187,8 +187,10 @@
                 position: fixed;
                 right: 0;
                 top: 0;
+                transition: transform .3s ease;
                 z-index: 1100;
             }
+            .cart-mobile-topbar.header-hidden { transform: translate3d(0, -100%, 0); }
             .cart-mobile-topbar a {
                 align-items: center;
                 color: #111827;
