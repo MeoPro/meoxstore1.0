@@ -17,9 +17,18 @@ it('renders public legal policies with links from the shared footer', function (
         ->assertSee('href="'.route('legal.refunds').'"', false);
 })->with([
     'terms' => ['legal.terms', 'Syarat & Ketentuan', 'Pesanan dan Pembayaran'],
-    'privacy' => ['legal.privacy', 'Kebijakan Privasi', 'Data yang Kami Kumpulkan'],
+    'privacy' => ['legal.privacy', 'Kebijakan Privasi', 'Informasi yang Kami Kumpulkan'],
     'refunds' => ['legal.refunds', 'Kebijakan Refund', 'Kondisi yang Memenuhi Syarat Refund'],
 ]);
+
+it('renders the privacy policy data practices and user rights', function () {
+    $this->get(route('legal.privacy'))
+        ->assertSee('Meoxstore menghormati privasi pengguna dan tidak menjual informasi pribadi pengguna kepada pihak lain.')
+        ->assertSee('Penyedia Infrastruktur dan Teknologi')
+        ->assertSee('Hak Penarikan Persetujuan')
+        ->assertSee('Hak Pengajuan Keberatan')
+        ->assertSee('href="'.route('contact').'"', false);
+});
 
 it('links the homepage benefit cards to useful destinations and provides a search description', function () {
     $this->get(route('home'))

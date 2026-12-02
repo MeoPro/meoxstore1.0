@@ -12,9 +12,9 @@ class SendOrderTelegramNotification
 {
     public function __construct(private TelegramBotApi $telegram) {}
 
-    public function notifyPaymentConfirmed(Order $order): void
+    public function notifyPaymentProofSubmitted(Order $order): void
     {
-        if ($order->status !== 'payment_confirmed') {
+        if ($order->status !== 'payment_submitted') {
             return;
         }
 
@@ -35,7 +35,7 @@ class SendOrderTelegramNotification
         $currency = strtoupper((string) ($paymentDetails['currency'] ?? 'idr'));
         $paymentAmount = number_format($paymentAmountValue, 2, '.', ',');
         $messageLines = [
-            'Pembayaran diterima',
+            'Bukti pembayaran masuk',
             'Nomor transaksi: '.$order->publicNumber(),
             'Nama pembeli: '.$buyerName,
             'Email pembeli: '.$buyerEmail,
@@ -48,10 +48,10 @@ class SendOrderTelegramNotification
         $messageLines[] = 'Produk:';
         $messageLines[] = $productSummary !== '' ? $productSummary : 'Tidak tersedia';
         $messageLines[] = 'Jumlah pembayaran: '.$currency.' '.$paymentAmount;
-        $messageLines[] = 'Status: Pembayaran terkonfirmasi';
+        $messageLines[] = 'Status: Menunggu verifikasi pembayaran';
         $messageLines[] = 'Lihat pesanan: '.route('admin.orders.show', $order);
 
-        $this->send($order, 'payment_confirmed', implode("\n", $messageLines));
+        $this->send($order, 'payment_proof_submitted', implode("\n", $messageLines));
     }
 
     public function notifyBuyerMessage(OrderMessage $message): void
