@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\CancelOrder;
 use App\Actions\QueueBuyerOrderUpdate;
+use App\Actions\SendOrderTelegramNotification;
 use App\Actions\UpdateCouponOrderUsage;
 use App\Enums\BuyerOrderUpdateType;
 use App\Http\Controllers\Controller;
@@ -32,6 +33,7 @@ class OrderController extends Controller
 
     public function __construct(
         private QueueBuyerOrderUpdate $queueBuyerOrderUpdate,
+        private SendOrderTelegramNotification $sendOrderTelegramNotification,
         private CancelOrder $cancelOrder,
         private UpdateCouponOrderUsage $updateCouponOrderUsage,
     ) {}
@@ -198,10 +200,9 @@ class OrderController extends Controller
         });
 
         if ($validated['status'] === 'payment_confirmed') {
-            $this->queueBuyerOrderUpdate->handle(
-                $order->refresh(),
-                BuyerOrderUpdateType::PaymentConfirmed,
-            );
+            $confirmedOrder = $order->refresh();
+            $this->queueBuyerOrderUpdate->handle($confirmedOrder, BuyerOrderUpdateType::PaymentConfirmed);
+            $this->sendOrderTelegramNotification->notifyPaymentConfirmed($confirmedOrder);
         } elseif ($validated['status'] === 'completed' && filled($order->refresh()->delivery_details)) {
             $this->queueBuyerOrderUpdate->handle(
                 $order,
@@ -289,6 +290,7 @@ class OrderController extends Controller
             Order::query()->whereKey($orderIds)->get()->each(function (Order $order) use ($validated): void {
                 if ($validated['status'] === 'payment_confirmed') {
                     $this->queueBuyerOrderUpdate->handle($order, BuyerOrderUpdateType::PaymentConfirmed);
+                    $this->sendOrderTelegramNotification->notifyPaymentConfirmed($order);
                 } elseif (filled($order->delivery_details)) {
                     $this->queueBuyerOrderUpdate->handle($order, BuyerOrderUpdateType::DeliveryReady);
                 }

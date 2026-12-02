@@ -12,10 +12,14 @@ class SendOrderTelegramNotification
 {
     public function __construct(private TelegramBotApi $telegram) {}
 
-    public function notifyOrderCreated(Order $order): void
+    public function notifyPaymentConfirmed(Order $order): void
     {
+        if ($order->status !== 'payment_confirmed') {
+            return;
+        }
+
         $order->loadMissing(['user', 'items']);
-        $buyerName = $order->user?->name ?? $order->contact_email ?? 'Tidak tersedia';
+        $buyerName = $order->user?->name ?? 'Tidak tersedia';
         $buyerEmail = $order->contact_email ?? $order->user?->email ?? 'Tidak tersedia';
         $productSummary = $order->items
             ->groupBy('product_name')
@@ -23,31 +27,31 @@ class SendOrderTelegramNotification
             ->take(10)
             ->join("\n");
         $paymentDetails = $order->payment_details ?? [];
-        $currency = strtoupper((string) ($paymentDetails['currency'] ?? 'idr'));
-        $paymentAmount = number_format($order->paymentAmount($paymentDetails), 2, '.', ',');
-        $status = match ($order->status) {
-            'pending' => 'Menunggu pembayaran',
-            'payment_submitted' => 'Bukti diunggah - menunggu verifikasi admin',
-            'payment_confirmed' => 'Pembayaran terkonfirmasi',
-            'completed' => 'Pesanan selesai',
-            default => ucfirst(str_replace('_', ' ', $order->status)),
-        };
+        $paymentAmountValue = $order->paymentAmount($paymentDetails);
+        if ($paymentAmountValue <= 0) {
+            return;
+        }
 
-        $this->send(
-            $order,
-            'order_created',
-            implode("\n", [
-                'Pesanan baru masuk',
-                'Nomor transaksi: '.$order->publicNumber(),
-                'Nama pembeli: '.$buyerName,
-                'Email pembeli: '.$buyerEmail,
-                'Produk:',
-                $productSummary !== '' ? $productSummary : 'Tidak tersedia',
-                'Jumlah pembayaran: '.$currency.' '.$paymentAmount,
-                'Status: '.$status,
-                'Lihat pesanan: '.route('admin.orders.show', $order),
-            ]),
-        );
+        $currency = strtoupper((string) ($paymentDetails['currency'] ?? 'idr'));
+        $paymentAmount = number_format($paymentAmountValue, 2, '.', ',');
+        $messageLines = [
+            'Pembayaran diterima',
+            'Nomor transaksi: '.$order->publicNumber(),
+            'Nama pembeli: '.$buyerName,
+            'Email pembeli: '.$buyerEmail,
+        ];
+
+        if (filled($order->contact_phone)) {
+            $messageLines[] = 'No telp: '.$order->contact_phone;
+        }
+
+        $messageLines[] = 'Produk:';
+        $messageLines[] = $productSummary !== '' ? $productSummary : 'Tidak tersedia';
+        $messageLines[] = 'Jumlah pembayaran: '.$currency.' '.$paymentAmount;
+        $messageLines[] = 'Status: Pembayaran terkonfirmasi';
+        $messageLines[] = 'Lihat pesanan: '.route('admin.orders.show', $order);
+
+        $this->send($order, 'payment_confirmed', implode("\n", $messageLines));
     }
 
     public function notifyBuyerMessage(OrderMessage $message): void
@@ -68,38 +72,6 @@ class SendOrderTelegramNotification
                 'Nama pembeli: '.$buyerName,
                 'Pesan: '.$message->body,
                 'Percakapan: '.route('admin.orders.show', $order),
-            ]),
-        );
-    }
-
-    public function notifyPaymentProofUploaded(Order $order): void
-    {
-        $order->loadMissing(['user', 'items']);
-        $buyerName = $order->user?->name ?? $order->contact_email ?? 'Tidak tersedia';
-        $productNames = $order->items->pluck('product_name')->filter()->unique()->join(', ');
-        $paymentDetails = $order->payment_details ?? [];
-        $currency = strtoupper((string) ($paymentDetails['currency'] ?? 'idr'));
-        $paymentAmount = number_format($order->paymentAmount($paymentDetails), 2, '.', ',');
-        $status = match ($order->status) {
-            'pending' => 'Menunggu pembayaran',
-            'payment_submitted' => 'Bukti diunggah - menunggu verifikasi admin',
-            'payment_confirmed' => 'Pembayaran terverifikasi',
-            'payment_rejected' => 'Pembayaran ditolak',
-            default => $order->status,
-        };
-
-        $this->send(
-            $order,
-            'payment_proof_uploaded',
-            implode("\n", [
-                'Bukti pembayaran berhasil diunggah',
-                'Nomor transaksi: '.$order->publicNumber(),
-                'Nama pembeli: '.$buyerName,
-                'Produk: '.($productNames !== '' ? $productNames : 'Tidak tersedia'),
-                'Jumlah pembayaran: '.$currency.' '.$paymentAmount,
-                'Waktu unggah: '.($order->updated_at?->format('Y-m-d H:i:s T') ?? now()->format('Y-m-d H:i:s T')),
-                'Status: '.$status,
-                'Lihat bukti: '.route('admin.orders.payment-proof', $order),
             ]),
         );
     }

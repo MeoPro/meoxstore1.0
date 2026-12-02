@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
-it('notifies Telegram for a new cart order and keeps checkout email addressed to the buyer', function () {
+it('does not notify Telegram when a new cart order is waiting for payment', function () {
     config()->set('services.telegram.bot_token', 'test-bot-token');
     config()->set('services.telegram.admin_ids', ['6206373664']);
     config()->set('services.telegram.channel_id', '-100123456789');
@@ -70,22 +70,10 @@ it('notifies Telegram for a new cart order and keeps checkout email addressed to
         && $mail->hasTo($buyer->email));
     Mail::assertNotQueued(PaymentProofReceived::class);
     Mail::assertQueuedCount(1);
-    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.telegram.org/bottest-bot-token/sendMessage'
-        && $request['chat_id'] === '6206373664'
-        && str_contains($request['text'], 'Pesanan baru masuk')
-        && str_contains($request['text'], $order->publicNumber())
-        && str_contains($request['text'], 'New Order Buyer')
-        && str_contains($request['text'], 'buyer@example.com')
-        && str_contains($request['text'], 'Buddha Fruit × 1')
-        && str_contains($request['text'], 'IDR 8,000.00')
-        && str_contains($request['text'], 'Menunggu pembayaran')
-        && ! str_contains($request['text'], 'buyer-game-account')
-        && ! str_contains($request['text'], 'example-secret-password')
-        && str_contains($request['text'], route('admin.orders.show', $order)));
-    Http::assertSentCount(1);
+    Http::assertSentCount(0);
 });
 
-it('notifies Telegram when a customer submits a direct order', function () {
+it('does not notify Telegram when a customer creates a direct order', function () {
     config()->set('services.telegram.bot_token', 'test-bot-token');
     config()->set('services.telegram.admin_chat_id', '-100123456789');
     Http::fake([
@@ -107,10 +95,8 @@ it('notifies Telegram when a customer submits a direct order', function () {
         ->assertRedirect();
 
     $order = Order::query()->with('items')->sole();
-    Http::assertSent(fn (Request $request): bool => str_contains($request['text'], $order->publicNumber())
-        && str_contains($request['text'], 'Direct Order Buyer')
-        && str_contains($request['text'], 'Roblox Account × 1'));
-    Http::assertSentCount(1);
+    expect($order->status)->toBe('pending');
+    Http::assertSentCount(0);
 });
 
 it('notifies Telegram only for new buyer chat messages', function () {
@@ -154,7 +140,121 @@ it('notifies Telegram only for new buyer chat messages', function () {
         ->assertDontSee('test-bot-token');
 });
 
-it('notifies Telegram after a payment proof is stored without emailing the admin', function () {
+it('notifies Telegram when an admin confirms payment, but not when the order is completed', function () {
+    config([
+        'services.telegram.bot_token' => 'test-bot-token',
+        'services.telegram.admin_chat_id' => '6206373664',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.telegram.org/bottest-bot-token/sendMessage' => Http::response([
+            'ok' => true,
+            'result' => ['message_id' => 1],
+        ]),
+    ]);
+    Mail::fake();
+
+    $buyer = User::factory()->create(['name' => 'Paid Buyer', 'email' => 'paid@example.com']);
+    $admin = User::factory()->create(['is_admin' => true]);
+    $product = Product::factory()->create(['name' => 'Paid Product']);
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'contact_email' => $buyer->email,
+        'contact_phone' => '08123456789',
+        'status' => 'payment_submitted',
+        'total' => '12000.00',
+        'payment_details' => ['currency' => 'idr', 'payment_amount' => 12000],
+    ]);
+    $order->items()->create([
+        'product_id' => $product->id,
+        'product_name' => $product->name,
+        'variant_name' => 'Default',
+        'quantity' => 1,
+        'unit_price' => '12000.00',
+    ]);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.orders.status', $order), ['status' => 'payment_confirmed'])
+        ->assertRedirect(route('admin.orders.show', $order));
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.telegram.org/bottest-bot-token/sendMessage'
+        && $request['chat_id'] === '6206373664'
+        && str_contains($request['text'], 'Pembayaran diterima')
+        && str_contains($request['text'], $order->publicNumber())
+        && str_contains($request['text'], 'Paid Buyer')
+        && str_contains($request['text'], 'paid@example.com')
+        && str_contains($request['text'], 'No telp: 08123456789')
+        && str_contains($request['text'], 'Paid Product × 1')
+        && str_contains($request['text'], 'IDR 12,000.00')
+        && str_contains($request['text'], 'Pembayaran terkonfirmasi')
+        && str_contains($request['text'], route('admin.orders.show', $order)));
+
+    $this->patch(route('admin.orders.status', $order), ['status' => 'completed'])
+        ->assertRedirect(route('admin.orders.show', $order));
+
+    Http::assertSentCount(1);
+});
+
+it('does not notify Telegram for a zero-value order marked as paid', function () {
+    config([
+        'services.telegram.bot_token' => 'test-bot-token',
+        'services.telegram.admin_chat_id' => '6206373664',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.telegram.org/bottest-bot-token/sendMessage' => Http::response([
+            'ok' => true,
+            'result' => ['message_id' => 1],
+        ]),
+    ]);
+    Mail::fake();
+
+    $admin = User::factory()->create(['is_admin' => true]);
+    $order = Order::query()->create([
+        'status' => 'payment_submitted',
+        'total' => '0.00',
+        'payment_details' => ['currency' => 'idr', 'payment_amount' => 0],
+    ]);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.orders.status', $order), ['status' => 'payment_confirmed'])
+        ->assertRedirect(route('admin.orders.show', $order));
+
+    Http::assertSentCount(0);
+});
+
+it('notifies Telegram for each order confirmed through bulk status updates', function () {
+    config([
+        'services.telegram.bot_token' => 'test-bot-token',
+        'services.telegram.admin_chat_id' => '6206373664',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.telegram.org/bottest-bot-token/sendMessage' => Http::response([
+            'ok' => true,
+            'result' => ['message_id' => 1],
+        ]),
+    ]);
+    Mail::fake();
+
+    $admin = User::factory()->create(['is_admin' => true]);
+    $orders = collect(range(1, 2))->map(fn (int $number): Order => Order::query()->create([
+        'status' => 'payment_submitted',
+        'total' => '12000.00',
+        'payment_details' => ['currency' => 'idr', 'payment_amount' => 12000],
+    ]));
+
+    $this->actingAs($admin)
+        ->post(route('admin.orders.bulk-status'), [
+            'ids' => $orders->pluck('id')->all(),
+            'status' => 'payment_confirmed',
+        ])
+        ->assertRedirect(route('admin.orders.queue'));
+
+    Http::assertSentCount(2);
+});
+
+it('does not notify Telegram when a customer submits payment proof', function () {
     config()->set('services.telegram.bot_token', 'test-bot-token');
     config()->set('services.telegram.admin_chat_id', '-100123456789');
     Http::fake([
@@ -204,13 +304,6 @@ it('notifies Telegram after a payment proof is stored without emailing the admin
         && $mail->hasTo($buyer->email));
     Mail::assertNotQueued(PaymentProofReceived::class);
 
-    Http::assertSent(fn (Request $request): bool => str_contains($request['text'], $order->publicNumber())
-        && str_contains($request['text'], 'Receipt Buyer')
-        && str_contains($request['text'], 'Fruit Pack')
-        && str_contains($request['text'], 'IDR 12,000.00')
-        && str_contains($request['text'], 'menunggu verifikasi admin')
-        && str_contains($request['text'], route('admin.orders.payment-proof', $order)));
-
     $this->actingAs($buyer)
         ->post(route('orders.payment-proof', $order), [
             'payment_proof' => UploadedFile::fake()->createWithContent(
@@ -220,5 +313,5 @@ it('notifies Telegram after a payment proof is stored without emailing the admin
         ])
         ->assertUnprocessable();
 
-    Http::assertSentCount(1);
+    Http::assertSentCount(0);
 });

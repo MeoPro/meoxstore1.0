@@ -8,16 +8,36 @@ use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
-it('rate limits repeated order submissions from the same IP address', function () {
-    foreach (range(1, 5) as $attempt) {
-        $this->post(route('checkout.store'), [
-            'customer_email' => 'buyer@example.com',
-        ])->assertSessionHasErrors('cart');
+it('allows ten checkout attempts per customer before applying the checkout limit', function () {
+    $customer = User::factory()->create();
+
+    foreach (range(1, 10) as $attempt) {
+        $this->actingAs($customer)
+            ->post(route('checkout.store'), [
+                'customer_email' => 'buyer@example.com',
+            ])->assertSessionHasErrors('cart');
     }
 
-    $this->post(route('checkout.store'), [
-        'customer_email' => 'buyer@example.com',
-    ])->assertTooManyRequests();
+    $this->actingAs($customer)
+        ->post(route('checkout.store'), [
+            'customer_email' => 'buyer@example.com',
+        ])->assertTooManyRequests();
+
+    $this->assertDatabaseCount('orders', 0);
+});
+
+it('keeps an aggregate checkout limit across customer accounts on the same IP address', function () {
+    foreach (range(1, 30) as $attempt) {
+        $this->actingAs(User::factory()->create())
+            ->post(route('checkout.store'), [
+                'customer_email' => 'buyer@example.com',
+            ])->assertSessionHasErrors('cart');
+    }
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('checkout.store'), [
+            'customer_email' => 'buyer@example.com',
+        ])->assertTooManyRequests();
 
     $this->assertDatabaseCount('orders', 0);
 });

@@ -8,10 +8,13 @@ use App\Models\Product;
 use App\Models\ProductCurrencyRate;
 use App\Models\ProductReview;
 use App\Models\StoreSetting;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -30,6 +33,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('checkout', function (Request $request): array {
+            $customerKey = $request->user()
+                ? 'user:'.$request->user()->getAuthIdentifier()
+                : 'session:'.$request->session()->getId();
+
+            return [
+                Limit::perMinute(10)->by('checkout:'.$customerKey),
+                Limit::perMinute(30)->by('checkout:ip:'.$request->ip()),
+            ];
+        });
+
         View::composer('admin.layout', function (ViewContract $view): void {
             $view->with([
                 'adminStoreSetting' => StoreSetting::current(),

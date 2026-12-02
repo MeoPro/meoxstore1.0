@@ -89,7 +89,7 @@ Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])
     ->name('checkout.coupon.store');
 Route::delete('/checkout/coupon', [CheckoutController::class, 'removeCoupon'])->name('checkout.coupon.destroy');
 Route::post('/checkout', [CheckoutController::class, 'store'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:checkout')
     ->name('checkout.store');
 Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
 Route::post('/orders/{order}/payment-proof', [OrderController::class, 'submitPaymentProof'])

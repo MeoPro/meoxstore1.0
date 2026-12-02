@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Actions\AuthorizeOrderAccess;
 use App\Actions\CancelOrder;
 use App\Actions\QueueBuyerOrderUpdate;
-use App\Actions\SendOrderTelegramNotification;
 use App\Enums\BuyerOrderUpdateType;
 use App\Models\Order;
 use App\Models\PaymentSetting;
@@ -25,7 +24,6 @@ class OrderController extends Controller
 {
     public function __construct(
         private QueueBuyerOrderUpdate $queueBuyerOrderUpdate,
-        private SendOrderTelegramNotification $sendOrderTelegramNotification,
         private AuthorizeOrderAccess $authorizeOrderAccess,
     ) {}
 
@@ -80,8 +78,6 @@ class OrderController extends Controller
 
             return $order;
         });
-
-        $this->sendOrderTelegramNotification->notifyOrderCreated($order);
 
         return redirect()
             ->route('orders.show', $order)
@@ -244,7 +240,6 @@ class OrderController extends Controller
 
         $order->refresh();
         $this->queueBuyerOrderUpdate->handle($order, BuyerOrderUpdateType::PaymentSubmitted);
-        $this->sendOrderTelegramNotification->notifyPaymentProofUploaded($order);
 
         return redirect()->route('orders.show', $order)->with('success', __('store.payment_proof_submitted'));
     }
