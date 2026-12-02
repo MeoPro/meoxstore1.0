@@ -5,6 +5,8 @@
 
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+        <meta name="description" content="Belanja akun dan item game di Meoxstore. Pilih produk, selesaikan pembayaran, dan pantau status pesanan dengan bantuan tim kami.">
+        <meta property="og:description" content="Belanja akun dan item game di Meoxstore. Pilih produk, selesaikan pembayaran, dan pantau status pesanan dengan bantuan tim kami.">
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
         <title>Meoxstore | Toko Game</title>
@@ -227,7 +229,7 @@
         <div class="container">
         <div class="row">
             <div class="col-lg-3 col-md-6" data-scroll-reveal style="--scroll-reveal-delay: 0ms">
-            <a href="#">
+            <a href="{{ route('reviews.index') }}">
                 <div class="item">
                 <div class="image">
                     <i class="fa-solid fa-shield-alt" aria-hidden="true"></i>
@@ -238,7 +240,7 @@
             </a>
             </div>
             <div class="col-lg-3 col-md-6" data-scroll-reveal style="--scroll-reveal-delay: 75ms">
-            <a href="#">
+            <a href="{{ route('orders.lookup') }}">
                 <div class="item">
                 <div class="image">
                     <i class="fa-solid fa-bolt" aria-hidden="true"></i>
@@ -249,7 +251,7 @@
             </a>
             </div>
             <div class="col-lg-3 col-md-6" data-scroll-reveal style="--scroll-reveal-delay: 150ms">
-            <a href="#">
+            <a href="{{ route('shop') }}">
                 <div class="item">
                 <div class="image">
                     <i class="fa-solid fa-tags" aria-hidden="true"></i>
@@ -260,7 +262,7 @@
             </a>
             </div>
             <div class="col-lg-3 col-md-6" data-scroll-reveal style="--scroll-reveal-delay: 225ms">
-            <a href="#">
+            <a href="{{ route('contact') }}">
                 <div class="item">
                 <div class="image">
                     <i class="fa-solid fa-headset" aria-hidden="true"></i>

@@ -72,6 +72,9 @@ Route::get('/product-details', [ProductDetailsController::class, 'index'])->name
 Route::get('/product-details/{product}', [ProductDetailsController::class, 'show'])->name('product-details.show');
 Route::view('/about', 'about');
 Route::view('/contact', 'contact')->name('contact');
+Route::view('/terms-and-conditions', 'legal.terms')->name('legal.terms');
+Route::view('/privacy-policy', 'legal.privacy')->name('legal.privacy');
+Route::view('/refund-policy', 'legal.refunds')->name('legal.refunds');
 Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 Route::post('/telegram/webhook', TelegramWebhookController::class)->name('telegram.webhook');
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');

@@ -94,11 +94,22 @@ class StoreSetting extends Model
      */
     public function homeBanners(): array
     {
-        return $this->home_banners ?? [[
+        $banners = $this->home_banners ?? [[
             'id' => 'legacy-assassin-creed',
             'desktop_image' => 'asset:images/banner-image.jpg',
             'mobile_image' => null,
-            'alt' => 'Assassin Creed artwork',
+            'alt' => 'Banner promosi game Meoxstore',
         ]];
+
+        return array_map(static function (array $banner): array {
+            if (
+                ($banner['id'] ?? null) === 'legacy-assassin-creed'
+                && ($banner['alt'] ?? null) === 'Assassin Creed artwork'
+            ) {
+                $banner['alt'] = 'Banner promosi game Meoxstore';
+            }
+
+            return $banner;
+        }, $banners);
     }
 }

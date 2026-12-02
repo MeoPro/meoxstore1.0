@@ -52,7 +52,8 @@ it('creates social links with an uploaded logo and renders clickable footer icon
     $this->get(route('home'))
         ->assertSee('https://t.me/meoxstore')
         ->assertSee(Storage::disk('public')->url($socialLink->logo_path))
-        ->assertSee('aria-label="Telegram"', false);
+        ->assertSee('aria-label="Telegram"', false)
+        ->assertSee('alt="Telegram"', false);
 });
 
 it('rejects unsafe social URLs without storing an uploaded logo', function () {

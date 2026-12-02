@@ -44,6 +44,50 @@ body.storefront-page {
     border: 1px solid #e8edf5;
 }
 
+.legal-page-container {
+    max-width: 900px;
+}
+
+.legal-document {
+    border: 1px solid #e8edf5;
+    color: #344054;
+    line-height: 1.75;
+}
+
+.legal-document h2 {
+    color: #182230;
+    font-size: 1.25rem;
+    margin: 28px 0 10px;
+}
+
+.legal-document h2:first-of-type {
+    margin-top: 0;
+}
+
+.legal-document ul {
+    padding-left: 1.25rem;
+}
+
+.legal-document li + li {
+    margin-top: 6px;
+}
+
+.legal-document a {
+    color: #005fcf;
+    text-decoration: underline;
+}
+
+.legal-last-updated {
+    color: #667085;
+    font-size: .9rem;
+}
+
+.legal-language-note {
+    background: #f5f8ff;
+    border-left: 3px solid #0071f8;
+    padding: 12px 16px;
+}
+
 .about-repeat-purchases {
     align-items: center;
     background: linear-gradient(110deg, #eef5ff, #fff4f1);

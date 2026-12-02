@@ -8,6 +8,22 @@ use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
+it('replaces the legacy homepage banner placeholder with descriptive alternative text', function () {
+    StoreSetting::current()->update([
+        'home_banners' => [[
+            'id' => 'legacy-assassin-creed',
+            'desktop_image' => 'asset:images/banner-image.jpg',
+            'mobile_image' => null,
+            'alt' => 'Assassin Creed artwork',
+        ]],
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('alt="Banner promosi game Meoxstore"', false)
+        ->assertDontSee('alt="Assassin Creed artwork"', false);
+});
+
 it('restricts homepage banner management to administrators and shows design sizes', function () {
     $this->get(route('admin.home-banners.index'))
         ->assertRedirect(route('login'));

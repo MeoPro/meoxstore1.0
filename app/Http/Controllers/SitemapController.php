@@ -16,6 +16,9 @@ class SitemapController extends Controller
             route('games.index'),
             route('blog.index'),
             route('blog.posts'),
+            route('legal.terms'),
+            route('legal.privacy'),
+            route('legal.refunds'),
         ];
 
         $blogPosts = BlogPost::published()

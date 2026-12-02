@@ -17,6 +17,14 @@
                         <li><a href="{{ route('contact') }}">{{ __('store.footer_contact') }}</a></li>
                     </ul>
                 </section>
+                <section aria-labelledby="storefront-footer-legal">
+                    <h2 id="storefront-footer-legal">{{ __('store.footer_legal') }}</h2>
+                    <ul>
+                        <li><a href="{{ route('legal.terms') }}">{{ __('store.footer_terms') }}</a></li>
+                        <li><a href="{{ route('legal.privacy') }}">{{ __('store.footer_privacy') }}</a></li>
+                        <li><a href="{{ route('legal.refunds') }}">{{ __('store.footer_refund') }}</a></li>
+                    </ul>
+                </section>
             </div>
             <div class="storefront-footer-column-stack">
                 <section aria-labelledby="storefront-footer-buyers">
@@ -59,7 +67,7 @@
                                     aria-label="{{ $socialLink['label'] }}"
                                     title="{{ $socialLink['label'] }}">
                                     @if ($socialLink['logo_url'] !== null)
-                                        <img src="{{ $socialLink['logo_url'] }}" alt="" loading="lazy">
+                                        <img src="{{ $socialLink['logo_url'] }}" alt="{{ $socialLink['label'] }}" loading="lazy">
                                     @elseif ($socialLink['icon'] !== '')
                                         <i class="fa {{ $socialLink['icon'] }}" aria-hidden="true"></i>
                                     @else

@@ -134,6 +134,7 @@ it('renders storefront footer links with only active payment methods and configu
     config([
         'store.admin_email' => 'support@example.test',
         'store.admin_phone' => '+60123456789',
+        'store.social_links.instagram' => 'https://www.instagram.com/meoxstore',
         'store.social_links.tiktok' => 'https://www.tiktok.com/@meoxstore',
         'store.social_links.threads' => 'javascript:alert(1)',
     ]);
@@ -168,6 +169,8 @@ it('renders storefront footer links with only active payment methods and configu
         ->assertSee('href="https://wa.me/60123456789"', false)
         ->assertSee('https://www.tiktok.com/@meoxstore')
         ->assertSee('TikTok')
+        ->assertSee('aria-label="Instagram"', false)
+        ->assertSee('aria-label="TikTok"', false)
         ->assertDontSee('javascript:alert(1)', false)
         ->assertSee(__('store.footer_template_credit'));
 });
