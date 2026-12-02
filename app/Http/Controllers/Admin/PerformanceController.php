@@ -94,6 +94,7 @@ class PerformanceController extends Controller
 
         $salesRevenue = (float) $salesSummary->sales_revenue;
         $paidOrderCount = (int) $salesSummary->paid_order_count;
+        $monthlyProfit = $salesRevenue - $monthlyExpenses;
 
         return view('admin.performance', [
             'monthLabel' => $localMonthStart->translatedFormat('F Y'),
@@ -102,6 +103,7 @@ class PerformanceController extends Controller
             'averageOrderValue' => $paidOrderCount > 0 ? $salesRevenue / $paidOrderCount : 0,
             'todayIncome' => $todayIncome,
             'monthlyExpenses' => $monthlyExpenses,
+            'monthlyProfit' => $monthlyProfit,
             'transactions' => $transactions,
             'topProducts' => $topProducts,
             'topProductUnits' => (int) ($topProducts->first()->units_sold ?? 0),

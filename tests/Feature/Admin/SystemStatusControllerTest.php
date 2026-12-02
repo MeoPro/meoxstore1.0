@@ -146,6 +146,29 @@ it('registers the Telegram webhook from the admin page', function () {
         && $request->data()['secret_token'] === 'webhook-secret');
 });
 
+it('sends a Telegram order notification test to the configured admin chat', function () {
+    Http::preventStrayRequests();
+    config([
+        'services.telegram.bot_token' => '123:test-token',
+        'services.telegram.admin_chat_id' => '-100123456789',
+    ]);
+    Http::fake([
+        'api.telegram.org/bot123:test-token/sendMessage' => Http::response([
+            'ok' => true,
+            'result' => ['message_id' => 123],
+        ]),
+    ]);
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->post(route('admin.system-status.telegram-test'))
+        ->assertRedirectToRoute('admin.system-status.index')
+        ->assertSessionHas('status', 'Telegram test notification sent.');
+
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.telegram.org/bot123:test-token/sendMessage'
+        && $request['chat_id'] === '-100123456789'
+        && str_contains($request['text'], 'new order alerts'));
+});
+
 it('sends a test email to the configured admin address using a real mail transport', function () {
     config([
         'mail.default' => 'smtp',

@@ -146,9 +146,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::post('system-status/telegram-webhook', [SystemStatusController::class, 'registerTelegramWebhook'])
         ->middleware('throttle:3,1')
         ->name('system-status.telegram-webhook');
+    Route::post('system-status/telegram-test', [SystemStatusController::class, 'sendTelegramTest'])
+        ->middleware('throttle:3,1')
+        ->name('system-status.telegram-test');
     Route::post('system-status/process-queue', [SystemStatusController::class, 'processQueue'])
         ->middleware('throttle:2,1')
         ->name('system-status.process-queue');
+    Route::get('', PerformanceController::class)->name('index');
     Route::get('performance', PerformanceController::class)->name('performance.index');
     Route::get('users', [UserController::class, 'index'])->name('users.index');
     Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');

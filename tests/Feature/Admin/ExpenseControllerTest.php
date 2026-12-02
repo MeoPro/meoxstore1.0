@@ -18,7 +18,7 @@ it('records and deletes expenses with their quantity and unit price', function (
     $this->post(route('admin.expenses.store'), [
         'description' => 'Packaging materials',
         'quantity' => 3,
-        'unit_price' => '2500.00',
+        'unit_price' => '2,500.00',
     ])->assertRedirect(route('admin.expenses.index'))
         ->assertSessionHas('success');
 
@@ -53,4 +53,19 @@ it('requires admin access and rejects invalid expense amounts', function () {
         ->assertInvalid(['unit_price']);
 
     $this->assertDatabaseCount('expenses', 0);
+});
+
+it('accepts comma-formatted expense amounts and stores the numeric value', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.expenses.store'), [
+            'description' => 'Server and hosting',
+            'quantity' => 1,
+            'unit_price' => '10,000',
+        ])
+        ->assertRedirect(route('admin.expenses.index'))
+        ->assertSessionHas('success');
+
+    expect((float) Expense::query()->sole()->unit_price)->toBe(10000.0);
 });

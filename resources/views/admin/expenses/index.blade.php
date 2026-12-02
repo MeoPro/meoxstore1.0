@@ -29,7 +29,7 @@
             </div>
             <div class="col-6 col-lg-3">
                 <label class="form-label" for="expense-unit-price">Unit price (IDR)</label>
-                <input class="form-control @error('unit_price') is-invalid @enderror" id="expense-unit-price" name="unit_price" type="number" min="0.01" max="9999999999.99" step="0.01" value="{{ old('unit_price') }}" required>
+                <input class="form-control @error('unit_price') is-invalid @enderror" id="expense-unit-price" name="unit_price" type="text" inputmode="decimal" value="{{ old('unit_price') }}" placeholder="10,000" pattern="[0-9][0-9,.]*" required data-expense-unit-price>
                 @error('unit_price')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-12 col-lg-2">
@@ -70,4 +70,29 @@
             <div class="border-top p-3">{{ $expenses->links('pagination::bootstrap-5') }}</div>
         @endif
     </section>
+    <script>
+        (() => {
+            const input = document.querySelector('[data-expense-unit-price]');
+            if (!input) {
+                return;
+            }
+
+            const format = (value) => {
+                const normalized = value.replace(/,/g, '').replace(/[^\d.]/g, '');
+                const [whole = '', fraction = null] = normalized.split('.');
+                const formattedWhole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+                    .format(Number(whole) || 0);
+
+                return fraction === null ? formattedWhole : `${formattedWhole}.${fraction.slice(0, 2)}`;
+            };
+
+            input.addEventListener('input', () => {
+                input.value = format(input.value);
+            });
+
+            if (input.value) {
+                input.value = format(input.value);
+            }
+        })();
+    </script>
 @endsection

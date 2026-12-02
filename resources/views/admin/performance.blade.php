@@ -14,15 +14,25 @@
         </span>
     </div>
 
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3 mb-4">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 mb-4">
         <div class="col">
             <section class="performance-stat-card gradient-primary">
                 <div>
-                    <p class="performance-stat-label">Paid sales</p>
+                    <p class="performance-stat-label">Penjualan terbayar</p>
                     <strong>Rp {{ number_format($salesRevenue, 0, ',', '.') }}</strong>
-                    <span>Payments confirmed this month</span>
+                    <span>Total pemasukan bulan ini</span>
                 </div>
                 <span class="performance-stat-icon"><x-admin-icon name="sales" /></span>
+            </section>
+        </div>
+        <div class="col">
+            <section class="performance-stat-card gradient-success">
+                <div>
+                    <p class="performance-stat-label">Profit bulan ini</p>
+                    <strong>Rp {{ number_format($monthlyProfit, 0, ',', '.') }}</strong>
+                    <span>Penjualan terbayar dikurangi pengeluaran</span>
+                </div>
+                <span class="performance-stat-icon"><x-admin-icon name="average" /></span>
             </section>
         </div>
         <div class="col">

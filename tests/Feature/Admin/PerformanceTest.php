@@ -9,6 +9,15 @@ use Illuminate\Support\Carbon;
 
 uses(RefreshDatabase::class);
 
+it('uses the admin root URL as the performance dashboard', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $this->actingAs($admin)
+        ->get('/admin')
+        ->assertOk()
+        ->assertSee('Penjualan terbayar');
+});
+
 it('shows monthly expenses and a combined transaction history for the store-local month', function () {
     $this->travelTo(Carbon::parse('2026-12-01 10:00:00', 'Asia/Makassar'));
 
@@ -74,6 +83,7 @@ it('shows monthly expenses and a combined transaction history for the store-loca
         ->assertSee('+ Rp 20.000')
         ->assertViewHas('todayIncome', 45000.0)
         ->assertViewHas('monthlyExpenses', 10000.0)
+        ->assertViewHas('monthlyProfit', 35000.0)
         ->assertViewHas('transactions', fn ($transactions): bool => $transactions->total() === 4
             && $transactions->getCollection()->map(
                 fn ($transaction): array => [
@@ -158,7 +168,7 @@ it('shows paid sales for the current month and ranks products by units sold', fu
     $response = $this->actingAs($admin)->get(route('admin.performance.index'));
 
     $response
-        ->assertSee('Paid sales')
+        ->assertSee('Penjualan terbayar')
         ->assertSee('Best-selling products')
         ->assertSee('Rp 23.000')
         ->assertSee('Rp 7.667')

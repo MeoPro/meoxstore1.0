@@ -98,6 +98,40 @@ class SystemStatusController extends Controller
             ->with('status', $output !== '' ? $output : 'Telegram webhook registered.');
     }
 
+    public function sendTelegramTest(TelegramBotApi $telegramBotApi): RedirectResponse
+    {
+        $botToken = config('services.telegram.bot_token');
+        $chatId = config('services.telegram.admin_chat_id');
+        if (! is_string($chatId) || $chatId === '') {
+            $chatId = config('services.telegram.channel_id');
+        }
+
+        if (! is_string($botToken) || $botToken === '' || ! is_string($chatId) || $chatId === '') {
+            return back()->withErrors([
+                'telegram' => 'Bot token or Telegram admin chat ID is not configured.',
+            ]);
+        }
+
+        try {
+            $telegramBotApi->sendMessage(
+                $chatId,
+                'Meoxstore test notification: new order alerts are configured.',
+                timeout: 8,
+            );
+        } catch (RuntimeException $exception) {
+            Log::warning('The admin Telegram notification test failed.', [
+                'exception' => $exception::class,
+            ]);
+
+            return back()->withErrors([
+                'telegram' => 'Telegram notification test failed. Check the bot token, chat ID, and application log.',
+            ]);
+        }
+
+        return redirect()->route('admin.system-status.index')
+            ->with('status', 'Telegram test notification sent.');
+    }
+
     public function processQueue(): RedirectResponse
     {
         $exitCode = Artisan::call(ProcessQueueWorker::class, ['--single' => true]);
@@ -201,6 +235,10 @@ class SystemStatusController extends Controller
     private function telegramStatus(TelegramBotApi $telegramBotApi): array
     {
         $token = config('services.telegram.bot_token');
+        $adminChatId = config('services.telegram.admin_chat_id');
+        if (! is_string($adminChatId) || $adminChatId === '') {
+            $adminChatId = config('services.telegram.channel_id');
+        }
         $webhookSecret = config('services.telegram.webhook_secret');
         $adminIds = config('services.telegram.admin_ids', []);
         $channelId = config('services.telegram.channel_id');
@@ -232,6 +270,7 @@ class SystemStatusController extends Controller
 
         return [
             'bot_configured' => $botConfigured,
+            'admin_chat_configured' => is_string($adminChatId) && $adminChatId !== '',
             'can_register_webhook' => $botConfigured
                 && is_string($webhookSecret)
                 && $webhookSecret !== ''

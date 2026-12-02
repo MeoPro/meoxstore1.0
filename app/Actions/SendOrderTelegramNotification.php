@@ -107,6 +107,9 @@ class SendOrderTelegramNotification
     private function send(Order $order, string $event, string $message): void
     {
         $chatId = config('services.telegram.admin_chat_id');
+        if (! is_string($chatId) || $chatId === '') {
+            $chatId = config('services.telegram.channel_id');
+        }
         if (! filled(config('services.telegram.bot_token')) || ! is_string($chatId) || $chatId === '') {
             Log::warning('Telegram order notification was not sent because Telegram admin credentials are incomplete.', [
                 'event' => $event,

@@ -22,6 +22,10 @@ class ExpenseController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'unit_price' => str_replace(',', '', (string) $request->input('unit_price', '')),
+        ]);
+
         $validated = $request->validate([
             'description' => ['required', 'string', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],

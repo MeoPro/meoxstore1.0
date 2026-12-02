@@ -1010,14 +1010,14 @@
 >
 <div class="admin-shell d-flex" data-admin-shell>
     <aside class="admin-rail">
-        <a class="admin-brand" href="{{ route('admin.performance.index') }}" aria-label="MeoXStore admin">
+        <a class="admin-brand" href="{{ route('admin.index') }}" aria-label="MeoXStore admin">
             <span class="admin-brand-mark">M</span><span class="admin-brand-word">Meo</span><span class="admin-brand-accent">X</span><span class="admin-brand-word">Store</span>
         </a>
         <p class="admin-brand-caption">Store administration</p>
         <nav class="admin-nav" id="admin-navigation" aria-label="Admin navigation">
             <div class="admin-nav-group">
                 <p class="admin-nav-label">Overview</p>
-                <a href="{{ route('admin.performance.index') }}" title="Performance" aria-label="Performance" class="{{ request()->routeIs('admin.performance.*') ? 'active' : '' }}">
+                <a href="{{ route('admin.index') }}" title="Performance" aria-label="Performance" class="{{ request()->routeIs('admin.index', 'admin.performance.*') ? 'active' : '' }}">
                     <x-admin-icon name="dashboard" class="admin-nav-icon" /><span class="admin-nav-text">Performance</span>
                 </a>
                 <a href="{{ route('admin.users.index') }}" title="Users" aria-label="Users" class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}">

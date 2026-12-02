@@ -72,6 +72,7 @@
                 </div>
                 <ul class="list-unstyled mb-3">
                     <li>Webhook: {{ $telegramStatus['webhook_registered'] ? 'registered' : 'not registered' }}</li>
+                    <li>Order notification chat: {{ $telegramStatus['admin_chat_configured'] ? 'configured' : 'not configured' }}</li>
                     <li>Pending Telegram updates: {{ $telegramStatus['pending_updates'] ?? 'unknown' }}</li>
                     <li class="text-break">Webhook URL: <code>{{ $telegramStatus['webhook_url'] }}</code></li>
                 </ul>
@@ -85,6 +86,12 @@
                     @csrf
                     <button class="btn btn-primary" type="submit" @disabled(! $telegramStatus['can_register_webhook'])>
                         Register webhook
+                    </button>
+                </form>
+                <form method="POST" action="{{ route('admin.system-status.telegram-test') }}" class="mt-2">
+                    @csrf
+                    <button class="btn btn-outline-primary" type="submit" @disabled(! $telegramStatus['bot_configured'] || ! $telegramStatus['admin_chat_configured'])>
+                        Send test notification
                     </button>
                 </form>
             </section>
