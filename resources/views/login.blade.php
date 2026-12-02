@@ -107,7 +107,7 @@
 				</div>
 			</div>
 			<div class="form-check mb-4">
-				<input class="form-check-input" id="remember" name="remember" type="checkbox" value="1">
+				<input class="form-check-input" id="remember" name="remember" type="checkbox" value="1" checked>
 				<label class="form-check-label" for="remember">{{ __('store.remember_me') }}</label>
 			</div>
 			<button class="btn btn-auth w-100" type="submit">{{ __('store.sign_in') }}</button>

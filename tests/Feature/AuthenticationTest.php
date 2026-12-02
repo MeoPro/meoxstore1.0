@@ -16,6 +16,7 @@ it('renders the sign in page', function () {
         ->assertSee('name="email"', false)
         ->assertSee('data-password-toggle', false)
         ->assertSee('aria-label="Tampilkan kata sandi"', false)
+        ->assertSee('id="remember" name="remember" type="checkbox" value="1" checked', false)
         ->assertSee(route('register'));
 });
 
@@ -82,6 +83,7 @@ it('authenticates a user and redirects to the home page', function () {
     ])->assertRedirectToRoute('home');
 
     $this->assertAuthenticatedAs($user);
+    expect($user->fresh()->remember_token)->not->toBeNull();
 });
 
 it('requires an emailed verification code before completing an admin sign-in', function () {
@@ -94,6 +96,7 @@ it('requires an emailed verification code before completing an admin sign-in', f
     $this->post(route('login.store'), [
         'email' => 'admin@example.test',
         'password' => 'password',
+        'remember' => '1',
     ])->assertRedirectToRoute('login.verify');
 
     $this->assertGuest();
@@ -113,6 +116,7 @@ it('requires an emailed verification code before completing an admin sign-in', f
     ])->assertRedirect(route('admin.products.index'));
 
     $this->assertAuthenticatedAs($admin);
+    expect($admin->fresh()->remember_token)->not->toBeNull();
 });
 
 it('rejects an invalid emailed admin verification code', function () {
