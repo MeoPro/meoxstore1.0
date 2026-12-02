@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductCurrencyRate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -192,7 +193,7 @@ class ProductController extends Controller
         return back()->with('success', 'Product status updated.');
     }
 
-    public function updateImage(Request $request, Product $product): RedirectResponse
+    public function updateImage(Request $request, Product $product): JsonResponse|RedirectResponse
     {
         $request->validate([
             'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
@@ -217,6 +218,13 @@ class ProductController extends Controller
 
         if ($previousImage !== null) {
             Storage::disk('public')->delete($previousImage);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Product image updated.',
+                'image_url' => Storage::disk('public')->url($imagePath),
+            ]);
         }
 
         return back()->with('success', 'Product image updated.');

@@ -5,6 +5,13 @@
 
     RewriteEngine On
 
+    # Never serve dotfiles or private deployment artifacts.
+    RewriteRule (^|/)\. - [F,L]
+
+    # Uploaded public storage paths must never execute server-side scripts.
+    RewriteCond %{REQUEST_URI} ^/storage/ [NC]
+    RewriteRule (.*)\.(php[0-9]?|phtml|phar|cgi|pl|py|rb|sh|bat|exe)$ - [F,L,NC]
+
     # Reject direct requests to the deployment folder without blocking internal rewrites.
     RewriteCond %{THE_REQUEST} \s/+meoxstore\.com(?:/|\?|\s) [NC]
     RewriteRule ^ - [R=404,L]

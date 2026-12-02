@@ -22,6 +22,35 @@ it('rate limits repeated order submissions from the same IP address', function (
     $this->assertDatabaseCount('orders', 0);
 });
 
+it('rate limits repeated payment proof uploads from the same IP address', function () {
+    $buyer = User::factory()->create();
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'pending',
+        'total' => '12000.00',
+        'payment_details' => [
+            'type' => 'qris',
+            'currency' => 'idr',
+            'name' => 'Store QRIS',
+            'payment_amount' => 12000,
+            'instructions' => 'Upload proof.',
+        ],
+    ]);
+
+    foreach (range(1, 10) as $attempt) {
+        $response = $this->actingAs($buyer)
+            ->post(route('orders.payment-proof', $order), []);
+
+        if ($attempt <= 9) {
+            $response->assertSessionHasErrors('payment_proof');
+        }
+    }
+
+    $this->actingAs($buyer)
+        ->post(route('orders.payment-proof', $order), [])
+        ->assertTooManyRequests();
+});
+
 it('rate limits repeated direct order submissions from one signed-in buyer', function () {
     $buyer = User::factory()->create();
     $product = Product::factory()->create(['status' => 'active']);

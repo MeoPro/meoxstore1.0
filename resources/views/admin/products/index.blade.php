@@ -38,6 +38,10 @@
         .product-filter-search { grid-column: span 2; }
         .product-filter-search .input-group-text { background: #f8fafc; border-color: var(--line); color: var(--muted); }
         .product-filter-actions { align-items: flex-end; display: flex; gap: 8px; grid-column: span 2; justify-content: flex-end; }
+        .product-photo-trigger { border: 0; cursor: pointer; flex: 0 0 48px; overflow: hidden; padding: 0; }
+        .product-photo-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .product-photo-trigger img { display: block; height: 100%; object-fit: cover; width: 100%; }
+        .product-image-status { max-width: 220px; overflow-wrap: anywhere; }
         @media (max-width: 991.98px) {
             .product-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
@@ -214,19 +218,22 @@
                         <td>
                             <div class="d-grid gap-2">
                                 <div class="align-items-center d-flex gap-2">
-                                    @if ($product->image)
-                                        <img class="product-thumb" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}" alt="{{ $product->name }}">
-                                    @else
-                                        <div class="product-thumb align-items-center d-flex justify-content-center text-muted">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</div>
-                                    @endif
+                                    <button class="product-thumb product-photo-trigger" type="button" aria-label="Change photo for {{ $product->name }}" title="Change photo" data-product-image-trigger>
+                                        @if ($product->image)
+                                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}" alt="">
+                                        @else
+                                            <span class="align-items-center d-flex h-100 justify-content-center text-muted w-100">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</span>
+                                        @endif
+                                    </button>
                                     <span class="fw-semibold">{{ $product->name }}</span>
                                 </div>
-                                <form class="align-items-center d-flex gap-2" method="POST" action="{{ route('admin.products.image', $product) }}" enctype="multipart/form-data">
+                                <form class="align-items-center d-flex flex-wrap gap-2" method="POST" action="{{ route('admin.products.image', $product) }}" enctype="multipart/form-data" data-product-image-form>
                                     @csrf
                                     @method('PATCH')
-                                    <label class="visually-hidden" for="product-image-{{ $product->id }}">New photo for {{ $product->name }}</label>
-                                    <input class="form-control form-control-sm" id="product-image-{{ $product->id }}" name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
-                                    <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit">Save photo</button>
+                                    <input class="visually-hidden" id="product-image-{{ $product->id }}" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-label="New photo for {{ $product->name }}" required data-product-image-input>
+                                    <span class="small text-muted" hidden data-product-image-filename></span>
+                                    <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit" hidden data-product-image-save>Save photo</button>
+                                    <span class="product-image-status small" role="status" aria-live="polite" data-product-image-status></span>
                                 </form>
                             </div>
                         </td>
@@ -434,6 +441,83 @@
             document.addEventListener('focusin', (event) => {
                 if (event.target instanceof HTMLInputElement && event.target.matches('[data-stock-editor-input]')) {
                     event.target.select();
+                }
+            });
+
+            document.addEventListener('click', (event) => {
+                const trigger = event.target instanceof Element
+                    ? event.target.closest('[data-product-image-trigger]')
+                    : null;
+                const imageInput = trigger?.closest('td')?.querySelector('[data-product-image-input]');
+
+                if (imageInput instanceof HTMLInputElement) {
+                    imageInput.click();
+                }
+            });
+
+            document.addEventListener('change', (event) => {
+                const imageInput = event.target;
+                if (!(imageInput instanceof HTMLInputElement) || !imageInput.matches('[data-product-image-input]')) {
+                    return;
+                }
+
+                const imageForm = imageInput.form;
+                const saveButton = imageForm.querySelector('[data-product-image-save]');
+                const filename = imageForm.querySelector('[data-product-image-filename]');
+                const selectedFile = imageInput.files?.[0];
+
+                saveButton.hidden = !selectedFile;
+                filename.hidden = !selectedFile;
+                filename.textContent = selectedFile?.name ?? '';
+            });
+
+            document.addEventListener('submit', async (event) => {
+                const imageForm = event.target;
+                if (!(imageForm instanceof HTMLFormElement) || !imageForm.matches('[data-product-image-form]')) {
+                    return;
+                }
+
+                event.preventDefault();
+
+                const saveButton = imageForm.querySelector('[data-product-image-save]');
+                const imageTrigger = imageForm.closest('td').querySelector('[data-product-image-trigger]');
+                const status = imageForm.querySelector('[data-product-image-status]');
+                saveButton.disabled = true;
+                saveButton.setAttribute('aria-busy', 'true');
+                imageTrigger.disabled = true;
+                status.textContent = 'Saving photo…';
+
+                try {
+                    const response = await fetch(imageForm.action, {
+                        method: 'POST',
+                        headers: {
+                            Accept: 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: new FormData(imageForm),
+                    });
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        status.textContent = result.errors?.image?.[0] ?? result.message ?? 'Could not save this photo.';
+                        return;
+                    }
+
+                    const image = document.createElement('img');
+                    image.className = 'product-thumb';
+                    image.src = result.image_url;
+                    image.alt = '';
+                    imageTrigger.replaceChildren(image);
+                    status.textContent = result.message;
+                    imageForm.reset();
+                    imageForm.querySelector('[data-product-image-filename]').hidden = true;
+                    saveButton.hidden = true;
+                } catch {
+                    status.textContent = 'Could not save this photo. Check your connection and try again.';
+                } finally {
+                    saveButton.disabled = false;
+                    saveButton.removeAttribute('aria-busy');
+                    imageTrigger.disabled = false;
                 }
             });
 

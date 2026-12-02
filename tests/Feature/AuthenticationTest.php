@@ -1,9 +1,11 @@
 <?php
 
+use App\Mail\AdminLoginVerification;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 
 uses(RefreshDatabase::class);
 
@@ -15,6 +17,15 @@ it('renders the sign in page', function () {
         ->assertSee('data-password-toggle', false)
         ->assertSee('aria-label="Tampilkan kata sandi"', false)
         ->assertSee(route('register'));
+});
+
+it('adds browser security headers to storefront responses', function () {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+        ->assertHeader('Content-Security-Policy');
 });
 
 it('registers a customer account for checkout and reviews', function () {
@@ -59,7 +70,10 @@ it('requires a unique username during registration', function () {
 });
 
 it('authenticates a user and redirects to the home page', function () {
-    $user = User::factory()->create(['email' => 'member@example.test']);
+    $user = User::factory()->create([
+        'email' => 'member@example.test',
+        'is_admin' => false,
+    ]);
 
     $this->post(route('login.store'), [
         'email' => 'MEMBER@EXAMPLE.TEST',
@@ -68,6 +82,56 @@ it('authenticates a user and redirects to the home page', function () {
     ])->assertRedirectToRoute('home');
 
     $this->assertAuthenticatedAs($user);
+});
+
+it('requires an emailed verification code before completing an admin sign-in', function () {
+    Mail::fake();
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'is_admin' => true,
+    ]);
+
+    $this->post(route('login.store'), [
+        'email' => 'admin@example.test',
+        'password' => 'password',
+    ])->assertRedirectToRoute('login.verify');
+
+    $this->assertGuest();
+    $this->get(route('login.verify'))
+        ->assertOk()
+        ->assertSee('Verify admin sign-in');
+
+    $verificationCode = null;
+    Mail::assertSent(AdminLoginVerification::class, function (AdminLoginVerification $mail) use (&$verificationCode, $admin): bool {
+        $verificationCode = $mail->code;
+
+        return $mail->hasTo($admin->email);
+    });
+
+    $this->post(route('login.verify.submit'), [
+        'code' => $verificationCode,
+    ])->assertRedirect(route('admin.products.index'));
+
+    $this->assertAuthenticatedAs($admin);
+});
+
+it('rejects an invalid emailed admin verification code', function () {
+    Mail::fake();
+    User::factory()->create([
+        'email' => 'admin@example.test',
+        'is_admin' => true,
+    ]);
+
+    $this->post(route('login.store'), [
+        'email' => 'admin@example.test',
+        'password' => 'password',
+    ])->assertRedirectToRoute('login.verify');
+
+    $this->post(route('login.verify.submit'), [
+        'code' => '000000',
+    ])->assertSessionHasErrors('code');
+
+    $this->assertGuest();
 });
 
 it('keeps the current account when an authenticated user submits the login form', function () {

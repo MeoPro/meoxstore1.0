@@ -415,10 +415,10 @@
                 <div class="row">
                 <div class="col-lg-12">
                     <div class="section-heading" data-scroll-reveal>
-                    <h6>Our Shop</h6>
-                    <h2>Go Pre-Order Buy & Get Best <em>Prices</em> For You!</h2>
+                    <h6>{{ __('store.our_shop_title') }}</h6>
+                    <h2>{{ __('store.our_shop_heading') }} <em>{{ __('store.our_shop_highlight') }}</em></h2>
                     </div>
-                    <p data-scroll-reveal>Lorem ipsum dolor consectetur adipiscing, sed do eiusmod tempor incididunt.</p>
+                    <p data-scroll-reveal>{{ __('store.our_shop_description') }}</p>
                     <div class="main-button" data-scroll-reveal>
                     <a href="{{ route('shop') }}">Shop Now</a>
                     </div>

@@ -1351,15 +1351,19 @@ it('lets admins replace a product photo from the product list', function () {
     $this->actingAs($admin)
         ->get(route('admin.products.index'))
         ->assertSee(route('admin.products.image', $product), false)
-        ->assertSee('New photo for '.$product->name);
+        ->assertSee('data-product-image-trigger', false)
+        ->assertSee('data-product-image-input', false)
+        ->assertSee('data-product-image-save', false);
 
-    $this->patch(route('admin.products.image', $product), [
-        'image' => UploadedFile::fake()->createWithContent(
-            'replacement.png',
-            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'),
-        ),
-    ])->assertRedirect()
-        ->assertSessionHas('success', 'Product image updated.');
+    $this->withHeader('Accept', 'application/json')
+        ->patch(route('admin.products.image', $product), [
+            'image' => UploadedFile::fake()->createWithContent(
+                'replacement.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'),
+            ),
+        ])->assertOk()
+        ->assertJsonPath('message', 'Product image updated.')
+        ->assertJsonPath('image_url', Storage::disk('public')->url($product->fresh()->image));
 
     expect($product->fresh()->image)->not->toBe($oldImage);
     Storage::disk('public')->assertExists($product->fresh()->image);
@@ -1373,12 +1377,13 @@ it('rejects invalid product photo replacements without changing the saved image'
     Storage::disk('public')->put($oldImage, 'old image');
     $product = Product::factory()->create(['image' => $oldImage]);
 
-    $this->from(route('admin.products.index'))
+    $this->withHeader('Accept', 'application/json')
         ->patch(route('admin.products.image', $product), [
             'image' => UploadedFile::fake()->create('notes.txt', 1, 'text/plain'),
         ])
-        ->assertRedirect(route('admin.products.index'))
-        ->assertSessionHasErrors(['image' => 'The image field must be an image.']);
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('image')
+        ->assertJsonPath('errors.image.0', 'The image field must be an image.');
 
     expect($product->fresh()->image)->toBe($oldImage);
     Storage::disk('public')->assertExists($oldImage);

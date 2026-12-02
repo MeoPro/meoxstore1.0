@@ -92,7 +92,9 @@ Route::post('/checkout', [CheckoutController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('checkout.store');
 Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
-Route::post('/orders/{order}/payment-proof', [OrderController::class, 'submitPaymentProof'])->name('orders.payment-proof');
+Route::post('/orders/{order}/payment-proof', [OrderController::class, 'submitPaymentProof'])
+    ->middleware('throttle:10,1')
+    ->name('orders.payment-proof');
 Route::get('/orders/{order}/messages', [OrderMessageController::class, 'poll'])
     ->middleware('throttle:60,1')
     ->name('orders.messages.poll');
@@ -115,6 +117,8 @@ Route::post('/orders/{order}/products/{product}/reviews', [OrderTrackingControll
 
 Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
 Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+Route::get('/login/verify', [AuthenticatedSessionController::class, 'verificationChallenge'])->name('login.verify');
+Route::post('/login/verify', [AuthenticatedSessionController::class, 'verify'])->middleware('throttle:10,1')->name('login.verify.submit');
 Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
 Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
 

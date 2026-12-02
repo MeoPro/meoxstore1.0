@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetStorefrontLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo('/login');
         $middleware->validateCsrfTokens(except: ['telegram/webhook']);
+        $middleware->append(SecurityHeaders::class);
         $middleware->appendToGroup('web', SetStorefrontLocale::class);
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
