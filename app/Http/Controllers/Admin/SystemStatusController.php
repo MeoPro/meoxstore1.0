@@ -103,12 +103,13 @@ class SystemStatusController extends Controller
         $botToken = config('services.telegram.bot_token');
         $chatId = config('services.telegram.admin_chat_id');
         if (! is_string($chatId) || $chatId === '') {
-            $chatId = config('services.telegram.channel_id');
+            $adminIds = config('services.telegram.admin_ids', []);
+            $chatId = is_array($adminIds) ? ($adminIds[0] ?? null) : null;
         }
 
         if (! is_string($botToken) || $botToken === '' || ! is_string($chatId) || $chatId === '') {
             return back()->withErrors([
-                'telegram' => 'Bot token or Telegram admin chat ID is not configured.',
+                'telegram' => 'Bot token or Telegram admin ID is not configured.',
             ]);
         }
 

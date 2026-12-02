@@ -19,7 +19,8 @@ uses(RefreshDatabase::class);
 
 it('notifies Telegram for a new cart order and keeps checkout email addressed to the buyer', function () {
     config()->set('services.telegram.bot_token', 'test-bot-token');
-    config()->set('services.telegram.admin_chat_id', '-100123456789');
+    config()->set('services.telegram.admin_ids', ['6206373664']);
+    config()->set('services.telegram.channel_id', '-100123456789');
     Http::fake([
         'api.telegram.org/*' => Http::response(['ok' => true, 'result' => []]),
     ]);
@@ -70,7 +71,7 @@ it('notifies Telegram for a new cart order and keeps checkout email addressed to
     Mail::assertNotQueued(PaymentProofReceived::class);
     Mail::assertQueuedCount(1);
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.telegram.org/bottest-bot-token/sendMessage'
-        && $request['chat_id'] === '-100123456789'
+        && $request['chat_id'] === '6206373664'
         && str_contains($request['text'], 'Pesanan baru masuk')
         && str_contains($request['text'], $order->publicNumber())
         && str_contains($request['text'], 'New Order Buyer')

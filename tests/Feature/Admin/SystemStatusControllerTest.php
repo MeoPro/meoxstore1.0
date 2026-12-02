@@ -150,7 +150,8 @@ it('sends a Telegram order notification test to the configured admin chat', func
     Http::preventStrayRequests();
     config([
         'services.telegram.bot_token' => '123:test-token',
-        'services.telegram.admin_chat_id' => '-100123456789',
+        'services.telegram.admin_ids' => ['6206373664'],
+        'services.telegram.channel_id' => '-100123456789',
     ]);
     Http::fake([
         'api.telegram.org/bot123:test-token/sendMessage' => Http::response([
@@ -165,7 +166,7 @@ it('sends a Telegram order notification test to the configured admin chat', func
         ->assertSessionHas('status', 'Telegram test notification sent.');
 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.telegram.org/bot123:test-token/sendMessage'
-        && $request['chat_id'] === '-100123456789'
+        && $request['chat_id'] === '6206373664'
         && str_contains($request['text'], 'new order alerts'));
 });
 
