@@ -13,7 +13,7 @@
         <a class="btn btn-accent" href="{{ route('admin.blog-posts.create') }}">Write an article</a>
     </div>
 
-    <form class="panel mb-3 p-3" method="GET" action="{{ route('admin.blog-posts.index') }}">
+    <form class="panel mb-3 p-3" method="GET" action="{{ route('admin.blog-posts.index') }}" data-admin-ajax-filter="blog-posts">
         <div class="row g-2">
             <div class="col-sm-7 col-lg-5">
                 <label class="visually-hidden" for="blog-post-search">Search blog posts</label>
@@ -29,12 +29,12 @@
             </div>
             <div class="col-auto"><button class="btn btn-outline-secondary h-100" type="submit">Filter</button></div>
             @if ($search !== '' || $status !== '')
-                <div class="col-auto"><a class="btn btn-light h-100" href="{{ route('admin.blog-posts.index') }}">Clear</a></div>
+                <div class="col-auto"><a class="btn btn-light h-100" href="{{ route('admin.blog-posts.index') }}" data-admin-ajax-filter-link="blog-posts">Clear</a></div>
             @endif
         </div>
     </form>
 
-    <div class="panel overflow-hidden">
+    <div class="panel overflow-hidden" data-admin-ajax-results="blog-posts">
         <div class="table-responsive">
             <table class="table table-hover mb-0">
                 <thead>

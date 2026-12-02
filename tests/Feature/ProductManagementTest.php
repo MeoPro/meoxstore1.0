@@ -1341,6 +1341,62 @@ it('stores an optional product image on the public disk', function () {
     Storage::disk('public')->assertExists($product->image);
 });
 
+it('lets admins replace a product photo from the product list', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['is_admin' => true]);
+    $oldImage = 'products/old-product.png';
+    Storage::disk('public')->put($oldImage, 'old image');
+    $product = Product::factory()->create(['image' => $oldImage]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.products.index'))
+        ->assertSee(route('admin.products.image', $product), false)
+        ->assertSee('New photo for '.$product->name);
+
+    $this->patch(route('admin.products.image', $product), [
+        'image' => UploadedFile::fake()->createWithContent(
+            'replacement.png',
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'),
+        ),
+    ])->assertRedirect()
+        ->assertSessionHas('success', 'Product image updated.');
+
+    expect($product->fresh()->image)->not->toBe($oldImage);
+    Storage::disk('public')->assertExists($product->fresh()->image);
+    Storage::disk('public')->assertMissing($oldImage);
+});
+
+it('rejects invalid product photo replacements without changing the saved image', function () {
+    Storage::fake('public');
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $oldImage = 'products/old-product.png';
+    Storage::disk('public')->put($oldImage, 'old image');
+    $product = Product::factory()->create(['image' => $oldImage]);
+
+    $this->from(route('admin.products.index'))
+        ->patch(route('admin.products.image', $product), [
+            'image' => UploadedFile::fake()->create('notes.txt', 1, 'text/plain'),
+        ])
+        ->assertRedirect(route('admin.products.index'))
+        ->assertSessionHasErrors(['image' => 'The image field must be an image.']);
+
+    expect($product->fresh()->image)->toBe($oldImage);
+    Storage::disk('public')->assertExists($oldImage);
+});
+
+it('protects product photo updates from guests and non-admin users', function () {
+    $product = Product::factory()->create();
+
+    $this->patch(route('admin.products.image', $product))
+        ->assertRedirectToRoute('login');
+
+    $this->actingAs(User::factory()->create(['is_admin' => false]))
+        ->patch(route('admin.products.image', $product))
+        ->assertForbidden();
+
+    expect($product->fresh()->image)->toBeNull();
+});
+
 it('points the public storage link at the configured public disk root', function () {
     expect(array_values(config('filesystems.links')))
         ->toContain(config('filesystems.disks.public.root'));

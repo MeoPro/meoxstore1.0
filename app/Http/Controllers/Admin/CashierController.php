@@ -12,6 +12,7 @@ use App\Models\ProductReview;
 use App\Models\ProductVariant;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ class CashierController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:50'],
@@ -91,7 +92,7 @@ class CashierController extends Controller
         ]);
         $applyDiscount = (bool) ($validated['apply_discount'] ?? true);
 
-        DB::transaction(function () use ($request, $validated, $applyDiscount): void {
+        $order = DB::transaction(function () use ($request, $validated, $applyDiscount): Order {
             $variantIds = collect($validated['items'])
                 ->pluck('variant_id')
                 ->map(fn (int $variantId): int => $variantId);
@@ -156,7 +157,16 @@ class CashierController extends Controller
                     'is_anonymous' => false,
                 ]);
             });
+
+            return $order;
         });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Cashier sale recorded with a five-star review for each product.',
+                'order_id' => $order->getKey(),
+            ], 201);
+        }
 
         return redirect()
             ->route('admin.cashier.index')

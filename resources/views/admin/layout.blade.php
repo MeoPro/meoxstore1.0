@@ -1154,6 +1154,7 @@
                     </ul>
                 </div>
             @endif
+            <div class="alert alert-danger py-2 mb-3" data-admin-ajax-status role="alert" hidden></div>
             @yield('content')
             <footer class="admin-credit">
                 &copy; {{ now()->year }} Meoxstore. Designed &amp; developed by
@@ -1353,6 +1354,184 @@
             const date = new Date(element.dateTime);
             if (!Number.isNaN(date.getTime())) {
                 element.textContent = localDateTimeFormatter.format(date);
+            }
+        });
+    })();
+</script>
+<script>
+    (() => {
+        const main = document.querySelector('.admin-content');
+        const status = main?.querySelector('[data-admin-ajax-status]');
+
+        if (!main || !status) {
+            return;
+        }
+
+        const pendingRequests = new Map();
+        const findResults = (root, target) => Array.from(root.querySelectorAll('[data-admin-ajax-results]'))
+            .find((element) => element.dataset.adminAjaxResults === target);
+        const findFilterForm = (root, target) => Array.from(root.querySelectorAll('form[data-admin-ajax-filter]'))
+            .find((form) => form.dataset.adminAjaxFilter === target);
+        const findSummary = (root, key) => Array.from(root.querySelectorAll('[data-admin-ajax-summary]'))
+            .find((element) => element.dataset.adminAjaxSummary === key);
+
+        const updateResults = async (target, destination, pushHistory) => {
+            const currentResults = findResults(main, target);
+            if (!currentResults) {
+                return;
+            }
+
+            pendingRequests.get(target)?.abort();
+            const controller = new AbortController();
+            pendingRequests.set(target, controller);
+            currentResults.setAttribute('aria-busy', 'true');
+            status.hidden = true;
+            status.textContent = '';
+
+            try {
+                const response = await fetch(destination, {
+                    headers: {
+                        Accept: 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    credentials: 'same-origin',
+                    signal: controller.signal,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`The server returned ${response.status}.`);
+                }
+
+                const responseUrl = new URL(response.url, window.location.href);
+                if (responseUrl.origin !== window.location.origin) {
+                    throw new Error('The server redirected to another website.');
+                }
+
+                const responseText = await response.text();
+                if (pendingRequests.get(target) !== controller) {
+                    return;
+                }
+
+                const responseDocument = new DOMParser().parseFromString(responseText, 'text/html');
+                const nextResults = findResults(responseDocument, target);
+                const responseError = responseDocument.querySelector(
+                    '.admin-content > .alert-danger:not([data-admin-ajax-status])',
+                );
+
+                if (!nextResults) {
+                    window.location.assign(responseUrl.href);
+                    return;
+                }
+
+                const currentForm = findFilterForm(main, target);
+                const nextForm = findFilterForm(responseDocument, target);
+                if (currentForm && nextForm) {
+                    currentForm.replaceWith(nextForm.cloneNode(true));
+                }
+
+                main.querySelectorAll('[data-admin-ajax-summary]').forEach((currentSummary) => {
+                    const nextSummary = findSummary(responseDocument, currentSummary.dataset.adminAjaxSummary);
+                    if (nextSummary) {
+                        currentSummary.textContent = nextSummary.textContent;
+                        currentSummary.hidden = nextSummary.hidden;
+                    }
+                });
+
+                currentResults.replaceWith(nextResults.cloneNode(true));
+
+                if (responseError) {
+                    status.textContent = responseError.textContent.trim();
+                    status.hidden = false;
+                }
+
+                if (pushHistory) {
+                    const previousState = window.history.state;
+                    const state = previousState && typeof previousState === 'object' ? previousState : {};
+                    window.history.pushState({ ...state, adminAjaxFilter: target }, '', responseUrl.href);
+                }
+
+                document.dispatchEvent(new CustomEvent('admin:results-updated', {
+                    detail: { target },
+                }));
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.error('Unable to update admin list results.', error);
+                    status.textContent = 'Unable to update results. Please try again.';
+                    status.hidden = false;
+                }
+            } finally {
+                if (pendingRequests.get(target) === controller) {
+                    pendingRequests.delete(target);
+                    findResults(main, target)?.removeAttribute('aria-busy');
+                }
+            }
+        };
+
+        main.addEventListener('submit', (event) => {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'get') {
+                return;
+            }
+
+            const target = form.dataset.adminAjaxFilter;
+            if (!target || !findResults(main, target)) {
+                return;
+            }
+
+            const destination = new URL(form.action, window.location.href);
+            destination.search = new URLSearchParams(new FormData(form)).toString();
+            event.preventDefault();
+            updateResults(target, destination.href, true);
+        });
+
+        main.addEventListener('click', (event) => {
+            const link = event.target instanceof Element ? event.target.closest('a') : null;
+            if (
+                !link
+                || event.defaultPrevented
+                || event.button !== 0
+                || event.metaKey
+                || event.ctrlKey
+                || event.shiftKey
+                || event.altKey
+                || link.target
+                || link.hasAttribute('download')
+            ) {
+                return;
+            }
+
+            const pagination = link.closest('.pagination');
+            const resultContainer = link.closest('[data-admin-ajax-results]');
+            const target = link.dataset.adminAjaxFilterLink
+                || (pagination ? resultContainer?.dataset.adminAjaxResults : null);
+            if (!target || !findResults(main, target)) {
+                return;
+            }
+
+            const destination = new URL(link.href, window.location.href);
+            if (destination.origin !== window.location.origin) {
+                return;
+            }
+
+            event.preventDefault();
+            updateResults(target, destination.href, true);
+        });
+
+        const initialResults = main.querySelector('[data-admin-ajax-results]');
+        if (initialResults) {
+            const previousState = window.history.state;
+            const state = previousState && typeof previousState === 'object' ? previousState : {};
+            window.history.replaceState(
+                { ...state, adminAjaxFilter: initialResults.dataset.adminAjaxResults },
+                '',
+                window.location.href,
+            );
+        }
+
+        window.addEventListener('popstate', (event) => {
+            const target = event.state?.adminAjaxFilter;
+            if (typeof target === 'string' && findResults(main, target)) {
+                updateResults(target, window.location.href, false);
             }
         });
     })();

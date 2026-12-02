@@ -26,6 +26,8 @@ it('shows game categories under cashier products with duplicate names', function
     $this->actingAs($admin)
         ->get(route('admin.cashier.index'))
         ->assertOk()
+        ->assertSee('data-admin-ajax-filter="cashier-products"', false)
+        ->assertSee('data-admin-ajax-results="cashier-products"', false)
         ->assertSee('<option value="">All</option>', false)
         ->assertDontSee('All game categories')
         ->assertDontSee('All item categories')
@@ -176,6 +178,33 @@ it('records multiple cashier products with bobux amounts and verified-buyer revi
         ->assertSee(__('store.sold_count', ['count' => number_format(3)]));
     $this->get(route('home'))
         ->assertSee(__('store.sold_count', ['count' => number_format(3)]));
+});
+
+it('returns a JSON confirmation after recording a cashier sale asynchronously', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $product = Product::factory()->create(['name' => 'Asynchronous Sale']);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['price' => '25000.00']);
+
+    $response = $this->actingAs($admin)
+        ->postJson(route('admin.cashier.store'), [
+            'items' => [
+                ['variant_id' => $variant->id, 'quantity' => 2],
+            ],
+        ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('message', 'Cashier sale recorded with a five-star review for each product.');
+
+    $order = Order::query()->sole();
+    $response->assertJsonPath('order_id', $order->getKey());
+    $this->assertModelExists($order);
+    $this->assertDatabaseHas('order_items', [
+        'order_id' => $order->getKey(),
+        'product_id' => $product->id,
+        'product_variant_id' => $variant->id,
+        'quantity' => 2,
+    ]);
 });
 
 it('applies or skips product discounts when recording cashier sales', function () {

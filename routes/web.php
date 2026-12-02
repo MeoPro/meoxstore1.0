@@ -233,6 +233,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
     Route::post('products/bulk', [ProductController::class, 'bulk'])->name('products.bulk');
     Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+    Route::patch('products/{product}/image', [ProductController::class, 'updateImage'])->name('products.image');
     Route::patch('products/{product}/status', [ProductController::class, 'toggleStatus'])
         ->name('products.status');
     Route::patch('products/{product}/variant-prices', [ProductController::class, 'updateVariantPrices'])

@@ -6,7 +6,7 @@
     <div class="page-heading">
         <div>
             <h1>Leaderboard</h1>
-            <p>
+            <p data-admin-ajax-summary="leaderboard-period">
                 @if ($mode === 'monthly')
                     Monthly ranking for {{ $periodStart->format('F Y') }} (WITA).
                 @else
@@ -14,7 +14,7 @@
                 @endif
             </p>
         </div>
-        <span class="badge text-bg-light border">{{ number_format($leaderboard->total()) }} customers</span>
+        <span class="badge text-bg-light border" data-admin-ajax-summary="leaderboard-total">{{ number_format($leaderboard->total()) }} customers</span>
     </div>
 
     @if (session('success'))
@@ -22,7 +22,7 @@
     @endif
 
     <section class="panel p-3 mb-3">
-        <form class="row g-2 align-items-end" method="GET" action="{{ route('admin.leaderboard.index') }}">
+        <form class="row g-2 align-items-end" method="GET" action="{{ route('admin.leaderboard.index') }}" data-admin-ajax-filter="leaderboard">
             <div class="col-12 col-md-2">
                 <label class="form-label" for="leaderboard-mode">Period</label>
                 <select class="form-select" id="leaderboard-mode" name="mode">
@@ -70,6 +70,7 @@
         </form>
     </section>
 
+    <div data-admin-ajax-results="leaderboard">
     <section class="panel overflow-hidden mb-4">
         <div class="table-responsive">
             <table class="table align-middle mb-0">
@@ -199,31 +200,35 @@
                 </table>
             </div>
         </section>
-        <script>
-            (() => {
-                const search = document.querySelector('[data-product-search]');
-                const productSelect = document.getElementById('reward-product');
-
-                if (!search || !productSelect) {
+    @endif
+    </div>
+    <script>
+        (() => {
+            document.addEventListener('input', (event) => {
+                const search = event.target;
+                if (!(search instanceof HTMLInputElement) || !search.matches('[data-product-search]')) {
                     return;
                 }
 
-                search.addEventListener('input', () => {
-                    const query = search.value.trim().toLocaleLowerCase();
-                    [...productSelect.options].forEach((option) => {
-                        if (option.value === '') {
-                            option.hidden = false;
-                            return;
-                        }
+                const productSelect = document.getElementById('reward-product');
+                if (!productSelect) {
+                    return;
+                }
 
-                        option.hidden = !option.dataset.productName.includes(query);
-                    });
-
-                    if (productSelect.selectedOptions[0]?.hidden) {
-                        productSelect.value = '';
+                const query = search.value.trim().toLocaleLowerCase();
+                [...productSelect.options].forEach((option) => {
+                    if (option.value === '') {
+                        option.hidden = false;
+                        return;
                     }
+
+                    option.hidden = !option.dataset.productName.includes(query);
                 });
-            })();
-        </script>
-    @endif
+
+                if (productSelect.selectedOptions[0]?.hidden) {
+                    productSelect.value = '';
+                }
+            });
+        })();
+    </script>
 @endsection

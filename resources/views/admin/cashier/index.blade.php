@@ -134,7 +134,7 @@
                         </div>
                     </div>
 
-                    <form method="GET" action="{{ route('admin.cashier.index') }}" class="cashier-filter-grid">
+                    <form method="GET" action="{{ route('admin.cashier.index') }}" class="cashier-filter-grid" data-admin-ajax-filter="cashier-products">
                         <div>
                             <label class="form-label small" for="cashier-game-category">Game category</label>
                             <select class="form-select" id="cashier-game-category" name="game_category_id">
@@ -177,18 +177,19 @@
                         </div>
                         <div class="cashier-filter-actions">
                             <button class="btn btn-primary" type="submit">Apply filters</button>
-                            <a class="btn btn-outline-secondary" href="{{ route('admin.cashier.index') }}">Reset</a>
+                            <a class="btn btn-outline-secondary" href="{{ route('admin.cashier.index') }}" data-admin-ajax-filter-link="cashier-products">Reset</a>
                         </div>
                     </form>
 
-                    @if ($products->isEmpty())
-                        <p class="text-muted text-center py-4 mb-0">No products match these filters.</p>
-                    @else
-                        <div class="cashier-product-grid" data-cashier-products>
-                            @foreach ($products as $product)
-                                @foreach ($product->variants as $variant)
-                                    @php($unitPrice = $product->priceInIdr((float) $variant->price, $currencyRates))
-                                    <div class="cashier-product-slot" data-cashier-product-card data-search-text="{{ \Illuminate\Support\Str::lower($product->name.' '.($product->gameCategory?->name ?? '').' '.$variant->name) }}">
+                    <div data-admin-ajax-results="cashier-products">
+                        @if ($products->isEmpty())
+                            <p class="text-muted text-center py-4 mb-0">No products match these filters.</p>
+                        @else
+                            <div class="cashier-product-grid" data-cashier-products>
+                                @foreach ($products as $product)
+                                    @foreach ($product->variants as $variant)
+                                        @php($unitPrice = $product->priceInIdr((float) $variant->price, $currencyRates))
+                                        <div class="cashier-product-slot" data-cashier-product-card data-search-text="{{ \Illuminate\Support\Str::lower($product->name.' '.($product->gameCategory?->name ?? '').' '.$variant->name) }}">
                                         <button
                                             class="btn cashier-product-button text-start w-100 h-100"
                                             type="button"
@@ -239,11 +240,12 @@
                                                 </span>
                                             </span>
                                         </button>
-                                    </div>
+                                        </div>
+                                    @endforeach
                                 @endforeach
-                            @endforeach
-                        </div>
-                    @endif
+                            </div>
+                        @endif
+                    </div>
                 </div>
             </section>
 
@@ -311,27 +313,37 @@
                 const discountSelect = form?.querySelector('[data-cashier-discount]');
                 const submitButton = form?.querySelector('[data-cashier-submit]');
                 const statusOutput = form?.querySelector('[data-cashier-status]');
-                const productButtons = Array.from(document.querySelectorAll('[data-cashier-add]'));
+                let productButtons = [];
                 const searchInput = document.querySelector('[data-cashier-search]');
 
                 if (!form || !cartLines || !cartEmpty || !hiddenInputs || !totalOutput || !itemCountOutput || !discountSelect || !submitButton || !statusOutput) {
                     return;
                 }
 
-                const products = new Map(productButtons.map((button) => [
-                    button.dataset.variantId,
-                    {
-                        productName: button.dataset.productName,
-                        variantName: button.dataset.variantName,
-                        discountedUnitPrice: Number(button.dataset.unitPrice || 0),
-                        regularUnitPrice: Number(button.dataset.unitPriceBeforeDiscount || 0),
-                    },
-                ]));
+                const products = new Map();
+                const refreshProductButtons = () => {
+                    productButtons = Array.from(document.querySelectorAll('[data-cashier-add]'));
+                    productButtons.forEach((button) => {
+                        products.set(button.dataset.variantId, {
+                            productName: button.dataset.productName,
+                            variantName: button.dataset.variantName,
+                            discountedUnitPrice: Number(button.dataset.unitPrice || 0),
+                            regularUnitPrice: Number(button.dataset.unitPriceBeforeDiscount || 0),
+                        });
+                    });
+                };
                 const cart = new Map();
                 const money = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
                 const unitPriceFor = (product) => discountSelect.value === '1'
                     ? product.discountedUnitPrice
                     : product.regularUnitPrice;
+                let isSubmitting = false;
+
+                const setStatus = (message, type = 'muted') => {
+                    statusOutput.textContent = message;
+                    statusOutput.classList.remove('text-muted', 'text-success', 'text-danger');
+                    statusOutput.classList.add(`text-${type}`);
+                };
 
                 const element = (tagName, className, text) => {
                     const node = document.createElement(tagName);
@@ -421,43 +433,105 @@
                     cartEmpty.hidden = cart.size > 0;
                     totalOutput.textContent = `Rp ${money.format(total)}`;
                     itemCountOutput.textContent = `${totalQuantity} ${totalQuantity === 1 ? 'item' : 'items'}`;
-                    submitButton.disabled = cart.size === 0;
+                    submitButton.disabled = cart.size === 0 || isSubmitting;
+                    const searchTerm = searchInput?.value.trim().toLocaleLowerCase() || '';
+                    document.querySelectorAll('[data-cashier-product-card]').forEach((card) => {
+                        card.hidden = !card.dataset.searchText.includes(searchTerm);
+                    });
                 };
 
-                productButtons.forEach((button) => {
-                    button.addEventListener('click', () => {
-                        const variantId = button.dataset.variantId;
-                        const current = cart.get(variantId);
+                document.addEventListener('click', (event) => {
+                    const button = event.target instanceof Element ? event.target.closest('[data-cashier-add]') : null;
+                    if (!button) {
+                        return;
+                    }
 
-                        if (!current && cart.size >= 50) {
-                            statusOutput.textContent = 'A sale can contain up to 50 different variants.';
-                            return;
-                        }
+                    const variantId = button.dataset.variantId;
+                    const current = cart.get(variantId);
 
-                        cart.set(variantId, {
-                            ...products.get(variantId),
-                            quantity: Math.min(100000, (current?.quantity || 0) + 1),
-                        });
-                        statusOutput.textContent = '';
-                        render();
+                    if (!current && cart.size >= 50) {
+                        setStatus('A sale can contain up to 50 different variants.', 'danger');
+                        return;
+                    }
+
+                    cart.set(variantId, {
+                        ...products.get(variantId),
+                        quantity: Math.min(100000, (current?.quantity || 0) + 1),
                     });
+                    setStatus('');
+                    render();
                 });
 
                 discountSelect.addEventListener('change', render);
 
-                searchInput?.addEventListener('input', () => {
-                    const searchTerm = searchInput.value.trim().toLocaleLowerCase();
-                    document.querySelectorAll('[data-cashier-product-card]').forEach((card) => {
-                        card.hidden = !card.dataset.searchText.includes(searchTerm);
-                    });
-                });
+                searchInput?.addEventListener('input', render);
 
-                form.addEventListener('submit', (event) => {
+                form.addEventListener('submit', async (event) => {
                     if (cart.size === 0) {
                         event.preventDefault();
-                        statusOutput.textContent = 'Add at least one product before recording the sale.';
+                        setStatus('Add at least one product before recording the sale.', 'danger');
+                        return;
+                    }
+
+                    event.preventDefault();
+                    if (isSubmitting) {
+                        return;
+                    }
+
+                    isSubmitting = true;
+                    submitButton.disabled = true;
+                    submitButton.setAttribute('aria-busy', 'true');
+                    setStatus('Recording sale...');
+
+                    try {
+                        const response = await fetch(form.action, {
+                            method: 'POST',
+                            body: new FormData(form),
+                            headers: {
+                                Accept: 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            credentials: 'same-origin',
+                        });
+                        const responseText = await response.text();
+                        let payload;
+
+                        try {
+                            payload = JSON.parse(responseText);
+                        } catch {
+                            throw new Error('The server returned an unexpected response.');
+                        }
+
+                        if (!response.ok) {
+                            const validationErrors = Object.values(payload.errors || {}).flat();
+                            setStatus(validationErrors[0] || payload.message || 'Unable to record the sale.', 'danger');
+                            return;
+                        }
+
+                        if (typeof payload.message !== 'string' || payload.order_id === undefined) {
+                            throw new Error('The server returned an incomplete sale confirmation.');
+                        }
+
+                        cart.clear();
+                        setStatus(payload.message, 'success');
+                    } catch (error) {
+                        console.error('Unable to record cashier sale.', error);
+                        setStatus('Unable to record the sale. Check your connection and try again.', 'danger');
+                    } finally {
+                        isSubmitting = false;
+                        submitButton.removeAttribute('aria-busy');
+                        render();
                     }
                 });
+
+                document.addEventListener('admin:results-updated', (event) => {
+                    if (event.detail.target === 'cashier-products') {
+                        refreshProductButtons();
+                        render();
+                    }
+                });
+
+                refreshProductButtons();
 
                 const previousItems = @js(old('items', []));
                 if (Array.isArray(previousItems)) {

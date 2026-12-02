@@ -192,6 +192,36 @@ class ProductController extends Controller
         return back()->with('success', 'Product status updated.');
     }
 
+    public function updateImage(Request $request, Product $product): RedirectResponse
+    {
+        $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+
+        $previousImage = $product->image;
+        $imagePath = $this->storeProductImage($request);
+
+        if ($imagePath === null) {
+            throw ValidationException::withMessages([
+                'image' => 'A product image is required.',
+            ]);
+        }
+
+        try {
+            $product->update(['image' => $imagePath]);
+        } catch (Throwable $exception) {
+            Storage::disk('public')->delete($imagePath);
+
+            throw $exception;
+        }
+
+        if ($previousImage !== null) {
+            Storage::disk('public')->delete($previousImage);
+        }
+
+        return back()->with('success', 'Product image updated.');
+    }
+
     public function updateVariantPrices(Request $request, Product $product): RedirectResponse
     {
         $validated = $request->validate([

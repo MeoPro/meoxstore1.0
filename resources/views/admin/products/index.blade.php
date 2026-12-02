@@ -50,15 +50,15 @@
             .product-filter-actions .btn { flex: 1; }
         }
     </style>
-    <form class="panel product-filter-panel mb-3" method="GET" action="{{ route('admin.products.index') }}" aria-label="Product filters">
+    <form class="panel product-filter-panel mb-3" method="GET" action="{{ route('admin.products.index') }}" aria-label="Product filters" data-admin-ajax-filter="products">
         <div class="product-filter-header">
             <div>
                 <h2>Find products</h2>
                 <p>Search the catalog or narrow results using the filters below.</p>
             </div>
-            @if ($activeProductFilterCount > 0)
-                <span class="product-filter-count">{{ $activeProductFilterCount }} active {{ \Illuminate\Support\Str::plural('filter', $activeProductFilterCount) }}</span>
-            @endif
+            <span class="product-filter-count" @if ($activeProductFilterCount === 0) hidden @endif>
+                {{ $activeProductFilterCount }} active {{ \Illuminate\Support\Str::plural('filter', $activeProductFilterCount) }}
+            </span>
         </div>
         <div class="product-filter-grid">
             <div class="product-filter-field product-filter-search">
@@ -125,7 +125,7 @@
             </div>
             <div class="product-filter-actions">
                 @if ($activeProductFilterCount > 0)
-                    <a class="btn btn-light border" href="{{ route('admin.products.index') }}">Clear filters</a>
+                    <a class="btn btn-light border" href="{{ route('admin.products.index') }}" data-admin-ajax-filter-link="products">Clear filters</a>
                 @endif
                 <button class="btn btn-accent admin-icon-button" type="submit" title="Apply filters">
                     <x-admin-icon name="filter" />
@@ -200,7 +200,10 @@
         </fieldset>
     </form>
 
-    <div class="panel overflow-hidden">
+    @error('image')
+        <div class="alert alert-danger mb-3" role="alert">{{ $message }}</div>
+    @enderror
+    <div class="panel overflow-hidden" data-admin-ajax-results="products">
         <div class="table-responsive">
             <table class="table table-hover mb-0">
                 <thead><tr><th><input class="form-check-input" id="select-all-products" type="checkbox" aria-label="Select all products on this page"></th><th>Product</th><th>Game</th><th>Item</th><th>Price</th><th>Stock</th><th>Status</th><th>Featured</th><th class="text-end">Actions</th></tr></thead>
@@ -209,13 +212,22 @@
                     <tr>
                         <td><input class="form-check-input" form="bulk-product-form" name="ids[]" type="checkbox" value="{{ $product->id }}" aria-label="Select {{ $product->name }}" @checked(in_array((string) $product->id, $selectedBulkProductIds, true))></td>
                         <td>
-                            <div class="align-items-center d-flex gap-2">
-                                @if ($product->image)
-                                    <img class="product-thumb" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}" alt="{{ $product->name }}">
-                                @else
-                                    <div class="product-thumb align-items-center d-flex justify-content-center text-muted">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</div>
-                                @endif
-                                <span class="fw-semibold">{{ $product->name }}</span>
+                            <div class="d-grid gap-2">
+                                <div class="align-items-center d-flex gap-2">
+                                    @if ($product->image)
+                                        <img class="product-thumb" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}" alt="{{ $product->name }}">
+                                    @else
+                                        <div class="product-thumb align-items-center d-flex justify-content-center text-muted">{{ mb_strtoupper(mb_substr($product->name, 0, 1)) }}</div>
+                                    @endif
+                                    <span class="fw-semibold">{{ $product->name }}</span>
+                                </div>
+                                <form class="align-items-center d-flex gap-2" method="POST" action="{{ route('admin.products.image', $product) }}" enctype="multipart/form-data">
+                                    @csrf
+                                    @method('PATCH')
+                                    <label class="visually-hidden" for="product-image-{{ $product->id }}">New photo for {{ $product->name }}</label>
+                                    <input class="form-control form-control-sm" id="product-image-{{ $product->id }}" name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+                                    <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit">Save photo</button>
+                                </form>
                             </div>
                         </td>
                         <td>{{ $product->gameCategory?->name ?? '—' }}</td>
@@ -403,22 +415,30 @@
     @include('admin.products._price-behavior')
     <script>
         (() => {
-            document.querySelector('[data-game-filter]')?.addEventListener('change', (event) => {
-                const filterForm = event.currentTarget.form;
-                filterForm.querySelector('[name="item_category_id"]').value = '';
-                filterForm.querySelector('[name="item_subcategory_id"]').value = '';
-                filterForm.requestSubmit();
+            document.addEventListener('change', (event) => {
+                const target = event.target;
+                if (!(target instanceof HTMLSelectElement)) {
+                    return;
+                }
+
+                if (target.matches('[data-game-filter]')) {
+                    const filterForm = target.form;
+                    filterForm.querySelector('[name="item_category_id"]').value = '';
+                    filterForm.querySelector('[name="item_subcategory_id"]').value = '';
+                    filterForm.requestSubmit();
+                } else if (target.matches('#item-category')) {
+                    target.form.querySelector('[name="item_subcategory_id"]').value = '';
+                }
             });
-            document.getElementById('item-category')?.addEventListener('change', (event) => {
-                event.currentTarget.form.querySelector('[name="item_subcategory_id"]').value = '';
-            });
-            document.querySelectorAll('[data-stock-editor-input]').forEach((input) => {
-                input.addEventListener('focus', () => input.select());
+
+            document.addEventListener('focusin', (event) => {
+                if (event.target instanceof HTMLInputElement && event.target.matches('[data-stock-editor-input]')) {
+                    event.target.select();
+                }
             });
 
             const form = document.getElementById('bulk-product-form');
-            const selectAll = document.getElementById('select-all-products');
-            const checkboxes = [...document.querySelectorAll('input[name="ids[]"][form="bulk-product-form"]')];
+            const getCheckboxes = () => [...document.querySelectorAll('input[name="ids[]"][form="bulk-product-form"]')];
             const selectedCount = document.querySelector('[data-selected-product-count]');
             const actionSelect = document.getElementById('bulk-product-action');
             const purchaseFields = document.getElementById('bulk-purchase-fields');
@@ -436,6 +456,8 @@
             };
 
             const updateSelectionSummary = () => {
+                const checkboxes = getCheckboxes();
+                const selectAll = document.getElementById('select-all-products');
                 const selectedProducts = checkboxes.filter((item) => item.checked).length;
                 selectedCount.textContent = String(selectedProducts);
                 if (selectAll) {
@@ -444,12 +466,25 @@
                 }
             };
 
-            selectAll?.addEventListener('change', () => {
-                checkboxes.forEach((checkbox) => { checkbox.checked = selectAll.checked; });
-                updateSelectionSummary();
+            document.addEventListener('change', (event) => {
+                const target = event.target;
+                if (!(target instanceof HTMLInputElement)) {
+                    return;
+                }
+
+                if (target.id === 'select-all-products') {
+                    getCheckboxes().forEach((checkbox) => { checkbox.checked = target.checked; });
+                    updateSelectionSummary();
+                } else if (target.matches('input[name="ids[]"][form="bulk-product-form"]')) {
+                    updateSelectionSummary();
+                }
             });
-            checkboxes.forEach((checkbox) => checkbox.addEventListener('change', updateSelectionSummary));
             updateSelectionSummary();
+            document.addEventListener('admin:results-updated', (event) => {
+                if (event.detail.target === 'products') {
+                    updateSelectionSummary();
+                }
+            });
 
             actionSelect.addEventListener('change', refreshPurchaseFieldControls);
             addPurchaseFieldButton.addEventListener('click', () => {
@@ -472,7 +507,7 @@
             refreshPurchaseFieldControls();
 
             form?.addEventListener('submit', (event) => {
-                if (!checkboxes.some((checkbox) => checkbox.checked)) {
+                if (!getCheckboxes().some((checkbox) => checkbox.checked)) {
                     event.preventDefault();
                     window.alert('Select at least one product.');
                     return;
@@ -488,37 +523,46 @@
                 }
             });
 
-            document.querySelectorAll('[data-price-cancel]').forEach((button) => {
-                button.addEventListener('click', () => {
-                    const editor = button.closest('.price-editor');
-                    editor.querySelectorAll('form').forEach((editorForm) => editorForm.reset());
-                    editor.querySelectorAll('[data-price-display]').forEach((input) => {
-                        input.dispatchEvent(new Event('input', { bubbles: true }));
-                    });
-                    editor.open = false;
+            document.addEventListener('click', (event) => {
+                const button = event.target instanceof Element ? event.target.closest('[data-price-cancel]') : null;
+                if (!button) {
+                    return;
+                }
+
+                const editor = button.closest('.price-editor');
+                editor.querySelectorAll('form').forEach((editorForm) => editorForm.reset());
+                editor.querySelectorAll('[data-price-display]').forEach((input) => {
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
                 });
+                editor.open = false;
             });
 
-            document.querySelectorAll('.price-editor-form').forEach((editorForm) => {
-                editorForm.addEventListener('submit', () => {
-                    const submitButton = editorForm.querySelector('button[type="submit"]');
-                    if (!submitButton) {
-                        return;
-                    }
+            document.addEventListener('submit', (event) => {
+                const editorForm = event.target;
+                if (!(editorForm instanceof HTMLFormElement) || !editorForm.matches('.price-editor-form')) {
+                    return;
+                }
 
+                const submitButton = editorForm.querySelector('button[type="submit"]');
+                if (submitButton) {
                     submitButton.disabled = true;
                     submitButton.setAttribute('aria-busy', 'true');
                     submitButton.querySelector('span').textContent = 'Saving…';
-                });
+                }
             });
 
-            document.querySelectorAll('[data-product-status-form]').forEach((statusForm) => {
-                statusForm.addEventListener('submit', () => {
-                    const submitButton = statusForm.querySelector('button[type="submit"]');
+            document.addEventListener('submit', (event) => {
+                const statusForm = event.target;
+                if (!(statusForm instanceof HTMLFormElement) || !statusForm.matches('[data-product-status-form]')) {
+                    return;
+                }
+
+                const submitButton = statusForm.querySelector('button[type="submit"]');
+                if (submitButton) {
                     submitButton.disabled = true;
                     submitButton.setAttribute('aria-busy', 'true');
                     submitButton.querySelector('span').textContent = 'Saving…';
-                });
+                }
             });
         })();
     </script>

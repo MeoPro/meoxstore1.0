@@ -8,11 +8,11 @@
             <h1>Users</h1>
             <p>Registered accounts and their completed storefront purchase activity.</p>
         </div>
-        <span class="badge text-bg-light border">{{ number_format($users->total()) }} users</span>
+        <span class="badge text-bg-light border" data-admin-ajax-summary="users-total">{{ number_format($users->total()) }} users</span>
     </div>
 
     <section class="panel p-3 mb-3">
-        <form class="row g-2 align-items-end" method="GET" action="{{ route('admin.users.index') }}">
+        <form class="row g-2 align-items-end" method="GET" action="{{ route('admin.users.index') }}" data-admin-ajax-filter="users">
             <div class="col-12 col-lg-3">
                 <label class="form-label" for="user-search">Search</label>
                 <input class="form-control" id="user-search" name="search" value="{{ $filters['search'] }}" placeholder="Name, username, or email">
@@ -44,12 +44,12 @@
             </div>
             <div class="col-12 col-lg-2 d-flex gap-2">
                 <button class="btn btn-accent flex-grow-1" type="submit">Apply</button>
-                <a class="btn btn-light border" href="{{ route('admin.users.index') }}">Clear</a>
+                <a class="btn btn-light border" href="{{ route('admin.users.index') }}" data-admin-ajax-filter-link="users">Clear</a>
             </div>
         </form>
     </section>
 
-    <section class="panel overflow-hidden">
+    <section class="panel overflow-hidden" data-admin-ajax-results="users">
         <div class="table-responsive">
             <table class="table align-middle mb-0">
                 <thead>

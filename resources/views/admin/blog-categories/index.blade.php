@@ -11,7 +11,7 @@
         <a class="btn btn-accent" href="{{ route('admin.blog-categories.create') }}">Add category</a>
     </div>
 
-    <form class="panel mb-3 p-3" method="GET" action="{{ route('admin.blog-categories.index') }}">
+    <form class="panel mb-3 p-3" method="GET" action="{{ route('admin.blog-categories.index') }}" data-admin-ajax-filter="blog-categories">
         <div class="row g-2">
             <div class="col-sm-8 col-lg-5">
                 <label class="visually-hidden" for="blog-category-search">Search blog categories</label>
@@ -19,12 +19,12 @@
             </div>
             <div class="col-auto"><button class="btn btn-outline-secondary h-100" type="submit">Search</button></div>
             @if ($search !== '')
-                <div class="col-auto"><a class="btn btn-light h-100" href="{{ route('admin.blog-categories.index') }}">Clear</a></div>
+                <div class="col-auto"><a class="btn btn-light h-100" href="{{ route('admin.blog-categories.index') }}" data-admin-ajax-filter-link="blog-categories">Clear</a></div>
             @endif
         </div>
     </form>
 
-    <div class="panel overflow-hidden">
+    <div class="panel overflow-hidden" data-admin-ajax-results="blog-categories">
         <div class="table-responsive">
             <table class="table table-hover mb-0">
                 <thead>
