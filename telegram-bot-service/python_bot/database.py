@@ -372,6 +372,21 @@ class Database:
             )
         return self.get_draft(draft_id)
 
+    def claim_draft_for_publishing(
+        self, draft_id: int, data: dict[str, Any]
+    ) -> bool:
+        with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            cursor = connection.execute(
+                """
+                UPDATE account_drafts
+                SET status = 'publishing', data = ?, updated_at = ?
+                WHERE id = ? AND status = 'active' AND step = 'preview'
+                """,
+                (json.dumps(data, ensure_ascii=False), time.time(), draft_id),
+            )
+        return cursor.rowcount == 1
+
     def list_items(self, category: str | None = None) -> list[dict[str, Any]]:
         with self.connect() as connection:
             if category is None:

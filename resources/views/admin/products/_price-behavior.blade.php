@@ -4,6 +4,7 @@
         'idr_per_usd' => (float) $currencyRates->idr_per_usd,
         'idr_per_robux' => (float) $currencyRates->idr_per_robux,
         'idr_per_gamepass_bobux' => (float) $currencyRates->idr_per_gamepass_bobux,
+        'idr_per_send_bobux' => (float) $currencyRates->idr_per_send_bobux,
     ];
 @endphp
 <script>
@@ -38,10 +39,11 @@
 
         const updatePreview = (group, value) => {
             const price = Number(value) || 0;
-            const rateKey = group.dataset.bobuxType === 'gamepass_5_days'
-                ? 'idr_per_gamepass_bobux'
-                : 'idr_per_robux';
-            const idrPrice = ['gift_ingame', 'gamepass_5_days'].includes(group.dataset.bobuxType)
+            const rateKey = {
+                gamepass_5_days: 'idr_per_gamepass_bobux',
+                send: 'idr_per_send_bobux',
+            }[group.dataset.bobuxType] || 'idr_per_robux';
+            const idrPrice = ['gift_ingame', 'gamepass_5_days', 'send'].includes(group.dataset.bobuxType)
                 ? price * rates[rateKey]
                 : price;
             group.querySelector('[data-price-idr]').textContent = `Rp ${numberFormat.format(idrPrice)}`;

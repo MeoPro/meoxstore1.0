@@ -39,6 +39,7 @@ class FakeTelegram:
 class FakeWebsite:
     def __init__(self) -> None:
         self.category_requests = 0
+        self.created_product_draft_ids: list[str] = []
         self.published_request_ids: list[str] = []
 
     def game_categories(self) -> list[dict[str, Any]]:
@@ -49,6 +50,7 @@ class FakeWebsite:
         return {"idr_per_myr": "3600", "idr_per_usd": "15000"}
 
     def create_account_product(self, draft: dict[str, Any]) -> dict[str, Any]:
+        self.created_product_draft_ids.append(draft["external_id"])
         return {
             "product_id": 50,
             "product_url": "https://meoxstore.com/products/50",
@@ -145,6 +147,45 @@ class TelegramAccountBotTests(unittest.TestCase):
         self.assertEqual("photos", draft["step"])
         self.assertEqual("Blox Fruits", draft["data"]["game_category_name"])
         self.assertEqual(["callback-1"], self.telegram.answered_callbacks)
+
+    def test_double_clicking_publish_creates_only_one_website_product(self) -> None:
+        draft = self.database.create_draft(
+            "request-double-click",
+            "12345",
+            "12345",
+            {
+                "account_template": "generic",
+                "game_category_name": "Blox Fruits",
+                "username": "sample",
+                "details": "rare items",
+                "price_idr": 50000,
+            },
+            1,
+        )
+        draft = self.database.update_draft(draft["id"], step="preview")
+
+        for update_id, callback_id in ((2, "publish-1"), (3, "publish-2")):
+            self.bot.handle_update(
+                {
+                    "update_id": update_id,
+                    "callback_query": {
+                        "id": callback_id,
+                        "from": {"id": 12345},
+                        "message": {
+                            "message_id": 1,
+                            "chat": {"id": 12345, "type": "private"},
+                        },
+                        "data": "publish",
+                    },
+                }
+            )
+
+        published_draft = self.database.get_draft(draft["id"])
+        self.assertEqual(["request-double-click"], self.website.created_product_draft_ids)
+        self.assertEqual("publishing", published_draft["status"])
+        self.assertEqual(50, published_draft["product_id"])
+        self.assertEqual(draft["id"], self.database.claim_publish()["draft_id"])
+        self.assertIsNone(self.database.claim_publish())
 
     def test_publishing_resumes_channel_delivery_and_notifies_website(self) -> None:
         image_path = self.telegram.media_directory / "account.jpg"

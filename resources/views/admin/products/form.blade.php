@@ -24,10 +24,12 @@
         $selectedItemCategory = $itemCategories->firstWhere('id', (int) $selectedItemCategoryId);
         $bobuxType = $selectedItemCategory?->bobux_type
             ?? ($selectedItemCategory?->uses_robux ? 'gift_ingame' : null);
-        $usesBobuxRate = in_array($bobuxType, ['gift_ingame', 'gamepass_5_days'], true);
-        $bobuxRate = $bobuxType === 'gamepass_5_days'
-            ? (float) $currencyRates->idr_per_gamepass_bobux
-            : (float) $currencyRates->idr_per_robux;
+        $usesBobuxRate = in_array($bobuxType, ['gift_ingame', 'gamepass_5_days', 'send'], true);
+        $bobuxRate = match ($bobuxType) {
+            'gamepass_5_days' => (float) $currencyRates->idr_per_gamepass_bobux,
+            'send' => (float) $currencyRates->idr_per_send_bobux,
+            default => (float) $currencyRates->idr_per_robux,
+        };
         $legacyBadges = $product->badges ?? array_values(array_filter([
             $product->is_featured ? 'trending' : null,
             $product->hasDiscount() ? 'discount' : null,
@@ -115,6 +117,7 @@
                             <option value="">Regular product (IDR)</option>
                             <option value="gift_ingame">Bobux gift in-game</option>
                             <option value="gamepass_5_days">Bobux Gamepass 5 days</option>
+                            <option value="send">Bobux via Send</option>
                             <option value="login">Bobux via login (manual amount)</option>
                         </select>
                         <span class="category-inline-message small d-block mt-1" data-category-feedback role="status"></span>
@@ -436,7 +439,7 @@
             const addItemCategoryButton = itemCategoryEditor.querySelector('[data-create-category]');
             const updateBobuxPricing = () => {
                 const bobuxType = itemCategorySelect.selectedOptions[0]?.dataset.bobuxType || '';
-                const usesBobuxRate = ['gift_ingame', 'gamepass_5_days'].includes(bobuxType);
+                const usesBobuxRate = ['gift_ingame', 'gamepass_5_days', 'send'].includes(bobuxType);
                 const isLoginBobux = bobuxType === 'login';
 
                 document.querySelectorAll('[data-price-group]').forEach((group) => {

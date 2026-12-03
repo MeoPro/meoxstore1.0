@@ -22,6 +22,7 @@
                     'idr_per_usd' => ['1 USD = IDR', $currencyRates->idr_per_usd],
                     'idr_per_robux' => ['1 Bobux Gift In-game = IDR', $currencyRates->idr_per_robux],
                     'idr_per_gamepass_bobux' => ['1 Bobux Gamepass 5 hari = IDR', $currencyRates->idr_per_gamepass_bobux],
+                    'idr_per_send_bobux' => ['1 Bobux via Send = IDR', $currencyRates->idr_per_send_bobux],
                 ] as $name => [$label, $rate])
                     <div class="col-12 col-sm-6 col-lg-4">
                         <label class="form-label" for="{{ $name }}">{{ $label }}</label>
@@ -48,6 +49,7 @@
                     'bobux_gift_ingame_enabled' => ['Bobux Gift In-game', $currencyRates->bobux_gift_ingame_enabled],
                     'bobux_gamepass_5_days_enabled' => ['Bobux Gamepass 5 hari', $currencyRates->bobux_gamepass_5_days_enabled],
                     'bobux_login_enabled' => ['Bobux via Login', $currencyRates->bobux_login_enabled],
+                    'bobux_send_enabled' => ['Bobux via Send', $currencyRates->bobux_send_enabled],
                 ] as $name => [$label, $isEnabled])
                     <div class="col-12 col-md-6 col-xl-4">
                         <div class="border rounded p-3 h-100">

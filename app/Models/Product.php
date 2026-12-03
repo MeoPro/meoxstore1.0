@@ -126,6 +126,7 @@ class Product extends Model
         $priceInIdr = match ($this->bobuxType()) {
             'gift_ingame' => $price * (float) $currencyRates->idr_per_robux,
             'gamepass_5_days' => $price * (float) $currencyRates->idr_per_gamepass_bobux,
+            'send' => $price * (float) $currencyRates->idr_per_send_bobux,
             default => $price,
         };
 
@@ -137,6 +138,7 @@ class Product extends Model
         return match ($this->bobuxType()) {
             'gift_ingame' => $price * (float) $currencyRates->idr_per_robux,
             'gamepass_5_days' => $price * (float) $currencyRates->idr_per_gamepass_bobux,
+            'send' => $price * (float) $currencyRates->idr_per_send_bobux,
             default => $price,
         };
     }
@@ -217,7 +219,7 @@ class Product extends Model
     public function bobuxAmount(float $price, ?float $manualAmount = null): ?float
     {
         return match ($this->bobuxType()) {
-            'gift_ingame', 'gamepass_5_days' => $price,
+            'gift_ingame', 'gamepass_5_days', 'send' => $price,
             'login' => $manualAmount,
             default => null,
         };

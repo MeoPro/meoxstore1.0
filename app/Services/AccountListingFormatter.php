@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ProductCurrencyRate;
+use App\Support\BobuxTerminology;
 
 class AccountListingFormatter
 {
@@ -69,14 +70,14 @@ class AccountListingFormatter
         $template = $data['account_template'] ?? 'blox_fruit';
 
         if ($template === 'generic') {
-            return $this->genericTelegramHtml($data, $rates, $productUrl);
+            $html = $this->genericTelegramHtml($data, $rates, $productUrl);
+        } elseif ($template === 'fisch') {
+            $html = $this->fischTelegramHtml($data, $rates);
+        } else {
+            $html = $this->bloxFruitTelegramHtml($data, $rates, $productUrl);
         }
 
-        if ($template === 'fisch') {
-            return $this->fischTelegramHtml($data, $rates);
-        }
-
-        return $this->bloxFruitTelegramHtml($data, $rates, $productUrl);
+        return BobuxTerminology::replaceRobuxWithBobux($html);
     }
 
     /**
@@ -90,13 +91,19 @@ class AccountListingFormatter
         if (preg_match('/\bV4\b/i', $race) === 1) {
             $highlightItems[] = $race;
         }
-        array_push(
-            $highlightItems,
-            (string) ($data['melee'] ?? '-'),
-            (string) ($data['sword'] ?? '-'),
-            (string) ($data['gun'] ?? '-'),
-            (string) ($data['accessories'] ?? '-'),
-        );
+        foreach ([
+            'melee' => '🔴',
+            'sword' => '⚔️',
+            'gun' => '🎸',
+            'accessories' => '⚜️',
+        ] as $field => $icon) {
+            $item = (string) ($data[$field] ?? '-');
+            if (trim($item) !== '' && trim($item) !== '-') {
+                $highlightItems[] = preg_match('/^\p{So}/u', $item) === 1
+                    ? $item
+                    : $icon.' '.$item;
+            }
+        }
         $highlightItems = array_filter(
             $highlightItems,
             fn (string $item): bool => trim($item) !== '' && trim($item) !== '-',

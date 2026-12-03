@@ -185,6 +185,7 @@ it('blocks only the Bobux delivery type whose transaction switch is off', functi
     'gift switch' => ['gift_ingame', 'bobux_gift_ingame_enabled', 'gamepass_5_days'],
     'gamepass switch' => ['gamepass_5_days', 'bobux_gamepass_5_days_enabled', 'login'],
     'login switch' => ['login', 'bobux_login_enabled', 'gift_ingame'],
+    'send switch' => ['send', 'bobux_send_enabled', 'login'],
 ]);
 
 it('checks out only the selected cart products and keeps the other items in the cart', function () {

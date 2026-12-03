@@ -112,6 +112,8 @@ class PaymentSettingsController extends Controller
         $logoPath = $this->storeLogo($request);
         if ($qrCodePath !== null) {
             $validated['qr_code_path'] = $qrCodePath;
+        } elseif ($request->boolean('remove_qr_code')) {
+            $validated['qr_code_path'] = null;
         }
         if ($logoPath !== null) {
             $validated['logo_path'] = $logoPath;
@@ -214,10 +216,11 @@ class PaymentSettingsController extends Controller
             'account_number' => ['nullable', 'string', 'max:100'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
             'qr_code' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:4096'],
+            'remove_qr_code' => ['sometimes', 'boolean'],
             'instructions' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
-        unset($validated['logo'], $validated['qr_code']);
+        unset($validated['logo'], $validated['qr_code'], $validated['remove_qr_code']);
         if (! $request->exists('bank_name')) {
             if ($paymentSetting === null) {
                 $validated['bank_name'] = $validated['name'];

@@ -41,6 +41,28 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual(1, job["attempts"])
         self.assertIsNone(self.database.claim_publish())
 
+    def test_only_one_confirmation_can_claim_a_preview_draft(self) -> None:
+        draft = self.database.create_draft(
+            "request-claim",
+            "admin-1",
+            "chat-1",
+            {"username": "sample"},
+            1,
+        )
+        self.database.update_draft(draft["id"], step="preview")
+
+        self.assertTrue(
+            self.database.claim_draft_for_publishing(
+                draft["id"], {"username": "sample", "description": "listing"}
+            )
+        )
+        self.assertFalse(
+            self.database.claim_draft_for_publishing(
+                draft["id"], {"username": "sample", "description": "listing"}
+            )
+        )
+        self.assertEqual("publishing", self.database.get_draft(draft["id"])["status"])
+
     def test_pending_input_expires_and_is_removed(self) -> None:
         self.database.set_pending_input("admin-1", {"field": "rate"}, lifetime=0)
 

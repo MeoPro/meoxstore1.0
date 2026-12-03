@@ -73,6 +73,11 @@
             @error('qr_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
             @if ($paymentSetting->qr_code_path)
                 <img class="mt-3 rounded border" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($paymentSetting->qr_code_path) }}" alt="Current payment QR code" style="display: block; height: auto; max-height: 180px; max-width: 100%; object-fit: contain; width: auto">
+                <div class="form-check mt-2">
+                    <input class="form-check-input" id="remove_qr_code" name="remove_qr_code" type="checkbox" value="1" @checked(old('remove_qr_code'))>
+                    <label class="form-check-label" for="remove_qr_code">Remove current QR image from this payment method</label>
+                </div>
+                <div class="form-text">Existing orders keep their saved QR instructions.</div>
             @endif
         </div>
         <div class="mb-3">

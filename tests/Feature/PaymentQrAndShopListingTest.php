@@ -56,6 +56,9 @@ it('shows payment logos in checkout while keeping static QR instructions on the 
         ->assertRedirect(route('checkout.show'));
     $this->get(route('checkout.show'))
         ->assertOk()
+        ->assertSee('class="btn checkout-submit checkout-submit-desktop w-100 mt-4"', false)
+        ->assertSee('display: none;', false)
+        ->assertSee('display: block;', false)
         ->assertSee('<details class="checkout-item-description">', false)
         ->assertSee('Scan to pay')
         ->assertSee(Storage::disk('public')->url($paymentSetting->logo_path), false)
@@ -97,11 +100,28 @@ it('shows payment logos in checkout while keeping static QR instructions on the 
         ->assertRedirect(route('admin.payment-settings.index'));
     Storage::disk('public')->assertExists($originalQrCodePath);
     Storage::disk('public')->assertExists($paymentSetting->fresh()->logo_path);
+    $replacementQrCodePath = $paymentSetting->fresh()->qr_code_path;
+
+    $this->actingAs($admin)
+        ->get(route('admin.payment-settings.edit', $paymentSetting))
+        ->assertSee('name="remove_qr_code"', false);
+    $this->put(route('admin.payment-settings.update', $paymentSetting), [
+        'type' => 'e_wallet',
+        'currency' => 'idr',
+        'name' => 'Scan to pay updated',
+        'remove_qr_code' => '1',
+        'is_active_present' => '1',
+        'is_active' => '1',
+    ])->assertRedirect(route('admin.payment-settings.index'));
+
+    expect($paymentSetting->fresh()->qr_code_path)->toBeNull();
+    Storage::disk('public')->assertExists($originalQrCodePath);
+    Storage::disk('public')->assertExists($replacementQrCodePath);
 
     $this->actingAs($buyer);
     $this->get(route('orders.show', $order))
         ->assertOk()
-        ->assertSee(Storage::disk('public')->url($paymentSetting->qr_code_path), false)
+        ->assertSee(Storage::disk('public')->url($originalQrCodePath), false)
         ->assertSee('Example owner')
         ->assertSee('QR-987654')
         ->assertSee('data-preserve-image-format', false)

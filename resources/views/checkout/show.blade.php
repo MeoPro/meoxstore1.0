@@ -50,7 +50,7 @@
         .payment-method-logo { flex: 0 0 44px; height: 30px; object-fit: contain; width: 44px; }
         .payment-method-copy { display: grid; gap: 3px; }
         .payment-method-name { color: #182230; font-size: 15px; }
-        .checkout-action-bar { background: rgba(255, 255, 255, .98); border-top: 1px solid #e6eaef; bottom: var(--keyboard-inset, 0px); box-shadow: 0 -5px 20px rgba(24, 34, 48, .08); left: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); position: fixed; right: 0; z-index: 1030; }
+        .checkout-action-bar { background: rgba(255, 255, 255, .98); border-top: 1px solid #e6eaef; bottom: var(--keyboard-inset, 0px); box-shadow: 0 -5px 20px rgba(24, 34, 48, .08); display: none; left: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); position: fixed; right: 0; z-index: 1030; }
         .checkout-action-inner { align-items: center; display: flex; gap: 20px; justify-content: space-between; margin: 0 auto; max-width: 1080px; padding: 0 20px; }
         .checkout-action-total { display: grid; gap: 2px; min-width: 0; }
         .checkout-action-total-label { color: #697586; font-size: 12px; }
@@ -58,11 +58,13 @@
         .checkout-submit { background: #009b69; border: 0; border-radius: 9px; color: #fff; font-weight: 650; min-height: 48px; min-width: 180px; padding: 0 22px; white-space: nowrap; }
         .checkout-submit:hover { background: #00845a; color: #fff; }
         .checkout-submit:focus-visible { box-shadow: 0 0 0 3px rgba(0, 155, 105, .25); outline: 0; }
-        body.has-checkout-action-bar { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
         .store-closed-warning { background: #fff7e8; border: 1px solid #f6d79c; border-radius: 10px; color: #7a4b00; font-size: 14px; line-height: 1.55; margin: 16px auto 0; max-width: 1080px; padding: 12px 16px; }
         .page-heading.header-text { border-radius: 0 0 56px 56px; padding: 108px 0 22px; }
         .page-heading.header-text h3 { font-size: 26px; margin: 10px 0; }
         @media (max-width: 767.98px) {
+            .checkout-action-bar { display: block; }
+            .checkout-submit-desktop { display: none; }
+            body.has-checkout-action-bar { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
             .checkout-item { gap: 10px; }
             .checkout-item-main { gap: 10px; }
             .checkout-item-price { font-size: 14px; }
@@ -173,6 +175,7 @@
                         @else
                             <div class="alert alert-success" role="status">{{ __('store.no_payment_required') }}</div>
                         @endif
+                        <button class="btn checkout-submit checkout-submit-desktop w-100 mt-4" type="submit">{{ __('store.place_order') }}</button>
                     </form>
                 @endif
             </section>

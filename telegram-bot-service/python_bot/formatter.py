@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html
 import re
+import unicodedata
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 
@@ -52,10 +53,14 @@ class AccountListingFormatter:
     ) -> str:
         template = data.get("account_template", "blox_fruit")
         if template == "generic":
-            return self._generic_html(data, rates, product_url)
-        if template == "fisch":
-            return self._fisch_html(data, rates)
-        return self._blox_fruit_html(data, rates, product_url)
+            rendered = self._generic_html(data, rates, product_url)
+        elif template == "fisch":
+            rendered = self._fisch_html(data, rates)
+        else:
+            rendered = self._blox_fruit_html(data, rates, product_url)
+        return re.sub(
+            r"(?<!\w)robux(?!\w)", "Bobux", rendered, flags=re.IGNORECASE
+        )
 
     def _blox_fruit_html(
         self,
@@ -67,10 +72,19 @@ class AccountListingFormatter:
         highlight_items = [str(data.get("fruit", "-"))]
         if re.search(r"\bV4\b", race, re.IGNORECASE):
             highlight_items.append(race)
-        highlight_items.extend(
-            str(data.get(field, "-"))
-            for field in ("melee", "sword", "gun", "accessories")
-        )
+        for field, icon in (
+            ("melee", "🔴"),
+            ("sword", "⚔️"),
+            ("gun", "🎸"),
+            ("accessories", "⚜️"),
+        ):
+            item = str(data.get(field, "-"))
+            if item.strip() not in ("", "-"):
+                highlight_items.append(
+                    item
+                    if unicodedata.category(item[0]) == "So"
+                    else f"{icon} {item}"
+                )
         highlight_items = [
             item for item in highlight_items if item.strip() not in ("", "-")
         ]

@@ -5,12 +5,14 @@ namespace App\Services;
 use App\Actions\CreateTelegramAccountProduct;
 use App\Jobs\PublishTelegramAccountListing;
 use App\Models\GameCategory;
+use App\Models\Product;
 use App\Models\ProductCurrencyRate;
 use App\Models\StoreSetting;
 use App\Models\TelegramAccountDraft;
 use App\Models\TelegramAccountItem;
 use App\Models\TelegramUpdate;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -1062,10 +1064,10 @@ class TelegramAccountPostingBot
             'aquarium_money' => 'Masukkan jumlah Aquarium Money, atau /skip jika tidak ada.',
             'aquarium_exp' => 'Masukkan jumlah Aquarium EXP, atau /skip jika tidak ada.',
             'fruit' => 'Masukkan Fruit akun Blox Fruit, atau /skip jika tidak ada.',
-            'melee' => 'Masukkan Melee unggulan (contoh: 🔴 Sanguine Art), atau /skip jika tidak ada.',
-            'sword' => 'Masukkan Sword unggulan (contoh: ⚔️ CDK), atau /skip jika tidak ada.',
-            'gun' => 'Masukkan Gun unggulan (contoh: 🎸 Skull Guitar), atau /skip jika tidak ada.',
-            'accessories' => 'Masukkan aksesoris unggulan (contoh: ⚜️ Limited), atau /skip jika tidak ada.',
+            'melee' => 'Masukkan Melee unggulan (contoh: Sanguine Art; ikon 🔴 ditambahkan otomatis), atau /skip jika tidak ada.',
+            'sword' => 'Masukkan Sword unggulan (contoh: CDK; ikon ⚔️ ditambahkan otomatis), atau /skip jika tidak ada.',
+            'gun' => 'Masukkan Gun unggulan (contoh: Skull Guitar; ikon 🎸 ditambahkan otomatis), atau /skip jika tidak ada.',
+            'accessories' => 'Masukkan aksesoris unggulan (contoh: Limited; ikon ⚜️ ditambahkan otomatis), atau /skip jika tidak ada.',
             'belly' => 'Masukkan jumlah Belly, atau /skip jika kosong.',
             'fragment' => 'Masukkan jumlah Fragment, atau /skip jika kosong.',
             'race' => 'Masukkan Race. Default: V3 HUMAN. Kirim /skip untuk memakai default.',
@@ -1627,15 +1629,35 @@ class TelegramAccountPostingBot
         }
 
         if ($callbackData === 'publish') {
-            $data = $draft->data;
-            $websiteRates = ProductCurrencyRate::current();
-            $data['description'] = $this->formatter->plainText($data, [
-                'idr_per_myr' => $websiteRates->idr_per_myr,
-                'idr_per_usd' => $websiteRates->idr_per_usd,
-            ]);
-            $draft->update(['data' => $data]);
-            $product = $this->createProduct->execute($draft->fresh());
-            $draft->update(['last_update_id' => $updateId]);
+            $product = DB::transaction(function () use ($draft, $updateId): ?Product {
+                $lockedDraft = TelegramAccountDraft::query()
+                    ->lockForUpdate()
+                    ->findOrFail($draft->id);
+
+                if (
+                    $lockedDraft->status !== 'active'
+                    || $lockedDraft->step !== 'preview'
+                    || ($lockedDraft->last_update_id !== null && $updateId <= $lockedDraft->last_update_id)
+                ) {
+                    return null;
+                }
+
+                $data = $lockedDraft->data;
+                $websiteRates = ProductCurrencyRate::current();
+                $data['description'] = $this->formatter->plainText($data, [
+                    'idr_per_myr' => $websiteRates->idr_per_myr,
+                    'idr_per_usd' => $websiteRates->idr_per_usd,
+                ]);
+                $lockedDraft->update(['data' => $data, 'last_update_id' => $updateId]);
+
+                return $this->createProduct->execute($lockedDraft->fresh());
+            });
+
+            if ($product === null) {
+                return;
+            }
+
+            $draft->refresh();
             PublishTelegramAccountListing::dispatch($draft->fresh()->id);
             $productUrl = route('product-details.show', ['product' => $product->slug]);
 

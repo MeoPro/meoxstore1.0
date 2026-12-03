@@ -79,9 +79,10 @@
                         <option value="" @selected(old('bobux_type', $category->bobux_type ?? '') === '')>Regular product (IDR price)</option>
                         <option value="gift_ingame" @selected(old('bobux_type', $category->bobux_type ?? '') === 'gift_ingame')>Bobux gift in-game (rate-based)</option>
                         <option value="gamepass_5_days" @selected(old('bobux_type', $category->bobux_type ?? '') === 'gamepass_5_days')>Bobux Gamepass 5 days (separate rate)</option>
+                        <option value="send" @selected(old('bobux_type', $category->bobux_type ?? '') === 'send')>Bobux via Send (separate rate)</option>
                         <option value="login" @selected(old('bobux_type', $category->bobux_type ?? '') === 'login')>Bobux via login (manual price and Bobux amount)</option>
                     </select>
-                    <div class="form-text">Gift in-game and Gamepass prices use their configured rates. Via login uses a manual IDR price and a Bobux amount entered for each variant.</div>
+                    <div class="form-text">Gift in-game, Gamepass, and via Send prices use their configured rates. Via login uses a manual IDR price and a Bobux amount entered for each variant.</div>
                     @error('bobux_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
             @endif

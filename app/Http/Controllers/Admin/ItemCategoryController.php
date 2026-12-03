@@ -102,7 +102,7 @@ class ItemCategoryController extends Controller
                     'meta_description' => $validated['meta_description'] ?? null,
                     'status' => 'active',
                     'bobux_type' => $bobuxType,
-                    'uses_robux' => in_array($bobuxType, ['gift_ingame', 'gamepass_5_days'], true),
+                    'uses_robux' => in_array($bobuxType, ['gift_ingame', 'gamepass_5_days', 'send'], true),
                 ],
             );
 
@@ -165,7 +165,7 @@ class ItemCategoryController extends Controller
                         'seo_description_template' => $validated['seo_description_template'] ?? null,
                         'bobux_type' => $parentCategory === null ? $bobuxType : null,
                         'uses_robux' => $parentCategory === null
-                            && in_array($bobuxType, ['gift_ingame', 'gamepass_5_days'], true),
+                            && in_array($bobuxType, ['gift_ingame', 'gamepass_5_days', 'send'], true),
                         'status' => $validated['status'] ?? 'active',
                         'image' => $imagePath,
                     ],
@@ -285,7 +285,7 @@ class ItemCategoryController extends Controller
                     'parent_id' => $parentCategory?->id,
                     'bobux_type' => $parentCategory === null ? $bobuxType : null,
                     'uses_robux' => $parentCategory === null
-                        && in_array($bobuxType, ['gift_ingame', 'gamepass_5_days'], true),
+                        && in_array($bobuxType, ['gift_ingame', 'gamepass_5_days', 'send'], true),
                     'status' => $status,
                     'image' => $imagePath ?? $previousImage,
                 ]);

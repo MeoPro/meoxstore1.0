@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\NormalizeBobuxTerminology;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetStorefrontLocale;
 use Illuminate\Foundation\Application;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['telegram/webhook']);
         $middleware->append(SecurityHeaders::class);
         $middleware->appendToGroup('web', SetStorefrontLocale::class);
+        $middleware->appendToGroup('web', NormalizeBobuxTerminology::class);
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
         ]);

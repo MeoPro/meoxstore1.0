@@ -71,6 +71,23 @@ it('shows active products with game category, image, and starting price', functi
         ->assertDontSee('Draft Product');
 });
 
+it('converts displayed Robux wording to Bobux without changing stored product text', function () {
+    $product = Product::factory()->create([
+        'name' => 'Robux account',
+        'description' => 'Includes ROBUX items and robuxes.',
+        'status' => 'active',
+    ]);
+
+    $this->get(route('product-details.show', $product))
+        ->assertSee('Bobux account')
+        ->assertSee('Includes Bobux items and robuxes.')
+        ->assertDontSee('Robux account')
+        ->assertDontSee('ROBUX');
+
+    expect($product->getRawOriginal('name'))->toBe('Robux account')
+        ->and($product->getRawOriginal('description'))->toBe('Includes ROBUX items and robuxes.');
+});
+
 it('renders inline search and asynchronous product filter forms', function () {
     Product::factory()->create();
 
@@ -1729,6 +1746,33 @@ it('filters by the selected currency using the discounted item category price', 
         ->assertSee('data-myr="RM 8.00"', false)
         ->assertSee('placeholder="10.00"', false)
         ->assertDontSee('Outside Dollar Range');
+});
+
+it('uses the dedicated Bobux via Send rate when filtering and displaying prices', function () {
+    ProductCurrencyRate::current()->update([
+        'idr_per_myr' => '1000.0000',
+        'idr_per_usd' => '1000.0000',
+        'idr_per_send_bobux' => '200.0000',
+    ]);
+    $itemCategory = ItemCategory::factory()->create([
+        'bobux_type' => 'send',
+        'uses_robux' => true,
+    ]);
+    $product = Product::factory()->create([
+        'item_category_id' => $itemCategory->id,
+        'name' => 'Bobux via Send product',
+    ]);
+    $product->variants()->firstOrFail()->update(['price' => '100.00']);
+
+    $this->get(route('shop', [
+        'currency' => 'usd',
+        'item_category' => $itemCategory->id,
+        'min_price' => '20',
+        'max_price' => '20',
+    ]))
+        ->assertViewHas('products', fn ($products): bool => $products->contains('name', 'Bobux via Send product'))
+        ->assertSee('Bobux via Send product')
+        ->assertSee('data-usd="$20.00"', false);
 });
 
 it('sorts products by displayed starting price in the requested direction', function (string $sort, array $expectedNames) {

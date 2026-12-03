@@ -24,9 +24,11 @@ class ProductCurrencyRateController extends Controller
             'idr_per_usd' => ['required', 'numeric', 'gt:0', 'max:9999999999.9999'],
             'idr_per_robux' => ['required', 'numeric', 'gt:0', 'max:9999999999.9999'],
             'idr_per_gamepass_bobux' => ['required', 'numeric', 'gt:0', 'max:9999999999.9999'],
+            'idr_per_send_bobux' => ['required', 'numeric', 'gt:0', 'max:9999999999.9999'],
             'bobux_gift_ingame_enabled' => ['required', 'boolean'],
             'bobux_gamepass_5_days_enabled' => ['required', 'boolean'],
             'bobux_login_enabled' => ['required', 'boolean'],
+            'bobux_send_enabled' => ['required', 'boolean'],
         ]);
 
         ProductCurrencyRate::current()->update($validated);

@@ -26,7 +26,9 @@ class AccountListingFormatterTests(unittest.TestCase):
             self.rates,
         )
 
-        self.assertIn("<b>Leopard + Godhuman + Cursed Dual Katana</b>", output)
+        self.assertIn(
+            "<b>Leopard + 🔴 Godhuman + ⚔️ Cursed Dual Katana</b>", output
+        )
         self.assertNotIn("<b>Leopard + V3 HUMAN", output)
         self.assertIn("𝙍𝘼𝘾𝙀 :</b> V3 HUMAN", output)
         self.assertIn("player &lt;one&gt;", output)
@@ -47,6 +49,25 @@ class AccountListingFormatterTests(unittest.TestCase):
 
         self.assertIn("Account &quot;A&quot;", output)
         self.assertIn('href="https://meoxstore.com/products/4"', output)
+
+    def test_generic_listing_converts_robux_wording_to_bobux(self) -> None:
+        output = self.formatter.telegram_html(
+            {
+                "account_template": "generic",
+                "game_category_name": "Robux Game",
+                "website_title": "ROBUX Account",
+                "username": "player",
+                "details": "Has Robux and robuxes.",
+                "price_idr": 50000,
+            },
+            self.rates,
+        )
+
+        self.assertIn("Bobux Game", output)
+        self.assertIn("Bobux Account", output)
+        self.assertIn("Has Bobux and robuxes.", output)
+        self.assertNotIn("Robux", output)
+        self.assertNotIn("ROBUX", output)
 
     def test_fisch_listing_adds_hour_suffix_and_keeps_values_unbolded(self) -> None:
         output = self.formatter.telegram_html(
@@ -76,6 +97,25 @@ class AccountListingFormatterTests(unittest.TestCase):
         self.assertIn("<b>Telegram :</b> t.me/MeoXStores💖", output)
         self.assertIn(
             "<b>Instagram :</b> instagram.com/akunfisch.store", output
+        )
+
+    def test_blox_fruit_listing_adds_missing_item_icons_without_duplicating_them(self) -> None:
+        output = self.formatter.telegram_html(
+            {
+                "account_template": "blox_fruit",
+                "fruit": "T-Rex",
+                "melee": "Sanguine Art",
+                "sword": "⚔️ CDK",
+                "gun": "Skull Guitar",
+                "accessories": "Limited",
+                "price_idr": 80000,
+            },
+            self.rates,
+        )
+
+        self.assertIn(
+            "<b>T-Rex + 🔴 Sanguine Art + ⚔️ CDK + 🎸 Skull Guitar + ⚜️ Limited</b>",
+            output,
         )
 
 

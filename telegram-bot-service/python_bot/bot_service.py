@@ -654,10 +654,10 @@ class TelegramAccountBot:
             "aquarium_exp": "Masukkan Aquarium EXP per jam (tanpa /hour; otomatis ditambahkan), atau /skip jika tidak ada.",
             "aquarium_item": "Masukkan Aquarium Item per jam (tanpa /hour; otomatis ditambahkan), atau /skip jika tidak ada.",
             "fruit": "Masukkan Fruit akun Blox Fruit, atau /skip jika tidak ada.",
-            "melee": "Masukkan Melee unggulan (contoh: 🔴 Sanguine Art), atau /skip jika tidak ada.",
-            "sword": "Masukkan Sword unggulan (contoh: ⚔️ CDK), atau /skip jika tidak ada.",
-            "gun": "Masukkan Gun unggulan (contoh: 🎸 Skull Guitar), atau /skip jika tidak ada.",
-            "accessories": "Masukkan aksesoris unggulan (contoh: ⚜️ Limited), atau /skip jika tidak ada.",
+            "melee": "Masukkan Melee unggulan (contoh: Sanguine Art; ikon 🔴 ditambahkan otomatis), atau /skip jika tidak ada.",
+            "sword": "Masukkan Sword unggulan (contoh: CDK; ikon ⚔️ ditambahkan otomatis), atau /skip jika tidak ada.",
+            "gun": "Masukkan Gun unggulan (contoh: Skull Guitar; ikon 🎸 ditambahkan otomatis), atau /skip jika tidak ada.",
+            "accessories": "Masukkan aksesoris unggulan (contoh: Limited; ikon ⚜️ ditambahkan otomatis), atau /skip jika tidak ada.",
             "belly": "Masukkan jumlah Belly, atau /skip jika kosong.",
             "fragment": "Masukkan jumlah Fragment, atau /skip jika kosong.",
             "race": "Masukkan Race. Default: V3 HUMAN. Kirim /skip untuk memakai default.",
@@ -1634,11 +1634,18 @@ class TelegramAccountBot:
         data = draft["data"]
         rates = self._current_rates()
         data["description"] = self.formatter.plain_text(data, rates)
-        draft = self.database.update_draft(draft["id"], data=data)
-        product = self.website.create_account_product(draft)
+        if not self.database.claim_draft_for_publishing(draft["id"], data):
+            return
+        draft = self.database.get_draft(draft["id"])
+        product_created = False
+        try:
+            product = self.website.create_account_product(draft)
+            product_created = True
+        finally:
+            if not product_created:
+                self.database.update_draft(draft["id"], status="active")
         draft = self.database.update_draft(
             draft["id"],
-            status="publishing",
             product_id=product["product_id"],
             product_url=product["product_url"],
         )

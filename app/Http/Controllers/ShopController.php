@@ -320,6 +320,7 @@ class ShopController extends Controller
 CASE
     WHEN item_categories.bobux_type = ? THEN product_variants.price * ?
     WHEN item_categories.bobux_type = ? THEN product_variants.price * ?
+    WHEN item_categories.bobux_type = ? THEN product_variants.price * ?
     WHEN item_categories.bobux_type IS NULL AND item_categories.uses_robux = 1 THEN product_variants.price * ?
     ELSE product_variants.price
 END
@@ -329,6 +330,8 @@ SQL;
             (float) $currencyRates->idr_per_robux,
             'gamepass_5_days',
             (float) $currencyRates->idr_per_gamepass_bobux,
+            'send',
+            (float) $currencyRates->idr_per_send_bobux,
             (float) $currencyRates->idr_per_robux,
         ];
         $discountedPriceExpression = '('.$unitPriceExpression.' * (1.0 - COALESCE(products.discount_percent, 0) / 100.0))';

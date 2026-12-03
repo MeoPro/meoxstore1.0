@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 class ItemCategory extends Model
 {
-    public const BOBUX_TYPES = ['gift_ingame', 'gamepass_5_days', 'login'];
+    public const BOBUX_TYPES = ['gift_ingame', 'gamepass_5_days', 'login', 'send'];
 
     /** @use HasFactory<ItemCategoryFactory> */
     use HasFactory;
@@ -102,6 +102,7 @@ class ItemCategory extends Model
         return in_array($this->bobux_type ?? ($this->uses_robux ? 'gift_ingame' : null), [
             'gift_ingame',
             'gamepass_5_days',
+            'send',
         ], true);
     }
 

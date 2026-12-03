@@ -466,11 +466,26 @@ it('creates game and item categories from inline json requests', function () {
         ->assertJsonPath('bobux_type', 'gamepass_5_days')
         ->assertJsonPath('uses_robux', true);
 
+    $this->postJson(route('admin.item-categories.store'), [
+        'name' => 'Via Send',
+        'game_category_id' => $gameResponse->json('id'),
+        'bobux_type' => 'send',
+    ])
+        ->assertCreated()
+        ->assertJsonPath('bobux_type', 'send')
+        ->assertJsonPath('uses_robux', true);
+
     $this->assertDatabaseHas('game_categories', ['name' => 'Fisch', 'status' => 'active']);
     $this->assertDatabaseHas('item_categories', [
         'name' => 'Skin',
         'status' => 'active',
         'bobux_type' => 'gamepass_5_days',
+    ]);
+    $this->assertDatabaseHas('item_categories', [
+        'name' => 'Via Send',
+        'status' => 'active',
+        'bobux_type' => 'send',
+        'uses_robux' => true,
     ]);
     $this->assertDatabaseHas('game_category_item_category', [
         'game_category_id' => $gameResponse->json('id'),
@@ -1157,18 +1172,22 @@ it('updates currency rates from the dedicated rates menu and persists toggles', 
         'idr_per_usd' => '15000',
         'idr_per_robux' => '120',
         'idr_per_gamepass_bobux' => '155',
+        'idr_per_send_bobux' => '135',
         'bobux_gift_ingame_enabled' => '1',
         'bobux_gamepass_5_days_enabled' => '1',
         'bobux_login_enabled' => '1',
+        'bobux_send_enabled' => '1',
     ])->assertRedirect();
 
     expect(ProductCurrencyRate::current()->idr_per_myr)->toBe('4000.0000');
     expect(ProductCurrencyRate::current()->idr_per_usd)->toBe('15000.0000');
     expect(ProductCurrencyRate::current()->idr_per_robux)->toBe('120.0000');
     expect(ProductCurrencyRate::current()->idr_per_gamepass_bobux)->toBe('155.0000');
+    expect(ProductCurrencyRate::current()->idr_per_send_bobux)->toBe('135.0000');
     expect(ProductCurrencyRate::current()->bobux_gift_ingame_enabled)->toBeTrue()
         ->and(ProductCurrencyRate::current()->bobux_gamepass_5_days_enabled)->toBeTrue()
-        ->and(ProductCurrencyRate::current()->bobux_login_enabled)->toBeTrue();
+        ->and(ProductCurrencyRate::current()->bobux_login_enabled)->toBeTrue()
+        ->and(ProductCurrencyRate::current()->bobux_send_enabled)->toBeTrue();
 
     $this->get(route('admin.rates.index'))
         ->assertOk()
@@ -1179,8 +1198,11 @@ it('updates currency rates from the dedicated rates menu and persists toggles', 
         ->assertSee('value="15000"', false)
         ->assertSee('value="120"', false)
         ->assertSee('value="155"', false)
+        ->assertSee('value="135"', false)
         ->assertSee('name="bobux_gift_ingame_enabled"', false)
         ->assertSee('id="bobux_gift_ingame_enabled"', false)
+        ->assertSee('name="bobux_send_enabled"', false)
+        ->assertSee('Bobux via Send')
         ->assertSee('Bobux Gamepass 5 hari')
         ->assertSee('Bobux via Login');
 
@@ -1189,20 +1211,24 @@ it('updates currency rates from the dedicated rates menu and persists toggles', 
         'idr_per_usd' => '15000',
         'idr_per_robux' => '120',
         'idr_per_gamepass_bobux' => '155',
+        'idr_per_send_bobux' => '135',
         'bobux_gift_ingame_enabled' => '0',
         'bobux_gamepass_5_days_enabled' => '0',
         'bobux_login_enabled' => '0',
+        'bobux_send_enabled' => '0',
     ])->assertRedirect();
 
     expect(ProductCurrencyRate::current()->bobux_gift_ingame_enabled)->toBeFalse()
         ->and(ProductCurrencyRate::current()->bobux_gamepass_5_days_enabled)->toBeFalse()
-        ->and(ProductCurrencyRate::current()->bobux_login_enabled)->toBeFalse();
+        ->and(ProductCurrencyRate::current()->bobux_login_enabled)->toBeFalse()
+        ->and(ProductCurrencyRate::current()->bobux_send_enabled)->toBeFalse();
 
     $this->get(route('admin.rates.index'))
         ->assertOk()
         ->assertDontSee('id="bobux_gift_ingame_enabled" name="bobux_gift_ingame_enabled" type="checkbox" value="1" role="switch" checked', false)
         ->assertDontSee('id="bobux_gamepass_5_days_enabled" name="bobux_gamepass_5_days_enabled" type="checkbox" value="1" role="switch" checked', false)
-        ->assertDontSee('id="bobux_login_enabled" name="bobux_login_enabled" type="checkbox" value="1" role="switch" checked', false);
+        ->assertDontSee('id="bobux_login_enabled" name="bobux_login_enabled" type="checkbox" value="1" role="switch" checked', false)
+        ->assertDontSee('id="bobux_send_enabled" name="bobux_send_enabled" type="checkbox" value="1" role="switch" checked', false);
 });
 
 it('rejects zero or negative currency rates', function (string $rate) {
@@ -1213,9 +1239,11 @@ it('rejects zero or negative currency rates', function (string $rate) {
         'idr_per_usd' => '15000',
         'idr_per_robux' => '120',
         'idr_per_gamepass_bobux' => '150',
+        'idr_per_send_bobux' => '120',
         'bobux_gift_ingame_enabled' => '1',
         'bobux_gamepass_5_days_enabled' => '1',
         'bobux_login_enabled' => '1',
+        'bobux_send_enabled' => '1',
     ])->assertInvalid(['idr_per_myr']);
 })->with(['zero' => '0', 'negative' => '-1']);
 
@@ -1227,10 +1255,28 @@ it('rejects a non-positive Gamepass Bobux rate', function (string $rate) {
         'idr_per_usd' => '15000',
         'idr_per_robux' => '120',
         'idr_per_gamepass_bobux' => $rate,
+        'idr_per_send_bobux' => '120',
         'bobux_gift_ingame_enabled' => '1',
         'bobux_gamepass_5_days_enabled' => '1',
         'bobux_login_enabled' => '1',
+        'bobux_send_enabled' => '1',
     ])->assertInvalid(['idr_per_gamepass_bobux']);
+})->with(['zero' => '0', 'negative' => '-1']);
+
+it('rejects a non-positive Bobux via Send rate', function (string $rate) {
+    $this->actingAs(User::factory()->create());
+
+    $this->patch(route('admin.rates.update'), [
+        'idr_per_myr' => '4000',
+        'idr_per_usd' => '15000',
+        'idr_per_robux' => '120',
+        'idr_per_gamepass_bobux' => '150',
+        'idr_per_send_bobux' => $rate,
+        'bobux_gift_ingame_enabled' => '1',
+        'bobux_gamepass_5_days_enabled' => '1',
+        'bobux_login_enabled' => '1',
+        'bobux_send_enabled' => '1',
+    ])->assertInvalid(['idr_per_send_bobux']);
 })->with(['zero' => '0', 'negative' => '-1']);
 
 it('marks item categories for Bobux pricing and shows their converted price in the product list', function () {

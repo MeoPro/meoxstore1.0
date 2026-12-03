@@ -279,7 +279,9 @@ it('edits or removes cashier revenue without changing orders, reviews, or sold q
         ->assertRedirect(route('admin.cashier.history'));
 
     $removedOrder = $orderToRemove->fresh();
-    expect($removedOrder->cashier_history_deleted_at)->not->toBeNull()
+    expect($removedOrder->status)->toBe('completed')
+        ->and((float) $removedOrder->total)->toBe(40000.0)
+        ->and($removedOrder->cashier_history_deleted_at)->not->toBeNull()
         ->and((float) $removedOrder->cashier_actual_revenue)->toBe(0.0)
         ->and($removedOrder->items()->count())->toBe(1)
         ->and($removedOrder->reviews()->count())->toBe(1)
@@ -295,7 +297,8 @@ it('edits or removes cashier revenue without changing orders, reviews, or sold q
     $this->actingAs($admin)
         ->get(route('admin.performance.index'))
         ->assertSee('Rp 65.000')
-        ->assertSee('3 sold');
+        ->assertViewHas('topProducts', fn ($products): bool => (int) $products->first()->units_sold === 3
+            && (float) $products->first()->product_revenue === 65000.0);
 });
 
 it('requires admin access and valid cashier quantities', function () {

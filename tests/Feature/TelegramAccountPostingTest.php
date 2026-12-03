@@ -970,6 +970,24 @@ it('creates an active one-stock product with a gallery when the admin confirms t
 
     app(TelegramAccountPostingBot::class)->handle($update);
 
+    $duplicateUpdate = TelegramUpdate::query()->create([
+        'telegram_update_id' => 871239,
+        'payload' => [
+            'callback_query' => [
+                'id' => 'callback-2',
+                'from' => ['id' => 12345],
+                'message' => [
+                    'message_id' => 3,
+                    'chat' => ['id' => 12345, 'type' => 'private'],
+                ],
+                'data' => 'publish',
+            ],
+        ],
+    ]);
+    app(TelegramAccountPostingBot::class)->handle($duplicateUpdate);
+
+    expect(Product::query()->count())->toBe(1);
+
     $product = Product::query()->sole();
     expect($product->name)->toBe('Dearamko Blox Fruit Account - Premium')
         ->and($product->is_account_listing)->toBeTrue()
@@ -1140,6 +1158,27 @@ it('sends product photos and formatted account details to the configured Telegra
     Http::assertSentCount(2);
 });
 
+it('converts Robux wording to Bobux in Telegram account listings', function () {
+    $text = app(AccountListingFormatter::class)->plainText([
+        'account_template' => 'generic',
+        'game_category_name' => 'Robux Game',
+        'website_title' => 'ROBUX Account',
+        'username' => 'player',
+        'details' => 'Has Robux and robuxes.',
+        'price_idr' => 50000,
+    ], [
+        'idr_per_myr' => '4000.0000',
+        'idr_per_usd' => '15000.0000',
+    ]);
+
+    expect($text)
+        ->toContain('Bobux Game')
+        ->toContain('Bobux Account')
+        ->toContain('Has Bobux and robuxes.')
+        ->not->toContain('Robux')
+        ->not->toContain('ROBUX');
+});
+
 it('escapes free-text values in the Telegram account template', function () {
     $rates = [
         'idr_per_myr' => '4000.0000',
@@ -1297,13 +1336,13 @@ it('keeps V3 race in account details and adds V4 race to the highlights', functi
     $v4Html = $formatter->telegramHtml(array_merge($data, ['race' => 'V4 Angel']), $rates);
 
     expect($v3Html)
-        ->toContain('<b>T-Rex + Sanguine Art + CDK + Skull Guitar + Valkyrie Helm</b>')
+        ->toContain('<b>T-Rex + 🔴 Sanguine Art + ⚔️ CDK + 🎸 Skull Guitar + ⚜️ Valkyrie Helm</b>')
         ->toContain('<b>𝙍𝘼𝘾𝙀 :</b> V3 Angel')
         ->not->toContain('T-Rex + V3 Angel')
         ->toContain('🌐<b>CHAT :</b> t.me/Meoxstores')
         ->toContain('📷<b>@akunbloxfruit.store</b>');
     expect($v4Html)
-        ->toContain('<b>T-Rex + V4 Angel + Sanguine Art + CDK + Skull Guitar + Valkyrie Helm</b>')
+        ->toContain('<b>T-Rex + V4 Angel + 🔴 Sanguine Art + ⚔️ CDK + 🎸 Skull Guitar + ⚜️ Valkyrie Helm</b>')
         ->toContain('<b>𝙍𝘼𝘾𝙀 :</b> V4 Angel');
 });
 
