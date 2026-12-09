@@ -15,6 +15,8 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ProductDetailsController extends Controller
 {
@@ -42,13 +44,16 @@ class ProductDetailsController extends Controller
         return redirect()->route('product-details.show', ['product' => $product->slug]);
     }
 
-    public function show(Request $request, string $productKey): View
+    public function show(Request $request, string $productKey): View|RedirectResponse
     {
         $product = Product::query()->where('slug', $productKey)->first();
         if ($product === null && ctype_digit($productKey)) {
             $product = Product::query()->findOrFail((int) $productKey);
         }
         abort_if($product === null, 404);
+        if (ctype_digit($productKey) && $product->slug !== $productKey) {
+            return redirect()->route('product-details.show', ['product' => $product->slug], 301);
+        }
 
         $selectedCurrency = $request->query('currency', 'idr');
         if (! in_array($selectedCurrency, ['idr', 'myr', 'usd'], true)) {
@@ -95,7 +100,9 @@ class ProductDetailsController extends Controller
             ->pluck('seo_description_template')
             ->filter(fn (?string $template): bool => filled($template))
             ->all();
-        $metaTitle = filled($product->meta_title)
+        $hasManualMetaTitle = filled($product->meta_title);
+        $hasManualMetaDescription = filled($product->meta_description);
+        $metaTitle = $hasManualMetaTitle
             ? $product->meta_title
             : $this->seoTemplateRenderer->renderFirst([
                 ...$subcategoryTitleTemplates,
@@ -103,7 +110,7 @@ class ProductDetailsController extends Controller
                 $product->gameCategory?->seo_title_template,
                 $globalSeoTemplates['product_title'],
             ], $seoValues);
-        $metaDescription = filled($product->meta_description)
+        $metaDescription = $hasManualMetaDescription
             ? $product->meta_description
             : $this->seoTemplateRenderer->renderFirst([
                 ...$subcategoryDescriptionTemplates,
@@ -111,6 +118,26 @@ class ProductDetailsController extends Controller
                 $product->gameCategory?->seo_description_template,
                 $globalSeoTemplates['product_description'],
             ], $seoValues);
+        if (! $hasManualMetaTitle && filled($metaTitle)
+            && ! Str::contains(Str::lower($metaTitle), Str::lower($product->localizedName()))) {
+            $metaTitle = Str::limit(Str::squish($metaTitle), 88, '').' | '.$product->localizedName();
+        }
+        if (! $hasManualMetaDescription && filled($metaDescription)
+            && ! Str::contains(Str::lower($metaDescription), Str::lower($product->localizedName()))) {
+            $metaDescription = Str::squish(
+                Str::limit(Str::squish($metaDescription), 180, '').' '
+                .$product->localizedName().' '
+                .Str::limit(Str::squish(strip_tags($productDescription)), 120, ''),
+            );
+        }
+        $metaTitle ??= __('store.product_meta_title_fallback', [
+            'product' => $product->localizedName(),
+            'item' => $product->itemCategory?->localizedName() ?? '',
+            'game' => $product->gameCategory?->name ?? '',
+        ]);
+        $metaDescription ??= Str::limit(Str::squish(strip_tags($productDescription)), 320);
+        $metaTitle = Str::limit(Str::squish(strip_tags($metaTitle)), 120, '');
+        $metaDescription = Str::limit(Str::squish(strip_tags($metaDescription)), 320, '');
 
         $currencyRates = ProductCurrencyRate::current();
         $availableVariants = $product->variants->where('stock', '>', 0);
@@ -212,11 +239,117 @@ class ProductDetailsController extends Controller
             ->orderBy('game_categories.name')
             ->get(['game_categories.id', 'game_categories.name', 'game_categories.slug', 'game_categories.image']);
 
+        $canonicalUrl = route('product-details.show', ['product' => $product->slug]);
+        $schemaPrice = match ($selectedCurrency) {
+            'myr' => $product->priceInMyr((float) $selectedVariant->price, $currencyRates),
+            'usd' => $product->priceInUsd((float) $selectedVariant->price, $currencyRates),
+            default => $product->priceInIdr((float) $selectedVariant->price, $currencyRates),
+        };
+        $productImageUrls = array_map(
+            fn (string $imagePath): string => Storage::disk('public')->url($imagePath),
+            $product->galleryImages(),
+        );
+        $productBreadcrumbs = [
+            ['name' => __('store.home'), 'url' => route('home')],
+            ['name' => __('store.shop'), 'url' => route('shop')],
+        ];
+        if ($product->gameCategory !== null) {
+            $productBreadcrumbs[] = [
+                'name' => $product->gameCategory->name,
+                'url' => route('shop.category', ['game' => $product->gameCategory->slug]),
+            ];
+        }
+        if ($product->itemCategory !== null) {
+            $productBreadcrumbs[] = [
+                'name' => $product->itemCategory->localizedName(),
+                'url' => $product->gameCategory !== null
+                    ? route('shop.category', [
+                        'game' => $product->gameCategory->slug,
+                        'item_category' => $product->itemCategory->slug,
+                    ])
+                    : route('shop', ['item_category' => $product->itemCategory->slug]),
+            ];
+        }
+        foreach ($product->itemSubcategories as $itemSubcategory) {
+            $productBreadcrumbs[] = [
+                'name' => $itemSubcategory->localizedName(),
+                'url' => $product->gameCategory !== null
+                    ? route('shop.category', [
+                        'game' => $product->gameCategory->slug,
+                        'item_category' => $product->itemCategory?->slug,
+                        'item_subcategory' => $itemSubcategory->slug,
+                    ])
+                    : route('shop', [
+                        'item_category' => $product->itemCategory?->slug,
+                        'item_subcategory' => $itemSubcategory->slug,
+                    ]),
+            ];
+        }
+        $productBreadcrumbs[] = [
+            'name' => $product->localizedName(),
+            'url' => $canonicalUrl,
+        ];
+        $breadcrumbSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => array_map(
+                fn (array $breadcrumb, int $index): array => [
+                    '@type' => 'ListItem',
+                    'position' => $index + 1,
+                    'name' => $breadcrumb['name'],
+                    'item' => $breadcrumb['url'],
+                ],
+                $productBreadcrumbs,
+                array_keys($productBreadcrumbs),
+            ),
+        ];
+        $productSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => $product->localizedName(),
+            'description' => Str::limit(Str::squish(strip_tags($productDescription)), 5000),
+            'url' => $canonicalUrl,
+            'image' => $productImageUrls,
+            'category' => implode(' > ', array_filter([
+                $product->gameCategory?->name,
+                $product->itemCategory?->localizedName(),
+                $product->itemSubcategories->first()?->localizedName(),
+            ])),
+            'offers' => [
+                '@type' => 'Offer',
+                'url' => $canonicalUrl,
+                'priceCurrency' => strtoupper($selectedCurrency),
+                'price' => number_format($schemaPrice, 2, '.', ''),
+                'availability' => $selectedVariant->stock > 0
+                    ? 'https://schema.org/InStock'
+                    : 'https://schema.org/OutOfStock',
+                'seller' => [
+                    '@type' => 'Organization',
+                    'name' => 'Meoxstore',
+                ],
+            ],
+        ];
+        if ($productImageUrls === []) {
+            unset($productSchema['image']);
+        }
+        if ((int) $reviewSummary->count > 0) {
+            $productSchema['aggregateRating'] = [
+                '@type' => 'AggregateRating',
+                'ratingValue' => number_format((float) $reviewSummary->average, 1, '.', ''),
+                'reviewCount' => (int) $reviewSummary->count,
+            ];
+        }
+
         return view('product-details', [
             'product' => $product,
             'productDescription' => $productDescription,
             'metaDescription' => $metaDescription,
             'metaTitle' => $metaTitle,
+            'canonicalUrl' => $canonicalUrl,
+            'productImageUrls' => $productImageUrls,
+            'productBreadcrumbs' => $productBreadcrumbs,
+            'breadcrumbSchema' => $breadcrumbSchema,
+            'productSchema' => $productSchema,
             'selectedVariant' => $selectedVariant,
             'currencyRates' => $currencyRates,
             'selectedCurrency' => $selectedCurrency,

@@ -28,18 +28,6 @@
 
         return route('shop', $gameFilterValues);
     };
-    $shopTitleParts = array_filter([
-        $selectedItemSubcategory?->localizedName(),
-        $selectedItemCategory?->localizedName(),
-        $selectedGameCategory?->name,
-    ]);
-    $shopPageTitle = $shopTitleParts === []
-        ? __('store.our_shop_title')
-        : __('store.shop_category_seo_title', [
-            'categories' => implode(' ', $shopTitleParts),
-            'period' => now()->locale(app()->getLocale())->translatedFormat('F Y'),
-        ]);
-    $shopPageTitle = $metaTitle ?? ($shopPageTitle.' | Meoxstore');
 @endphp
 
   <head>
@@ -48,9 +36,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-    <title>{{ $shopPageTitle }}</title>
+    <title>{{ $metaTitle }}</title>
     <meta name="description" content="{{ $metaDescription }}">
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    @if ($shouldNoIndexShopPage)
+      <meta name="robots" content="noindex,follow">
+    @endif
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Meoxstore">
+    <meta property="og:title" content="{{ $metaTitle }}">
     <meta property="og:description" content="{{ $metaDescription }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:image" content="{{ asset('images/logo.png') }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ $metaTitle }}">
+    <meta name="twitter:description" content="{{ $metaDescription }}">
+    <script type="application/ld+json">@json($shopBreadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+    <script type="application/ld+json">@json($shopCollectionSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 
     <!-- Bootstrap core CSS -->
     <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
@@ -167,7 +169,7 @@
         .shop-page-section .shop-product-results ul.pagination .page-link { height: 34px; min-width: 34px; padding: 0 6px; }
       }
       .shop-product-list .trending-items { display: flex; }
-      .shop-product-list > .trending-items { margin-bottom: 30px; }
+      .shop-product-list > .trending-items { margin-bottom: 16px; }
       @media (min-width: 768px) and (max-width: 1199.98px) {
         .shop-product-list > .trending-items { width: 33.333333%; }
       }
@@ -231,13 +233,16 @@ https://templatemo.com/tm-589-lugx-gaming
     <div class="container">
       <div class="row">
         <div class="col-lg-12">
-          <h3>{{ __('store.our_shop_title') }}</h3>
+          <h3>{{ $metaTitle }}</h3>
           <span class="breadcrumb">
-            <a href="{{ route('home') }}">{{ __('store.home') }}</a>
-            &gt; <a href="{{ route('shop') }}">{{ __('store.shop') }}</a>
-            @if ($selectedGameCategory)
-              &gt; <span aria-current="page">{{ $selectedGameCategory->name }}</span>
-            @endif
+            @foreach ($shopBreadcrumbs as $breadcrumb)
+              @if ($loop->last)
+                <span aria-current="page">{{ $breadcrumb['name'] }}</span>
+              @else
+                <a href="{{ $breadcrumb['url'] }}">{{ $breadcrumb['name'] }}</a>
+                &gt;
+              @endif
+            @endforeach
           </span>
         </div>
       </div>

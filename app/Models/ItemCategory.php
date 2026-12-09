@@ -114,15 +114,19 @@ class ItemCategory extends Model
         return $localizedName === $translationKey ? $this->name : $localizedName;
     }
 
-    public function metaDescriptionFor(?string $productName = null): ?string
+    public function metaDescriptionFor(?string $productName = null, ?string $gameName = null): ?string
     {
         if (! filled($this->meta_description)) {
             return null;
         }
 
         return str_replace(
-            ['[kategori item]', '[nama produk]'],
-            [$this->localizedName(), $productName ?? __('store.category_product_placeholder')],
+            ['[kategori item]', '[nama produk]', '[nama game]'],
+            [
+                $this->localizedName(),
+                $productName ?? __('store.category_product_placeholder'),
+                $gameName ?? '',
+            ],
             $this->meta_description,
         );
     }

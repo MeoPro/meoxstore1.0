@@ -110,8 +110,24 @@
                 </section>
             @endif
 
+            <form method="GET" action="{{ route('reviews.index') }}" class="store-reviews-summary d-flex flex-wrap align-items-center gap-3" aria-label="{{ __('store.reviews_filter_heading') }}">
+                <strong>{{ __('store.reviews_filter_heading') }}</strong>
+                <label class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="with_comment" value="1" @checked(isset($filters['with_comment']))>
+                    <span class="form-check-label">{{ __('store.reviews_filter_comment') }}</span>
+                </label>
+                <label class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="with_photo" value="1" @checked(isset($filters['with_photo']))>
+                    <span class="form-check-label">{{ __('store.reviews_filter_photo') }}</span>
+                </label>
+                <button class="btn btn-primary" type="submit">{{ __('store.reviews_apply_filters') }}</button>
+                @if ($filters !== [])
+                    <a href="{{ route('reviews.index') }}">{{ __('store.reviews_clear_filters') }}</a>
+                @endif
+            </form>
+
             @if ($reviews->isEmpty())
-                <p class="store-reviews-empty" role="status">{{ __('store.no_store_reviews') }}</p>
+                <p class="store-reviews-empty" role="status">{{ $filters === [] ? __('store.no_store_reviews') : __('store.reviews_no_filter_match') }}</p>
             @else
                 <section class="store-review-list" aria-label="{{ __('store.latest_reviews') }}">
                     @foreach ($reviews as $review)

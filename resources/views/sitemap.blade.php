@@ -3,7 +3,18 @@
     @foreach ($staticPages as $url)
         <url>
             <loc>{{ $url }}</loc>
-            <lastmod>{{ now()->toAtomString() }}</lastmod>
+        </url>
+    @endforeach
+    @foreach ($shopCategoryPages as $shopCategoryPage)
+        <url>
+            <loc>{{ $shopCategoryPage['url'] }}</loc>
+            <lastmod>{{ $shopCategoryPage['updated_at']->toAtomString() }}</lastmod>
+        </url>
+    @endforeach
+    @foreach ($products as $product)
+        <url>
+            <loc>{{ route('product-details.show', ['product' => $product->slug]) }}</loc>
+            <lastmod>{{ $product->updated_at->toAtomString() }}</lastmod>
         </url>
     @endforeach
     @foreach ($blogPosts as $blogPost)

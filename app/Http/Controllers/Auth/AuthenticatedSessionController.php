@@ -20,7 +20,7 @@ class AuthenticatedSessionController extends Controller
     public function create(Request $request): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route('home');
+            return redirect()->route(Auth::user()?->is_admin ? 'admin.index' : 'home');
         }
 
         if ($request->session()->has('admin_2fa_user_id')) {
@@ -33,7 +33,7 @@ class AuthenticatedSessionController extends Controller
     public function store(Request $request, StoreAvailability $storeAvailability): RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route('home');
+            return redirect()->route(Auth::user()?->is_admin ? 'admin.index' : 'home');
         }
 
         $validated = $request->validate([
@@ -187,6 +187,6 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
         $storeAvailability->markAdminOnline();
 
-        return redirect()->intended(route('admin.products.index'));
+        return redirect()->route('admin.index');
     }
 }

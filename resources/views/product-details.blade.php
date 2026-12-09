@@ -7,7 +7,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ $metaTitle }}</title>
   <meta name="description" content="{{ $metaDescription }}">
+  <link rel="canonical" href="{{ $canonicalUrl }}">
+  <meta property="og:type" content="product">
+  <meta property="og:site_name" content="Meoxstore">
+  <meta property="og:title" content="{{ $metaTitle }}">
   <meta property="og:description" content="{{ $metaDescription }}">
+  <meta property="og:url" content="{{ $canonicalUrl }}">
+  <meta property="og:image" content="{{ $productImageUrls[0] ?? asset('images/trending-01.jpg') }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ $metaTitle }}">
+  <meta name="twitter:description" content="{{ $metaDescription }}">
+  <meta name="twitter:image" content="{{ $productImageUrls[0] ?? asset('images/trending-01.jpg') }}">
+  <script type="application/ld+json">@json($breadcrumbSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+  <script type="application/ld+json">@json($productSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
@@ -411,6 +423,7 @@
     }
     @media (min-width: 768px) {
       .single-product .product-purchase-form.col-md-5 { width: 41.66666667%; }
+      .purchase-sheet:not([open]) { display: block; }
       .purchase-sheet {
         background: #fff;
         border: 1px solid #e6eaf2;
@@ -946,16 +959,15 @@
     <div class="container">
       <nav class="product-detail-breadcrumb" aria-label="Breadcrumb">
         <ol>
-          <li><a href="{{ route('home') }}">{{ __('store.home') }}</a></li>
-          <li><a href="{{ route('shop', ['currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency]) }}">{{ __('store.shop') }}</a></li>
-          <li><a href="{{ route('shop.category', ['game' => $product->gameCategory->slug, 'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency]) }}">{{ $product->gameCategory->name }}</a></li>
-          @if ($product->itemCategory)
-            <li><a href="{{ route('shop.category', ['game' => $product->gameCategory->slug, 'item_category' => $product->itemCategory->slug, 'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency]) }}">{{ $product->itemCategory->localizedName() }}</a></li>
-          @endif
-          @foreach ($product->itemSubcategories as $itemSubcategory)
-            <li><a href="{{ route('shop.category', ['game' => $product->gameCategory->slug, 'item_category' => $product->itemCategory->slug, 'item_subcategory' => $itemSubcategory->slug, 'currency' => $selectedCurrency === 'idr' ? null : $selectedCurrency]) }}">{{ $itemSubcategory->localizedName() }}</a></li>
+          @foreach ($productBreadcrumbs as $breadcrumb)
+            <li>
+              @if ($loop->last)
+                <span aria-current="page">{{ $breadcrumb['name'] }}</span>
+              @else
+                <a href="{{ $breadcrumb['url'] }}">{{ $breadcrumb['name'] }}</a>
+              @endif
+            </li>
           @endforeach
-          <li aria-current="page">{{ $product->localizedName() }}</li>
         </ol>
       </nav>
       @if ($isAccountProduct)

@@ -26,7 +26,7 @@
                 <div class="form-text">
                     Used for search results when this game, category, or subcategory is selected. Leave blank for an automatic description.
                     @if ($categoryType === 'item')
-                        Legacy category-page placeholders <code>[kategori item]</code> and <code>[nama produk]</code> are supported. Product metadata uses the SEO templates below, not this category description.
+                        Category-page placeholders <code>[kategori item]</code>, <code>[nama produk]</code>, and <code>[nama game]</code> are supported. Product metadata uses the SEO templates below, not this category description.
                     @endif
                 </div>
                 @error('meta_description')<div class="invalid-feedback">{{ $message }}</div>@enderror

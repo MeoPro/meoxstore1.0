@@ -41,11 +41,55 @@ class GameCatalogController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'slug', 'image']);
 
+        $metaTitle = __('store.games_meta_title');
+        $canonicalUrl = route('games.index');
+        $gameCatalogSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'CollectionPage',
+            'name' => $metaTitle,
+            'description' => __('store.games_meta_description'),
+            'url' => $canonicalUrl,
+            'mainEntity' => [
+                '@type' => 'ItemList',
+                'numberOfItems' => $games->count(),
+                'itemListElement' => $games->values()->map(
+                    fn (GameCategory $gameCategory, int $index): array => [
+                        '@type' => 'ListItem',
+                        'position' => $index + 1,
+                        'name' => $gameCategory->name,
+                        'url' => route('shop.category', ['game' => $gameCategory->slug]),
+                    ],
+                )->all(),
+            ],
+        ];
+        $gameCatalogBreadcrumbSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                [
+                    '@type' => 'ListItem',
+                    'position' => 1,
+                    'name' => __('store.home'),
+                    'item' => route('home'),
+                ],
+                [
+                    '@type' => 'ListItem',
+                    'position' => 2,
+                    'name' => __('store.all_games'),
+                    'item' => $canonicalUrl,
+                ],
+            ],
+        ];
+
         return view('games.index', [
             'games' => $games,
             'selectedCurrency' => $selectedCurrency,
             'searchTerm' => $searchTerm,
             'metaDescription' => __('store.games_meta_description'),
+            'metaTitle' => $metaTitle,
+            'canonicalUrl' => $canonicalUrl,
+            'gameCatalogSchema' => $gameCatalogSchema,
+            'gameCatalogBreadcrumbSchema' => $gameCatalogBreadcrumbSchema,
         ]);
     }
 }

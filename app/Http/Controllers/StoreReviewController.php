@@ -24,12 +24,27 @@ class StoreReviewController extends Controller
             400,
         );
 
+        $filters = $request->validate([
+            'with_comment' => ['nullable', 'in:1'],
+            'with_photo' => ['nullable', 'in:1'],
+        ]);
+
         $reviewStatistics = $this->visibleCompletedPurchaseReviews()
             ->toBase()
             ->selectRaw('COUNT(*) as review_count, AVG(rating) as average_rating')
             ->first();
 
-        $reviews = $this->visibleCompletedPurchaseReviews()
+        $reviewsQuery = $this->visibleCompletedPurchaseReviews();
+
+        if (isset($filters['with_comment'])) {
+            $reviewsQuery->whereNotNull('comment')->where('comment', '!=', '');
+        }
+
+        if (isset($filters['with_photo'])) {
+            $reviewsQuery->whereNotNull('admin_reply_image')->where('admin_reply_image', '!=', '');
+        }
+
+        $reviews = $reviewsQuery
             ->with([
                 'product:id,name,slug,status,deleted_at',
                 'user:id,name',
@@ -62,6 +77,7 @@ class StoreReviewController extends Controller
             'averageRating' => (float) ($reviewStatistics->average_rating ?? 0),
             'reviewCount' => (int) $reviewStatistics->review_count,
             'reviews' => $reviews,
+            'filters' => $filters,
             'googleReviews' => $googleReviews,
             'googleReviewsUnavailable' => $googleReviewsUnavailable,
         ]);

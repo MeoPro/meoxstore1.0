@@ -264,10 +264,18 @@ class ShopController extends Controller
             $selectedItemCategory?->localizedName(),
             $selectedItemSubcategory?->localizedName(),
         ]);
-        $shopMetaDescription = $selectedItemSubcategory?->metaDescriptionFor()
-            ?? $selectedItemCategory?->metaDescriptionFor()
+        $shopMetaDescription = $selectedItemSubcategory?->metaDescriptionFor(
+            gameName: $selectedGameCategory?->name,
+        )
+            ?? $selectedItemCategory?->metaDescriptionFor(
+                gameName: $selectedGameCategory?->name,
+            )
             ?? $selectedGameCategory?->meta_description;
         $seoValues = $this->seoTemplateRenderer->values(
+            productName: $selectedItemSubcategory?->localizedName()
+                ?? $selectedItemCategory?->localizedName()
+                ?? $selectedGameCategory?->name
+                ?? '',
             gameName: $selectedGameCategory?->name ?? '',
             itemCategoryName: $selectedItemCategory?->localizedName() ?? '',
             subcategoryName: $selectedItemSubcategory?->localizedName() ?? '',
@@ -290,11 +298,161 @@ class ShopController extends Controller
             $shopMetaDescription = Str::limit(Str::squish(
                 $shopMetaCategories === []
                     ? __('store.shop_meta_description')
-                    : __('store.shop_category_meta_description', [
-                        'categories' => implode(' / ', $shopMetaCategories),
-                    ]),
+                    : match (true) {
+                        $selectedItemSubcategory !== null && $selectedGameCategory !== null => __('store.shop_subcategory_meta_description', [
+                            'subcategory' => $selectedItemSubcategory->localizedName(),
+                            'item' => $selectedItemCategory?->localizedName() ?? '',
+                            'game' => $selectedGameCategory->name,
+                        ]),
+                        $selectedItemSubcategory !== null => __('store.shop_subcategory_general_meta_description', [
+                            'subcategory' => $selectedItemSubcategory->localizedName(),
+                            'item' => $selectedItemCategory?->localizedName() ?? '',
+                        ]),
+                        $selectedItemCategory !== null && $selectedGameCategory !== null => __('store.shop_item_meta_description', [
+                            'item' => $selectedItemCategory->localizedName(),
+                            'game' => $selectedGameCategory->name,
+                        ]),
+                        $selectedItemCategory !== null => __('store.shop_item_general_meta_description', [
+                            'item' => $selectedItemCategory->localizedName(),
+                        ]),
+                        $selectedGameCategory !== null => __('store.shop_game_meta_description', [
+                            'game' => $selectedGameCategory->name,
+                        ]),
+                        default => __('store.shop_category_meta_description', [
+                            'categories' => implode(' / ', $shopMetaCategories),
+                        ]),
+                    },
             ), 160);
         }
+
+        $shopMetaTitle ??= match (true) {
+            $selectedItemSubcategory !== null && $selectedGameCategory !== null => __('store.shop_subcategory_meta_title', [
+                'subcategory' => $selectedItemSubcategory->localizedName(),
+                'item' => $selectedItemCategory?->localizedName() ?? '',
+                'game' => $selectedGameCategory->name,
+            ]),
+            $selectedItemSubcategory !== null => __('store.shop_subcategory_general_meta_title', [
+                'subcategory' => $selectedItemSubcategory->localizedName(),
+                'item' => $selectedItemCategory?->localizedName() ?? '',
+            ]),
+            $selectedItemCategory !== null && $selectedGameCategory !== null => __('store.shop_item_meta_title', [
+                'item' => $selectedItemCategory->localizedName(),
+                'game' => $selectedGameCategory->name,
+            ]),
+            $selectedItemCategory !== null => __('store.shop_item_general_meta_title', [
+                'item' => $selectedItemCategory->localizedName(),
+            ]),
+            $selectedGameCategory !== null => __('store.shop_game_meta_title', [
+                'game' => $selectedGameCategory->name,
+            ]),
+            default => __('store.shop_default_meta_title'),
+        };
+        $shopMetaCategoryLabel = $selectedItemSubcategory?->localizedName()
+            ?? $selectedItemCategory?->localizedName()
+            ?? $selectedGameCategory?->name;
+        if ($shopMetaCategoryLabel !== null
+            && ! Str::contains(Str::lower($shopMetaTitle), Str::lower($shopMetaCategoryLabel))) {
+            $shopMetaTitle = Str::limit(Str::squish($shopMetaTitle), 88, '').' | '.$shopMetaCategoryLabel;
+        }
+        if ($shopMetaCategoryLabel !== null
+            && ! Str::contains(Str::lower($shopMetaDescription), Str::lower($shopMetaCategoryLabel))) {
+            $shopMetaDescription = Str::squish(
+                Str::limit(Str::squish($shopMetaDescription), 220, '').' '
+                .__('store.shop_meta_category_context', ['category' => $shopMetaCategoryLabel]),
+            );
+        }
+        $shopMetaTitle = Str::limit(Str::squish($shopMetaTitle), 120, '');
+        $shopMetaDescription = Str::limit(Str::squish(strip_tags($shopMetaDescription)), 320, '');
+
+        $canonicalParameters = [];
+        if ($selectedGameCategory !== null) {
+            $canonicalParameters['game'] = $selectedGameCategory->slug;
+        }
+        if ($selectedItemCategory !== null) {
+            $canonicalParameters['item_category'] = $selectedItemCategory->slug;
+        }
+        if ($selectedItemSubcategory !== null) {
+            $canonicalParameters['item_subcategory'] = $selectedItemSubcategory->slug;
+        }
+        if ($products->currentPage() > 1) {
+            $canonicalParameters['page'] = $products->currentPage();
+        }
+        $canonicalUrl = $selectedGameCategory !== null
+            ? route('shop.category', $canonicalParameters)
+            : route('shop', $canonicalParameters);
+        $shopBreadcrumbs = [
+            ['name' => __('store.home'), 'url' => route('home')],
+            ['name' => __('store.shop'), 'url' => route('shop')],
+        ];
+        if ($selectedGameCategory !== null) {
+            $shopBreadcrumbs[] = [
+                'name' => $selectedGameCategory->name,
+                'url' => route('shop.category', ['game' => $selectedGameCategory->slug]),
+            ];
+        }
+        if ($selectedItemCategory !== null) {
+            $shopBreadcrumbs[] = [
+                'name' => $selectedItemCategory->localizedName(),
+                'url' => $selectedGameCategory !== null
+                    ? route('shop.category', [
+                        'game' => $selectedGameCategory->slug,
+                        'item_category' => $selectedItemCategory->slug,
+                    ])
+                    : route('shop', ['item_category' => $selectedItemCategory->slug]),
+            ];
+        }
+        if ($selectedItemSubcategory !== null) {
+            $shopBreadcrumbs[] = [
+                'name' => $selectedItemSubcategory->localizedName(),
+                'url' => $selectedGameCategory !== null
+                    ? route('shop.category', [
+                        'game' => $selectedGameCategory->slug,
+                        'item_category' => $selectedItemCategory?->slug,
+                        'item_subcategory' => $selectedItemSubcategory->slug,
+                    ])
+                    : route('shop', [
+                        'item_category' => $selectedItemCategory?->slug,
+                        'item_subcategory' => $selectedItemSubcategory->slug,
+                    ]),
+            ];
+        }
+        $shopBreadcrumbSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => array_map(
+                fn (array $breadcrumb, int $index): array => [
+                    '@type' => 'ListItem',
+                    'position' => $index + 1,
+                    'name' => $breadcrumb['name'],
+                    'item' => $breadcrumb['url'],
+                ],
+                $shopBreadcrumbs,
+                array_keys($shopBreadcrumbs),
+            ),
+        ];
+        $shopProductListItems = $products->getCollection()->values()->map(
+            fn (Product $product, int $index): array => [
+                '@type' => 'ListItem',
+                'position' => (($products->currentPage() - 1) * $products->perPage()) + $index + 1,
+                'url' => route('product-details.show', ['product' => $product->slug]),
+                'name' => $product->localizedName(),
+            ],
+        )->all();
+        $shopCollectionSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'CollectionPage',
+            'name' => $shopMetaTitle,
+            'description' => $shopMetaDescription,
+            'url' => $canonicalUrl,
+            'mainEntity' => [
+                '@type' => 'ItemList',
+                'numberOfItems' => count($shopProductListItems),
+                'itemListElement' => $shopProductListItems,
+            ],
+        ];
+        $shouldNoIndexShopPage = $searchTerm !== ''
+            || $minimumPriceFilter !== null
+            || $maximumPriceFilter !== null;
 
         return view('shop', [
             'products' => $products,
@@ -311,6 +469,11 @@ class ShopController extends Controller
             'maximumPriceFilter' => $maximumPriceFilter,
             'metaTitle' => $shopMetaTitle,
             'metaDescription' => $shopMetaDescription,
+            'canonicalUrl' => $canonicalUrl,
+            'shopBreadcrumbs' => $shopBreadcrumbs,
+            'shopBreadcrumbSchema' => $shopBreadcrumbSchema,
+            'shopCollectionSchema' => $shopCollectionSchema,
+            'shouldNoIndexShopPage' => $shouldNoIndexShopPage,
         ]);
     }
 

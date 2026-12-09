@@ -10,6 +10,14 @@ class StoreSetting extends Model
      * @var array{product_title: string, product_description: string}
      */
     private const DEFAULT_SEO_TEMPLATES = [
+        'product_title' => 'Meoxstore - {product_name} {item_category} {game_name}',
+        'product_description' => 'Beli {product_name} {item_category} untuk game {game_name} di Meoxstore. Cek varian, harga, stok, dan detail pesanan sebelum membeli.',
+    ];
+
+    /**
+     * @var array{product_title: string, product_description: string}
+     */
+    private const LEGACY_DEFAULT_SEO_TEMPLATES = [
         'product_title' => '{game_name} {item_category} {product_name} {month} {year} Terpercaya | Meo Xstore',
         'product_description' => 'Dapatkan {product_name} untuk game {game_name} dengan harga terbaik, aman, dan terpercaya hanya di Meo Xstore.',
     ];
@@ -61,7 +69,14 @@ class StoreSetting extends Model
      */
     public function seoTemplates(): array
     {
-        return array_replace(self::DEFAULT_SEO_TEMPLATES, $this->seo_templates ?? []);
+        $storedTemplates = $this->seo_templates ?? [];
+        foreach (self::LEGACY_DEFAULT_SEO_TEMPLATES as $key => $legacyTemplate) {
+            if (($storedTemplates[$key] ?? null) === $legacyTemplate) {
+                unset($storedTemplates[$key]);
+            }
+        }
+
+        return array_replace(self::DEFAULT_SEO_TEMPLATES, $storedTemplates);
     }
 
     /**

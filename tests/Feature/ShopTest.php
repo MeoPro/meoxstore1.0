@@ -149,7 +149,7 @@ it('includes selected item and game categories in the shop page title', function
         'game' => $gameCategory->slug,
         'item_category' => $itemCategory->slug,
     ]))
-        ->assertSee('<title>Beli Akun Blox Fruit Termurah November 2026 | Meoxstore</title>', false);
+        ->assertSee('<title>Meoxstore - Akun Blox Fruit Store</title>', false);
 });
 
 it('describes the game catalog and each filtered shop category level', function () {
@@ -172,13 +172,13 @@ it('describes the game catalog and each filtered shop category level', function 
         ->assertSee('name="description" content="'.e(__('store.shop_meta_description')).'"', false);
 
     $this->get(route('shop.category', ['game' => $gameCategory->slug]))
-        ->assertSee('name="description" content="'.e(__('store.shop_category_meta_description', [
-            'categories' => 'Arcade Quest',
+        ->assertSee('name="description" content="'.e(__('store.shop_game_meta_description', [
+            'game' => 'Arcade Quest',
         ])).'"', false);
 
     $this->get(route('shop', ['item_category' => $itemCategory->slug]))
-        ->assertSee('name="description" content="'.e(__('store.shop_category_meta_description', [
-            'categories' => 'Gear Packs',
+        ->assertSee('name="description" content="'.e(__('store.shop_item_general_meta_description', [
+            'item' => 'Gear Packs',
         ])).'"', false);
 
     $this->get(route('shop.category', [
@@ -186,8 +186,10 @@ it('describes the game catalog and each filtered shop category level', function 
         'item_category' => $itemCategory->slug,
         'item_subcategory' => $subcategory->slug,
     ]))
-        ->assertSee('name="description" content="'.e(__('store.shop_category_meta_description', [
-            'categories' => 'Arcade Quest / Gear Packs / Seasonal Packs',
+        ->assertSee('name="description" content="'.e(__('store.shop_subcategory_meta_description', [
+            'subcategory' => 'Seasonal Packs',
+            'item' => 'Gear Packs',
+            'game' => 'Arcade Quest',
         ])).'"', false);
 });
 
@@ -203,7 +205,7 @@ it('uses the global product description template in search metadata', function (
     $product->variants()->update(['stock' => 3]);
 
     $this->get(route('product-details.show', $product))
-        ->assertSee('name="description" content="'.e('Dapatkan Celestial Blade untuk game Blox Fruit dengan harga terbaik, aman, dan terpercaya hanya di Meo Xstore.').'"', false)
+        ->assertSee('name="description" content="'.e('Beli Celestial Blade Joki untuk game Blox Fruit di Meoxstore. Cek varian, harga, stok, dan detail pesanan sebelum membeli.').'"', false)
         ->assertSee('A rare weapon with enhanced stats for your adventure.');
 
     $productWithoutDescription = Product::factory()->create([
@@ -214,7 +216,7 @@ it('uses the global product description template in search metadata', function (
     ]);
 
     $this->get(route('product-details.show', $productWithoutDescription))
-        ->assertSee('name="description" content="'.e('Dapatkan Mystery Bundle untuk game Blox Fruit dengan harga terbaik, aman, dan terpercaya hanya di Meo Xstore.').'"', false);
+        ->assertSee('name="description" content="'.e('Beli Mystery Bundle Joki untuk game Blox Fruit di Meoxstore. Cek varian, harga, stok, dan detail pesanan sebelum membeli.').'"', false);
 });
 
 it('uses manual product SEO metadata and escapes it in the page head', function () {
@@ -227,7 +229,7 @@ it('uses manual product SEO metadata and escapes it in the page head', function 
 
     $this->get(route('product-details.show', $product))
         ->assertOk()
-        ->assertSee('&lt;script&gt;', false)
+        ->assertSee("alert('x')", false)
         ->assertSee('Manual SEO description for the product.', false)
         ->assertDontSee('<script>alert(', false);
 });
@@ -258,7 +260,7 @@ it('uses the most specific manual category description and falls back up the hie
     ]);
 
     $this->get($route)
-        ->assertSee('&lt;script&gt;', false)
+        ->assertSee("alert('x')", false)
         ->assertSee('Manual subcategory description.', false)
         ->assertDontSee('<script>alert(', false);
 
@@ -292,13 +294,13 @@ it('keeps category descriptions separate from product SEO templates', function (
     $product->itemSubcategories()->attach($subcategory);
 
     $this->get(route('product-details.show', $product))
-        ->assertSee('name="description" content="Dapatkan Carry Sea 3 untuk game Blox Fruits dengan harga terbaik, aman, dan terpercaya hanya di Meo Xstore."', false)
+        ->assertSee('name="description" content="Beli Carry Sea 3 Joki untuk game Blox Fruits di Meoxstore. Cek varian, harga, stok, dan detail pesanan sebelum membeli."', false)
         ->assertSee('A useful product description.')
         ->assertDontSee('Layanan Sea 3 untuk Carry Sea 3 di Blox Fruits.');
 
     $product->update(['description' => null]);
     $this->get(route('product-details.show', $product))
-        ->assertSee('name="description" content="Dapatkan Carry Sea 3 untuk game Blox Fruits dengan harga terbaik, aman, dan terpercaya hanya di Meo Xstore."', false)
+        ->assertSee('name="description" content="Beli Carry Sea 3 Joki untuk game Blox Fruits di Meoxstore. Cek varian, harga, stok, dan detail pesanan sebelum membeli."', false)
         ->assertDontSee('Layanan Sea 3 untuk Carry Sea 3 di Blox Fruits.')
         ->assertDontSee('Custom Joki Carry Sea 3 Blox Fruits terpercaya di MeoXStore.');
 
@@ -1241,7 +1243,7 @@ it('includes the game category in the product page title', function () {
     ]);
 
     $this->get(route('product-details.show', $product))
-        ->assertSee('<title>Blox Fruit Joki 100 Level November 2026 Terpercaya | Meo Xstore</title>', false);
+        ->assertSee('<title>Meoxstore - 100 Level Joki Blox Fruit</title>', false);
 });
 
 it('uses independent category fallbacks and dynamic placeholders for product metadata', function () {
@@ -2178,7 +2180,7 @@ it('shows up to five available games in the storefront menu and links to the ful
     $homeResponse = $this->get(route('home'));
     $homeResponse
         ->assertOk()
-        ->assertSee('<title>Meoxstore | Toko Game</title>', false)
+        ->assertSee('<title>Meoxstore - Game Store</title>', false)
         ->assertSee(asset('images/logo.png'), false)
         ->assertDontSee('LUGX Gaming Company')
         ->assertSee(__('store.our_shop_title'))

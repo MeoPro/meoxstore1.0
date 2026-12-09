@@ -113,7 +113,7 @@ it('requires an emailed verification code before completing an admin sign-in', f
 
     $this->post(route('login.verify.submit'), [
         'code' => $verificationCode,
-    ])->assertRedirect(route('admin.products.index'));
+    ])->assertRedirect(route('admin.index'));
 
     $this->assertAuthenticatedAs($admin);
     expect($admin->fresh()->remember_token)->not->toBeNull();

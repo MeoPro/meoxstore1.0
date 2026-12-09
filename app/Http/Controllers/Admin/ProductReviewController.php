@@ -11,13 +11,27 @@ use Illuminate\Support\Facades\Storage;
 
 class ProductReviewController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'with_comment' => ['nullable', 'in:1'],
+            'with_photo' => ['nullable', 'in:1'],
+        ]);
+
+        $reviewsQuery = ProductReview::query()
+            ->with(['product:id,name', 'user:id,name,email', 'order:id,public_number']);
+
+        if (isset($filters['with_comment'])) {
+            $reviewsQuery->whereNotNull('comment')->where('comment', '!=', '');
+        }
+
+        if (isset($filters['with_photo'])) {
+            $reviewsQuery->whereNotNull('admin_reply_image')->where('admin_reply_image', '!=', '');
+        }
+
         return view('admin.reviews.index', [
-            'reviews' => ProductReview::query()
-                ->with(['product:id,name', 'user:id,name,email', 'order:id,public_number'])
-                ->latest()
-                ->paginate(20),
+            'reviews' => $reviewsQuery->latest()->paginate(20)->withQueryString(),
+            'filters' => $filters,
         ]);
     }
 

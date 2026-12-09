@@ -4,6 +4,20 @@
 
 @section('content')
     <div class="page-heading"><div><h1>Buyer Reviews</h1></div></div>
+    <form method="GET" action="{{ route('admin.reviews.index') }}" class="panel p-3 mb-3 d-flex flex-wrap align-items-center gap-3">
+        <label class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="with_comment" value="1" @checked(isset($filters['with_comment']))>
+            <span class="form-check-label">{{ __('store.reviews_filter_comment') }}</span>
+        </label>
+        <label class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="with_photo" value="1" @checked(isset($filters['with_photo']))>
+            <span class="form-check-label">{{ __('store.reviews_filter_photo') }}</span>
+        </label>
+        <button class="btn btn-sm btn-accent" type="submit">{{ __('store.reviews_apply_filters') }}</button>
+        @if ($filters !== [])
+            <a href="{{ route('admin.reviews.index') }}">{{ __('store.reviews_clear_filters') }}</a>
+        @endif
+    </form>
     <div class="d-grid gap-3">
         @forelse ($reviews as $review)
             <article class="panel p-3 p-lg-4">
@@ -62,7 +76,7 @@
                 </div>
             </article>
         @empty
-            <div class="panel p-4 text-center text-muted">No buyer reviews yet.</div>
+            <div class="panel p-4 text-center text-muted">{{ $filters === [] ? __('store.no_store_reviews') : __('store.reviews_no_filter_match') }}</div>
         @endforelse
     </div>
     @if ($reviews->hasPages())

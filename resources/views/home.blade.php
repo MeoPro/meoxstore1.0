@@ -6,10 +6,32 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
         <meta name="description" content="Belanja akun dan item game di Meoxstore. Pilih produk, selesaikan pembayaran, dan pantau status pesanan dengan bantuan tim kami.">
+        <link rel="canonical" href="{{ route('home') }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Meoxstore">
+        <meta property="og:title" content="Meoxstore - Game Store">
         <meta property="og:description" content="Belanja akun dan item game di Meoxstore. Pilih produk, selesaikan pembayaran, dan pantau status pesanan dengan bantuan tim kami.">
+        <meta property="og:url" content="{{ route('home') }}">
+        <meta property="og:image" content="{{ asset('images/logo.png') }}">
+        <meta name="twitter:card" content="summary">
+        <meta name="twitter:title" content="Meoxstore - Game Store">
+        <meta name="twitter:description" content="Belanja akun dan item game di Meoxstore. Pilih produk, selesaikan pembayaran, dan pantau status pesanan dengan bantuan tim kami.">
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-        <title>Meoxstore | Toko Game</title>
+        <title>Meoxstore - Game Store</title>
+        <script type="application/ld+json">@json([
+            '@context' => 'https://schema.org',
+            '@type' => 'Organization',
+            'name' => 'Meoxstore',
+            'url' => route('home'),
+            'logo' => asset('images/logo.png'),
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+        <script type="application/ld+json">@json([
+            '@context' => 'https://schema.org',
+            '@type' => 'WebSite',
+            'name' => 'Meoxstore',
+            'url' => route('home'),
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 
         <!-- Bootstrap core CSS -->
         <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
