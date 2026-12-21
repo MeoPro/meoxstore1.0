@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\ProductCurrencyRateController;
 use App\Http\Controllers\Admin\ProductReviewController as AdminProductReviewController;
 use App\Http\Controllers\Admin\SeoSettingsController;
 use App\Http\Controllers\Admin\SocialLinkController;
+use App\Http\Controllers\Admin\StoreStatusController;
 use App\Http\Controllers\Admin\SystemStatusController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -138,6 +139,7 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
+    Route::patch('store-status', [StoreStatusController::class, 'update'])->name('store-status.update');
     Route::get('system-status', [SystemStatusController::class, 'index'])->name('system-status.index');
     Route::get('seo-settings', [SeoSettingsController::class, 'index'])->name('seo-settings.index');
     Route::put('seo-settings', [SeoSettingsController::class, 'update'])->name('seo-settings.update');

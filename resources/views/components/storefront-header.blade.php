@@ -115,6 +115,25 @@
         .header-area.header-scroll-toggle .main-nav .nav > li > a:hover,
         .header-area.header-scroll-toggle .main-nav .nav > li > a.active { background: #f1f0fe !important; color: #ee626b !important; }
     }
+    @media (max-width: 1200px) {
+        .header-area.header-scroll-toggle .main-nav .nav > li > a,
+        .header-area.header-scroll-toggle .main-nav .nav .storefront-shop-trigger-row > a {
+            color: #1e1e1e !important;
+        }
+        .header-area.header-scroll-toggle .main-nav .nav > li > a:hover,
+        .header-area.header-scroll-toggle .main-nav .nav > li > a.active,
+        .header-area.header-scroll-toggle .main-nav .nav .storefront-shop-trigger-row > a:hover,
+        .header-area.header-scroll-toggle .main-nav .nav .storefront-shop-trigger-row > a.active {
+            background: #f1f0fe !important;
+            color: #ee626b !important;
+        }
+        .header-area.header-scroll-toggle .main-nav .nav li .storefront-logout-button {
+            color: #1e1e1e !important;
+        }
+        .header-area.header-scroll-toggle .main-nav .nav .storefront-shop-menu .storefront-shop-toggle-icon {
+            border-color: #1e1e1e;
+        }
+    }
 </style>
 <div class="storefront-cart-notice" data-cart-notice role="status" aria-live="polite" aria-atomic="true"></div>
 @php($whatsappPhone = preg_replace('/\D+/', '', (string) config('store.admin_phone', '')))

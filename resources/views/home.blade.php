@@ -50,13 +50,13 @@
         <link rel="stylesheet"href="https://unpkg.com/swiper@7/swiper-bundle.min.css"/>
         <style>
             .home-category-grid { display: grid; gap: 24px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-            .home-category-card { background: #fff; border: 1px solid #e6eaf2; border-radius: 14px; height: 100%; overflow: hidden; }
+            .home-category-card { background: #fff; border: 1px solid #e6eaf2; border-radius: 14px; display: flex; flex-direction: column; height: 100%; overflow: hidden; }
             .home-category-card-image { display: block; }
             .home-category-card-image img { aspect-ratio: 1 / 1; display: block; object-fit: cover; width: 100%; }
-            .home-category-card-content { padding: 16px; }
-            .home-category-card h3 { font-size: 17px; margin: 0 0 8px; }
-            .home-category-card p { color: #7a7a7a; font-size: 13px; margin: 0 0 10px; }
-            .home-category-card-link { color: #ee626b; font-size: 13px; font-weight: 600; text-decoration: none; }
+            .home-category-card-content { display: flex; flex: 1; flex-direction: column; padding: 16px; }
+            .home-category-card h3 { font-size: 17px; line-height: 1.35; margin: 0 0 8px; }
+            .home-category-card p { color: #7a7a7a; font-size: 13px; line-height: 1.5; margin: auto 0 10px; min-height: 1.5em; }
+            .home-category-card-link { color: #ee626b; font-size: 13px; font-weight: 600; line-height: 1.5; margin-top: auto; text-decoration: none; }
             .home-category-card-link:hover { color: #ee626b; }
             @media (min-width: 768px) and (max-width: 1199.98px) {
                 .home-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

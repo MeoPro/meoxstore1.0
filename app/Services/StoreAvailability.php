@@ -11,11 +11,23 @@ class StoreAvailability
 
     public function markAdminOnline(): void
     {
-        StoreSetting::current()->update(['is_online' => true]);
+        $storeSetting = StoreSetting::current();
+
+        if ($storeSetting->availability_mode === 'manual' || $storeSetting->is_online) {
+            return;
+        }
+
+        $storeSetting->update(['is_online' => true]);
     }
 
     public function synchronize(?string $excludedSessionId = null): void
     {
+        $storeSetting = StoreSetting::current();
+
+        if ($storeSetting->availability_mode === 'manual') {
+            return;
+        }
+
         $sessionTable = config('session.table', 'sessions');
         $activeAdminSessionExists = DB::table($sessionTable.' as admin_sessions')
             ->join('users', 'users.id', '=', 'admin_sessions.user_id')
@@ -27,7 +39,6 @@ class StoreAvailability
             )
             ->exists();
 
-        $storeSetting = StoreSetting::current();
         if ($storeSetting->is_online !== $activeAdminSessionExists) {
             $storeSetting->update(['is_online' => $activeAdminSessionExists]);
         }

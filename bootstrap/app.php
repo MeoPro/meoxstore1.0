@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\NormalizeBobuxTerminology;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetStorefrontLocale;
+use App\Http\Middleware\SyncAdminStoreAvailability;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         $middleware->appendToGroup('web', SetStorefrontLocale::class);
         $middleware->appendToGroup('web', NormalizeBobuxTerminology::class);
+        $middleware->appendToGroup('web', SyncAdminStoreAvailability::class);
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
         ]);

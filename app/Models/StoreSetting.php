@@ -37,6 +37,7 @@ class StoreSetting extends Model
 
     protected $fillable = [
         'is_online',
+        'availability_mode',
         'telegram_account_defaults',
         'telegram_account_rates',
         'telegram_account_categories',
