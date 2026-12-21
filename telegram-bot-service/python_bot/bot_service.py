@@ -631,14 +631,10 @@ class TelegramAccountBot:
             "username": "website_title",
             "website_title": "categories",
             "categories": "items",
-            "items": "race",
-            "race": "level",
+            "items": "level",
             "level": "belly",
             "belly": "fragment",
-            "fragment": "awaken",
-            "awaken": "permanent",
-            "permanent": "gamepass",
-            "gamepass": "stat_refund",
+            "fragment": "stat_refund",
             "stat_refund": "price",
             "price": "preview",
         }.get(step, "preview")
@@ -1192,6 +1188,11 @@ class TelegramAccountBot:
             "sword": "sword",
             "gun": "gun",
             "accessories": "accessories",
+            "race": "race",
+            "awaken": "awaken",
+            "perm": "permanent",
+            "permanent": "permanent",
+            "gamepass": "gamepass",
         }
         selected_by_field: dict[str, list[str]] = defaultdict(list)
         for item in selected_items:
@@ -1203,7 +1204,17 @@ class TelegramAccountBot:
                 selected_by_field[target_field].append(
                     (item.get("emoji") or "") + item["name"]
                 )
-        for field in ("fruit", "melee", "sword", "gun", "accessories"):
+        for field in (
+            "fruit",
+            "melee",
+            "sword",
+            "gun",
+            "accessories",
+            "race",
+            "awaken",
+            "permanent",
+            "gamepass",
+        ):
             data[field] = ", ".join(selected_by_field[field]) or "-"
         draft = self.database.update_draft(draft["id"], data=data, step="level")
         self._ask_for_step(draft, "level")
@@ -1264,14 +1275,10 @@ class TelegramAccountBot:
             "website_title": "username",
             "categories": "website_title",
             "items": "categories",
-            "race": "items",
-            "level": "race",
+            "level": "items",
             "belly": "level",
             "fragment": "belly",
-            "awaken": "fragment",
-            "permanent": "awaken",
-            "gamepass": "permanent",
-            "stat_refund": "gamepass",
+            "stat_refund": "fragment",
             "price": "stat_refund",
             "preview": "price",
         }.get(step)

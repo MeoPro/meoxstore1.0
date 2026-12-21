@@ -1,7 +1,6 @@
 <?php
 
 use App\Console\Commands\ProcessQueueWorker;
-use App\Console\Commands\SyncStoreAvailability;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -22,10 +21,6 @@ Schedule::command('app:auto-complete-order-reviews')
 Schedule::call(static function (): void {
     Cache::put('admin.system-status.scheduler-last-seen', now()->timestamp, now()->addMinutes(3));
 })->everyMinute();
-
-Schedule::command(SyncStoreAvailability::class)
-    ->everyMinute()
-    ->withoutOverlapping();
 
 Schedule::command(ProcessQueueWorker::class)
     ->everyMinute()

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Mail\AdminLoginVerification;
 use App\Models\User;
-use App\Services\StoreAvailability;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +29,7 @@ class AuthenticatedSessionController extends Controller
         return view('login');
     }
 
-    public function store(Request $request, StoreAvailability $storeAvailability): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
         if (Auth::check()) {
             return redirect()->route(Auth::user()?->is_admin ? 'admin.index' : 'home');
@@ -82,10 +81,6 @@ class AuthenticatedSessionController extends Controller
             RateLimiter::clear($lockoutKey);
             $request->session()->regenerate();
 
-            if ($request->user()?->is_admin) {
-                $storeAvailability->markAdminOnline();
-            }
-
             return redirect()->intended(route('home'));
         }
 
@@ -96,16 +91,9 @@ class AuthenticatedSessionController extends Controller
             ->onlyInput('email');
     }
 
-    public function destroy(Request $request, StoreAvailability $storeAvailability): RedirectResponse
+    public function destroy(Request $request): RedirectResponse
     {
-        $user = $request->user();
-        $sessionId = $request->session()->getId();
-
         Auth::guard('web')->logout();
-
-        if ($user?->is_admin) {
-            $storeAvailability->synchronize($sessionId);
-        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -136,7 +124,7 @@ class AuthenticatedSessionController extends Controller
         return view('admin-login-verification');
     }
 
-    public function verify(Request $request, StoreAvailability $storeAvailability): RedirectResponse
+    public function verify(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'code' => ['required', 'string', 'regex:/^\d{6}$/'],
@@ -185,7 +173,6 @@ class AuthenticatedSessionController extends Controller
 
         Auth::login($user, $remember);
         $request->session()->regenerate();
-        $storeAvailability->markAdminOnline();
 
         return redirect()->route('admin.index');
     }

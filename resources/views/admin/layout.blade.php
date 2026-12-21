@@ -1142,27 +1142,20 @@
                 <details class="admin-store-status-control">
                     <summary class="admin-store-status {{ $adminStoreSetting->is_online ? 'is-online' : '' }}" aria-label="Manage store availability">
                         <span class="admin-store-status-label">{{ $adminStoreSetting->is_online ? __('store.store_status_online') : __('store.store_status_closed') }}</span>
-                        <span class="admin-store-status-auto">{{ ucfirst($adminStoreSetting->availability_mode ?? 'automatic') }}</span>
+                        <span class="admin-store-status-auto">Manual</span>
                     </summary>
                     <form class="admin-store-status-popover" method="POST" action="{{ route('admin.store-status.update') }}">
                         @csrf
                         @method('PATCH')
                         <div class="mb-3">
-                            <label class="form-label" for="availability-mode">Availability mode</label>
-                            <select class="form-select form-select-sm" id="availability-mode" name="availability_mode" required>
-                                <option value="automatic" @selected(($adminStoreSetting->availability_mode ?? 'automatic') === 'automatic')>Automatic</option>
-                                <option value="manual" @selected($adminStoreSetting->availability_mode === 'manual')>Manual</option>
-                            </select>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label" for="manual-store-status">Manual status</label>
+                            <label class="form-label" for="manual-store-status">Store status</label>
                             <select class="form-select form-select-sm" id="manual-store-status" name="is_online" required>
                                 <option value="1" @selected($adminStoreSetting->is_online)>Online</option>
                                 <option value="0" @selected(! $adminStoreSetting->is_online)>Offline</option>
                             </select>
-                            <p class="admin-store-status-help">The manual status is used only when Manual mode is selected.</p>
+                            <p class="admin-store-status-help">The status stays as selected until you change it here.</p>
                         </div>
-                        <button class="btn btn-sm btn-primary w-100" type="submit">Save availability</button>
+                        <button class="btn btn-sm btn-primary w-100" type="submit">Save status</button>
                     </form>
                 </details>
                 <div class="admin-account">
