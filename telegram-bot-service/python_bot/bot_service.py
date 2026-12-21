@@ -629,13 +629,10 @@ class TelegramAccountBot:
             }.get(step, "preview")
         return {
             "username": "website_title",
-            "website_title": "fruit",
-            "fruit": "race",
-            "race": "melee",
-            "melee": "sword",
-            "sword": "gun",
-            "gun": "accessories",
-            "accessories": "level",
+            "website_title": "categories",
+            "categories": "items",
+            "items": "race",
+            "race": "level",
             "level": "belly",
             "belly": "fragment",
             "fragment": "awaken",
@@ -677,6 +674,9 @@ class TelegramAccountBot:
         }
         if step == "categories":
             self._send_category_keyboard(draft)
+            return
+        if step == "items":
+            self._send_item_keyboard(draft)
             return
         photo_notice = f"Foto tersimpan: {len(draft['images'])}.\n" if step == "username" else ""
         previous = self._previous_step(
@@ -973,11 +973,6 @@ class TelegramAccountBot:
     def _finish_category_selection(self, draft: dict[str, Any]) -> None:
         data = draft["data"]
         selected = data.get("selected_categories", [])
-        if not selected:
-            self._send_draft_message(
-                draft, "Pilih minimal satu kategori atau tambahkan kategori baru."
-            )
-            return
         category_names = {
             data["category_options"].get(key, "") for key in selected
         }
@@ -997,7 +992,12 @@ class TelegramAccountBot:
     ) -> None:
         data = draft["data"]
         selected = data.get("selected_categories", [])
-        options = data.get("category_options", self.database.current_settings()["account_categories"])
+        options = {
+            **data.get("category_options", {}),
+            **self.database.current_settings()["account_categories"],
+        }
+        data["category_options"] = options
+        draft = self.database.update_draft(draft["id"], data=data)
         buttons = [
             [
                 {
@@ -1024,9 +1024,12 @@ class TelegramAccountBot:
         self, draft: dict[str, Any], notice: str | None = None
     ) -> None:
         data = draft["data"]
-        categories = data.get(
-            "category_options", self.database.current_settings()["account_categories"]
-        )
+        categories = {
+            **data.get("category_options", {}),
+            **self.database.current_settings()["account_categories"],
+        }
+        data["category_options"] = categories
+        draft = self.database.update_draft(draft["id"], data=data)
         selected_keys = data.get("selected_categories", [])
         selected_categories = [categories[key] for key in selected_keys if key in categories]
         selected_items = {int(item_id) for item_id in data.get("selected_item_ids", [])}
@@ -1172,9 +1175,6 @@ class TelegramAccountBot:
 
     def _finish_item_selection(self, draft: dict[str, Any]) -> None:
         selected_ids = [int(item_id) for item_id in draft["data"].get("selected_item_ids", [])]
-        if not selected_ids:
-            self._send_draft_message(draft, "Pilih minimal satu item sebelum melanjutkan.")
-            return
         selected = set(selected_ids)
         selected_items = [
             item for item in self.database.list_items() if item["id"] in selected
@@ -1184,13 +1184,29 @@ class TelegramAccountBot:
             {"category": item["category"], "name": (item.get("emoji") or "") + item["name"]}
             for item in selected_items
         ]
-        if not data["items"]:
-            self._send_draft_message(
-                draft, "Item yang dipilih tidak ditemukan. Pilih item kembali."
-            )
-            return
-        draft = self.database.update_draft(draft["id"], data=data, step="price")
-        self._ask_for_step(draft, "price")
+        field_by_category = {
+            "fruit": "fruit",
+            "melee": "melee",
+            "fighting style": "melee",
+            "fightingstyle": "melee",
+            "sword": "sword",
+            "gun": "gun",
+            "accessories": "accessories",
+        }
+        selected_by_field: dict[str, list[str]] = defaultdict(list)
+        for item in selected_items:
+            normalized_category = re.sub(
+                r"[ _-]+", " ", item["category"].casefold()
+            ).strip()
+            target_field = field_by_category.get(normalized_category)
+            if target_field is not None:
+                selected_by_field[target_field].append(
+                    (item.get("emoji") or "") + item["name"]
+                )
+        for field in ("fruit", "melee", "sword", "gun", "accessories"):
+            data[field] = ", ".join(selected_by_field[field]) or "-"
+        draft = self.database.update_draft(draft["id"], data=data, step="level")
+        self._ask_for_step(draft, "level")
 
     def _send_preview(self, draft: dict[str, Any]) -> None:
         rates = self._current_rates()
@@ -1246,13 +1262,10 @@ class TelegramAccountBot:
             "photos": "game",
             "username": "photos",
             "website_title": "username",
-            "fruit": "website_title",
-            "race": "fruit",
-            "melee": "race",
-            "sword": "melee",
-            "gun": "sword",
-            "accessories": "gun",
-            "level": "accessories",
+            "categories": "website_title",
+            "items": "categories",
+            "race": "items",
+            "level": "race",
             "belly": "level",
             "fragment": "belly",
             "awaken": "fragment",
