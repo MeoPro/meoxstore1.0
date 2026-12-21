@@ -342,11 +342,19 @@ class TelegramAccountBot:
             f"Kategori: {category}\n\nJenis item:\n"
             + ("\n".join(item_lines) if item_lines else "Belum ada. Tambahkan jenis item di bawah.")
         )
+        delete_buttons = [
+            [{
+                "text": f"Hapus: {item.get('emoji') or ''}{item['name'][:40]}",
+                "callback_data": f"catalog:delete:{item['id']}",
+            }]
+            for item in items
+        ]
         markup = {
             "inline_keyboard": [
-                [{"text": "➕ Tambah jenis item", "callback_data": f"catalog:add-item:{category_key}"}],
-                [{"text": "⬅️ Kembali ke kategori", "callback_data": "catalog:main"}],
-                [{"text": "🏠 Menu utama", "callback_data": "menu:main"}],
+                *delete_buttons,
+                [{"text": "Tambah jenis item", "callback_data": f"catalog:add-item:{category_key}"}],
+                [{"text": "Kembali ke kategori", "callback_data": "catalog:main"}],
+                [{"text": "Menu utama", "callback_data": "menu:main"}],
             ]
         }
         self._send_or_edit(chat_id, message_id, text, markup)
@@ -1382,6 +1390,61 @@ class TelegramAccountBot:
         if callback_data == "catalog:main":
             self._send_catalog_menu(chat_id, message_id)
             return True
+        if callback_data.startswith("catalog:delete-confirm:"):
+            item_id = self._catalog_item_id(callback_data, "catalog:delete-confirm:")
+            item = self.database.get_item(item_id) if item_id is not None else None
+            if item is None:
+                self._send_catalog_menu(chat_id, message_id, "Item tidak ditemukan atau sudah dihapus.")
+                return True
+            categories = self.database.current_settings()["account_categories"]
+            category_key = next(
+                (key for key, label in categories.items() if label == item["category"]),
+                None,
+            )
+            if self.database.delete_item(item["id"]):
+                if category_key is None:
+                    self._send_catalog_menu(chat_id, message_id, "Item berhasil dihapus.")
+                else:
+                    self._send_catalog_category(
+                        chat_id,
+                        message_id,
+                        category_key,
+                        f"Item {item.get('emoji') or ''}{item['name']} berhasil dihapus.",
+                    )
+            elif category_key is None:
+                self._send_catalog_menu(chat_id, message_id, "Item tidak ditemukan atau sudah dihapus.")
+            else:
+                self._send_catalog_category(
+                    chat_id, message_id, category_key, "Item tidak ditemukan atau sudah dihapus."
+                )
+            return True
+        if callback_data.startswith("catalog:delete:"):
+            item_id = self._catalog_item_id(callback_data, "catalog:delete:")
+            item = self.database.get_item(item_id) if item_id is not None else None
+            if item is None:
+                self._send_catalog_menu(chat_id, message_id, "Item tidak ditemukan atau sudah dihapus.")
+                return True
+            categories = self.database.current_settings()["account_categories"]
+            category_key = next(
+                (key for key, label in categories.items() if label == item["category"]),
+                None,
+            )
+            markup = {
+                "inline_keyboard": [
+                    [{"text": "Ya, hapus item", "callback_data": f"catalog:delete-confirm:{item['id']}"}],
+                    [{
+                        "text": "Batal",
+                        "callback_data": f"catalog:category:{category_key}" if category_key else "catalog:main",
+                    }],
+                ]
+            }
+            self._send_or_edit(
+                chat_id,
+                message_id,
+                f"Hapus {item.get('emoji') or ''}{item['name']} dari kategori {item['category']}?",
+                markup,
+            )
+            return True
         if callback_data == "catalog:add-category":
             self.database.set_pending_input(
                 telegram_user_id,
@@ -1452,6 +1515,12 @@ class TelegramAccountBot:
             )
             return True
         return False
+
+    def _catalog_item_id(self, callback_data: str, prefix: str) -> int | None:
+        raw_item_id = callback_data[len(prefix) :]
+        if not raw_item_id.isdecimal():
+            return None
+        return int(raw_item_id)
 
     def _help_text(self) -> str:
         return (

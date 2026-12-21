@@ -407,6 +407,13 @@ class Database:
             ).fetchone()
         return dict(row) if row else None
 
+    def delete_item(self, item_id: int) -> bool:
+        with self.connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM account_items WHERE id = ?", (item_id,)
+            )
+        return cursor.rowcount == 1
+
     def upsert_item(self, category: str, name: str, emoji: str) -> dict[str, Any]:
         with self.connect() as connection:
             connection.execute(
