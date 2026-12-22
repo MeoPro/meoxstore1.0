@@ -19,19 +19,28 @@
         <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
         <title>Meoxstore - Game Store</title>
-        <script type="application/ld+json">@json([
-            '@context' => 'https://schema.org',
-            '@type' => 'Organization',
-            'name' => 'Meoxstore',
-            'url' => route('home'),
-            'logo' => asset('images/logo.png'),
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
-        <script type="application/ld+json">@json([
-            '@context' => 'https://schema.org',
-            '@type' => 'WebSite',
-            'name' => 'Meoxstore',
-            'url' => route('home'),
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+        <script type="application/ld+json">
+<?php
+echo json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'Organization',
+    'name' => 'Meoxstore',
+    'url' => route('home'),
+    'logo' => asset('images/logo.png'),
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+?>
+</script>
+
+<script type="application/ld+json">
+<?php
+echo json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'WebSite',
+    'name' => 'Meoxstore',
+    'url' => route('home'),
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+?>
+</script>
 
         <!-- Bootstrap core CSS -->
         <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
