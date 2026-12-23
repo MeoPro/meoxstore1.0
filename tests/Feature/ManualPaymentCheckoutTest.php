@@ -68,6 +68,54 @@ it('allows static QRIS checkout and manual payment proof', function () {
         ->assertHeader('Content-Type', 'image/png');
 });
 
+it('treats a repeated payment proof upload as already submitted', function () {
+    Storage::fake('local');
+
+    $buyer = User::factory()->create();
+    $proofPath = 'payment-proofs/received-proof.png';
+    Storage::disk('local')->put($proofPath, 'existing proof');
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'payment_submitted',
+        'total' => '12000.00',
+        'payment_proof_path' => $proofPath,
+        'payment_details' => ['name' => 'Store QRIS'],
+    ]);
+
+    $response = $this->actingAs($buyer)
+        ->post(route('orders.payment-proof', $order), [
+            'payment_proof' => UploadedFile::fake()->create('duplicate.png', 1, 'image/png'),
+        ]);
+
+    $response->assertRedirect(route('orders.show', $order))
+        ->assertSessionHas('success', __('store.payment_proof_submitted'));
+    expect($order->fresh()->payment_proof_path)->toBe($proofPath)
+        ->and(Storage::disk('local')->allFiles('payment-proofs'))->toBe([$proofPath]);
+});
+
+it('redirects with a validation error when payment proof is no longer allowed', function () {
+    Storage::fake('local');
+
+    $buyer = User::factory()->create();
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'payment_confirmed',
+        'total' => '12000.00',
+        'payment_details' => ['name' => 'Store QRIS'],
+    ]);
+
+    $response = $this->actingAs($buyer)
+        ->post(route('orders.payment-proof', $order), [
+            'payment_proof' => UploadedFile::fake()->create('proof.jpg', 1, 'image/jpeg'),
+        ]);
+
+    $response->assertSessionHasErrors([
+        'payment_proof' => __('store.payment_proof_not_allowed'),
+    ]);
+    expect($order->fresh()->status)->toBe('payment_confirmed')
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
 it('removes the previous payment gateway callback endpoints', function () {
     $this->post('/webhook/qris')->assertNotFound();
     $this->post('/v1.0/access-token/b2b')->assertNotFound();

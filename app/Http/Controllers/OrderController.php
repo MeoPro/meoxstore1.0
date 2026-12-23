@@ -171,6 +171,12 @@ class OrderController extends Controller
     {
         $this->authorizeOrderAccess->handle($request, $order);
 
+        if ($order->status === 'payment_submitted') {
+            return redirect()
+                ->route('orders.show', $order)
+                ->with('success', __('store.payment_proof_submitted'));
+        }
+
         if (
             $order->payment_details === null
             && ! PaymentSetting::query()
@@ -188,7 +194,9 @@ class OrderController extends Controller
         }
 
         if ($order->status !== 'pending') {
-            abort(422, __('store.payment_proof_not_allowed'));
+            throw ValidationException::withMessages([
+                'payment_proof' => __('store.payment_proof_not_allowed'),
+            ]);
         }
 
         $validated = $request->validate([
