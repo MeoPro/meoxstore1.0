@@ -188,19 +188,29 @@ class OrderController extends Controller
             'return_to' => ['sometimes', Rule::in(['index', 'queue', 'cancelled', 'show'])],
         ]);
 
-        DB::transaction(function () use ($order, $validated): void {
+        $statusChanged = DB::transaction(function () use ($order, $validated): bool {
             $lockedOrder = Order::query()->with('items.product')->lockForUpdate()->findOrFail($order->id);
+
+            if (
+                $validated['status'] === $lockedOrder->status
+                && $lockedOrder->fully_refunded_at === null
+            ) {
+                return false;
+            }
+
             if (! in_array($validated['status'], self::STATUS_TRANSITIONS[$lockedOrder->status] ?? [], true)) {
                 abort(422, 'Perubahan status pesanan tidak diizinkan.');
             }
 
             $this->applyStatusTransition($lockedOrder, $validated['status']);
+
+            return true;
         });
 
-        if ($validated['status'] === 'payment_confirmed') {
+        if ($statusChanged && $validated['status'] === 'payment_confirmed') {
             $confirmedOrder = $order->refresh();
             $this->queueBuyerOrderUpdate->handle($confirmedOrder, BuyerOrderUpdateType::PaymentConfirmed);
-        } elseif ($validated['status'] === 'completed' && filled($order->refresh()->delivery_details)) {
+        } elseif ($statusChanged && $validated['status'] === 'completed' && filled($order->refresh()->delivery_details)) {
             $this->queueBuyerOrderUpdate->handle(
                 $order,
                 BuyerOrderUpdateType::DeliveryReady,

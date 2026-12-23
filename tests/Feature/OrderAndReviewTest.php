@@ -49,6 +49,36 @@ it('renders modern branded buyer and admin order emails with their key details',
         ->toContain('data:image/png;base64,', 'Bukti pembayaran baru', $order->publicNumber(), 'buyer@example.com', 'Fruit Pack', 'Periksa pesanan di admin');
 });
 
+it('treats a repeated admin completion as successful without resending the delivery update', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $order = Order::query()->create([
+        'status' => 'payment_confirmed',
+        'total' => '10000.00',
+        'contact_email' => 'buyer@example.com',
+        'delivery_details' => [
+            ['label' => 'Account', 'value' => 'buyer-account'],
+        ],
+    ]);
+    Mail::fake();
+    $this->travelTo(Carbon::parse('2026-12-23 12:00:00'));
+
+    $this->actingAs($admin)
+        ->patch(route('admin.orders.status', $order), ['status' => 'completed'])
+        ->assertRedirect(route('admin.orders.show', $order));
+
+    $completedAt = $order->fresh()->completed_at;
+    Mail::assertQueued(BuyerOrderUpdate::class, fn (BuyerOrderUpdate $mail): bool => $mail->order->is($order)
+        && $mail->type === BuyerOrderUpdateType::DeliveryReady);
+    Mail::assertQueuedCount(1);
+
+    $this->travelTo(Carbon::parse('2026-12-23 12:01:00'));
+    $this->patch(route('admin.orders.status', $order), ['status' => 'completed'])
+        ->assertRedirect(route('admin.orders.show', $order));
+
+    expect($order->fresh()->completed_at)->toEqual($completedAt);
+    Mail::assertQueuedCount(1);
+});
+
 it('uses the order currency in admin email and embeds the buyer logo as an inline image', function () {
     $buyer = User::factory()->create(['name' => 'Test Buyer', 'email' => 'buyer@example.com']);
     $order = Order::query()->create([
