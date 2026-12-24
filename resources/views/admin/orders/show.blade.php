@@ -140,12 +140,33 @@
                     @endif
                     <div>
                         <dt>Email</dt>
-                        <dd>{{ $order->contact_email ?? $order->user?->email ?? '—' }}</dd>
+                        <dd>
+                            @php($contactEmail = $order->contact_email ?? $order->user?->email ?? '—')
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span data-order-copy-value>{{ $contactEmail }}</span>
+                                @if ($contactEmail !== '—')
+                                    <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="button" data-order-copy aria-label="Copy email" title="Copy email">
+                                        <x-admin-icon name="copy" />
+                                        <span>Copy</span>
+                                    </button>
+                                    <span class="small text-muted" role="status" aria-live="polite" data-order-copy-status hidden></span>
+                                @endif
+                            </div>
+                        </dd>
                     </div>
                     @if ($order->contact_phone)
                         <div>
                             <dt>Phone</dt>
-                            <dd>{{ $order->contact_phone }}</dd>
+                            <dd>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span data-order-copy-value>{{ $order->contact_phone }}</span>
+                                    <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="button" data-order-copy aria-label="Copy phone number" title="Copy phone number">
+                                        <x-admin-icon name="copy" />
+                                        <span>Copy</span>
+                                    </button>
+                                    <span class="small text-muted" role="status" aria-live="polite" data-order-copy-status hidden></span>
+                                </div>
+                            </dd>
                         </div>
                     @endif
                     <div>
@@ -234,6 +255,7 @@
                                         @foreach ($value as $purchaseFieldKey => $purchaseFieldValue)
                                             @php($purchaseField = collect($item->product?->purchaseFields() ?? [])->firstWhere('key', $purchaseFieldKey))
                                             @php($isSensitivePurchaseField = ($purchaseField['type'] ?? '') === 'password' || preg_match('/password|secret|token/i', $purchaseFieldKey.' '.($purchaseField['label'] ?? '')) === 1)
+                                            @php($isUsernamePurchaseField = preg_match('/username|user_name/i', $purchaseFieldKey.' '.($purchaseField['label'] ?? '')) === 1)
                                             <div>
                                                 <dt>{{ $purchaseField['label'] ?? ucwords(str_replace('_', ' ', $purchaseFieldKey)) }}</dt>
                                                 <dd>
@@ -250,6 +272,15 @@
                                                             </button>
                                                         </div>
                                                         <span class="small text-muted" role="status" aria-live="polite" data-sensitive-status hidden></span>
+                                                    @elseif ($isUsernamePurchaseField)
+                                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                                            <span data-order-copy-value>{{ $purchaseFieldValue }}</span>
+                                                            <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="button" data-order-copy aria-label="Copy {{ $purchaseField['label'] ?? $purchaseFieldKey }}" title="Copy value">
+                                                                <x-admin-icon name="copy" />
+                                                                <span>Copy</span>
+                                                            </button>
+                                                            <span class="small text-muted" role="status" aria-live="polite" data-order-copy-status hidden></span>
+                                                        </div>
                                                     @else
                                                         {{ $purchaseFieldValue }}
                                                     @endif
@@ -268,7 +299,20 @@
                                         })
                                         <div>
                                             <dt>{{ $customerDetailLabel }}</dt>
-                                            <dd>{{ $value }}</dd>
+                                            <dd>
+                                                @if ($field === 'username')
+                                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                                        <span data-order-copy-value>{{ $value }}</span>
+                                                        <button class="btn btn-sm btn-outline-secondary admin-icon-button" type="button" data-order-copy aria-label="Copy {{ $customerDetailLabel }}" title="Copy value">
+                                                            <x-admin-icon name="copy" />
+                                                            <span>Copy</span>
+                                                        </button>
+                                                        <span class="small text-muted" role="status" aria-live="polite" data-order-copy-status hidden></span>
+                                                    </div>
+                                                @else
+                                                    {{ $value }}
+                                                @endif
+                                            </dd>
                                         </div>
                                     @endif
                                 @endforeach
@@ -506,18 +550,10 @@
     <script>
         document.addEventListener('click', async (event) => {
             const toggleButton = event.target.closest('[data-sensitive-toggle]');
-            const copyButton = event.target.closest('[data-sensitive-copy]');
-            const actionButton = toggleButton || copyButton;
-
-            if (!actionButton) {
-                return;
-            }
-
-            const valueGroup = actionButton.closest('dd');
-            const input = valueGroup.querySelector('[data-sensitive-value]');
-            const status = valueGroup.querySelector('[data-sensitive-status]');
 
             if (toggleButton) {
+                const valueGroup = toggleButton.closest('dd');
+                const input = valueGroup.querySelector('[data-sensitive-value]');
                 const isVisible = input.type === 'text';
                 input.type = isVisible ? 'password' : 'text';
                 toggleButton.setAttribute('aria-pressed', String(!isVisible));
@@ -526,8 +562,20 @@
                 return;
             }
 
+            const copyButton = event.target.closest('[data-sensitive-copy], [data-order-copy]');
+
+            if (!copyButton) {
+                return;
+            }
+
+            const valueGroup = copyButton.closest('dd');
+            const input = valueGroup.querySelector('[data-sensitive-value]');
+            const copyValue = valueGroup.querySelector('[data-order-copy-value]');
+            const status = valueGroup.querySelector('[data-sensitive-status], [data-order-copy-status]');
+            const value = input ? input.value : copyValue.textContent.trim();
+
             try {
-                await navigator.clipboard.writeText(input.value);
+                await navigator.clipboard.writeText(value);
                 status.hidden = false;
                 status.textContent = 'Value copied to clipboard.';
             } catch (error) {

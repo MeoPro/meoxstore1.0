@@ -769,7 +769,9 @@ it('encrypts Roblox purchase details and exposes them only on the admin order pa
         ->assertOk()
         ->assertSee($password)
         ->assertSee('player123')
-        ->assertSee('player@example.com');
+        ->assertSee('player@example.com')
+        ->assertSee('<span data-order-copy-value>player123</span>', false)
+        ->assertSee('data-sensitive-copy', false);
 });
 
 it('shows and edits only cart account details without exposing the saved password', function () {

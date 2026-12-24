@@ -149,7 +149,8 @@ it('includes selected item and game categories in the shop page title', function
         'game' => $gameCategory->slug,
         'item_category' => $itemCategory->slug,
     ]))
-        ->assertSee('<title>Meoxstore - Akun Blox Fruit Store</title>', false);
+        ->assertSee('<title>Meoxstore - Akun Blox Fruit Store</title>', false)
+        ->assertSee('<h3>Blox Fruit</h3>', false);
 });
 
 it('describes the game catalog and each filtered shop category level', function () {

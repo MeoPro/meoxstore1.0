@@ -233,7 +233,7 @@ https://templatemo.com/tm-589-lugx-gaming
     <div class="container">
       <div class="row">
         <div class="col-lg-12">
-          <h3>{{ $metaTitle }}</h3>
+          <h3>{{ $selectedGameCategory?->name ?? $metaTitle }}</h3>
           <span class="breadcrumb">
             @foreach ($shopBreadcrumbs as $breadcrumb)
               @if ($loop->last)
