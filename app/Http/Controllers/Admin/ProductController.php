@@ -578,6 +578,9 @@ class ProductController extends Controller
 
         $validated['item_subcategory_ids'] = $selectedSubcategoryIds;
         $validated['badges'] = array_values($validated['badges'] ?? []);
+        $validated['discount_percent'] = in_array('discount', $validated['badges'], true)
+            ? $validated['discount_percent']
+            : null;
         $validated['is_featured'] = $request->boolean('is_featured');
         $validated['purchase_fields'] = array_values($validated['purchase_fields'] ?? []);
 

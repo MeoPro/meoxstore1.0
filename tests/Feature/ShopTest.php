@@ -2449,7 +2449,7 @@ it('shows product details with active variants and safely rendered description',
     );
 });
 
-it('shows a discount badge and the discounted IDR price only for discounted products', function () {
+it('shows a translated discount badge and the discounted IDR price only for discounted products', function (string $locale, string $expectedDiscountBadge) {
     $product = Product::factory()->create([
         'name' => 'Discounted Fruit',
         'discount_percent' => 10,
@@ -2459,11 +2459,16 @@ it('shows a discount badge and the discounted IDR price only for discounted prod
         'stock' => 4,
     ]);
 
-    $this->get(route('product-details.show', $product))
-        ->assertSee('class="product-detail-discount">Diskon 10%</span>', false)
+    $this->withSession(['locale' => $locale])
+        ->get(route('product-details.show', $product->slug))
+        ->assertSee('class="product-detail-discount">'.$expectedDiscountBadge.'</span>', false)
         ->assertSee('data-idr="Rp 7.200"', false)
         ->assertSee('>Rp 7.200</div>', false);
-});
+})->with([
+    'Indonesian' => ['id', 'Diskon 10%'],
+    'English' => ['en', '10% OFF'],
+    'Malay' => ['ms', 'Diskaun 10%'],
+]);
 
 it('selects the cheapest in-stock variant and disables sold-out variants', function () {
     $product = Product::factory()->create(['name' => 'Stock-aware product']);

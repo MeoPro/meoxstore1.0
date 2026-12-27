@@ -950,6 +950,29 @@ it('saves selected product badges and applies the discount only when its badge i
         ->assertSee('id="badge-discount" name="badges[]" type="checkbox" value="discount" checked', false);
 });
 
+it('removes the saved product discount when its badge is unchecked', function () {
+    $this->actingAs(User::factory()->create());
+    $gameCategory = GameCategory::factory()->create();
+    $itemCategory = ItemCategory::factory()->create();
+    $product = Product::factory()->create([
+        'game_category_id' => $gameCategory->id,
+        'item_category_id' => $itemCategory->id,
+        'badges' => ['promo', 'discount'],
+        'discount_percent' => '15.00',
+    ]);
+    $variant = $product->variants()->firstOrFail();
+    $input = productInput($gameCategory, $itemCategory, [
+        variantInput(['id' => (string) $variant->id]),
+    ]);
+
+    $this->put(route('admin.products.update', $product), $input)
+        ->assertRedirect(route('admin.products.edit', $product));
+
+    expect($product->fresh()->badges)->toBe([])
+        ->and($product->fresh()->discount_percent)->toBeNull()
+        ->and($product->fresh()->hasDiscount())->toBeFalse();
+});
+
 it('requires a valid discount percentage when the discount badge is selected', function () {
     $this->actingAs(User::factory()->create());
     $gameCategory = GameCategory::factory()->create();

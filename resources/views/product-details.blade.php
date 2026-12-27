@@ -1046,7 +1046,7 @@
                       default => $selectedIdrPrice,
                     } }}</div>
                     @if ($product->hasDiscount())
-                      <span class="product-detail-discount">Diskon {{ $discountPercent }}%</span>
+                      <span class="product-detail-discount">{{ __('store.discount_badge', ['percent' => $discountPercent]) }}</span>
                     @endif
                   </div>
                   <div class="product-detail-summary">
