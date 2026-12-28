@@ -258,7 +258,7 @@ class ShopController extends Controller
         }
         $productQuery->orderByDesc('id');
 
-        $products = $productQuery->paginate(12)->withQueryString();
+        $products = $productQuery->paginate(15)->withQueryString();
         $shopMetaCategories = array_filter([
             $selectedGameCategory?->name,
             $selectedItemCategory?->localizedName(),

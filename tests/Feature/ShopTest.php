@@ -552,7 +552,7 @@ it('shows ten best-selling products and removes the recent-purchases section fro
 });
 
 it('limits mobile shop pagination to five page numbers with arrow-only controls', function () {
-    Product::factory()->count(84)->create()->each(
+    Product::factory()->count(105)->create()->each(
         fn (Product $product) => $product->variants()->update(['stock' => 5, 'maximum_quantity' => 5]),
     );
     $mobilePageNumbers = static function (string $content): array {
@@ -565,7 +565,9 @@ it('limits mobile shop pagination to five page numbers with arrow-only controls'
 
     $firstPage = $this->get(route('shop'))
         ->assertOk()
-        ->assertViewHas('products', fn ($products): bool => $products->total() === 84)
+        ->assertViewHas('products', fn ($products): bool => $products->total() === 105
+            && $products->perPage() === 15
+            && $products->count() === 15)
         ->assertSee('aria-label="Navigasi halaman"', false)
         ->assertSee('aria-label="&laquo; Previous"', false)
         ->assertSee('aria-label="Next &raquo;"', false)
