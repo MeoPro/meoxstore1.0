@@ -12,6 +12,8 @@
         .expense-pagination .page-link { align-items: center; border: 0; border-radius: 8px; color: #475569; display: inline-flex; font-size: 12px; height: 34px; justify-content: center; min-width: 34px; padding: 0 9px; }
         .expense-pagination .page-item.active .page-link { background: #0f172a; color: #fff; }
         .expense-pagination .page-item.disabled .page-link { color: #b1bac7; }
+        .expense-page-nav { align-items: center; display: flex; gap: 6px; }
+        .expense-page-nav .btn { border-radius: 8px; font-size: 12px; height: 34px; padding: 0 10px; }
         @media (max-width: 767.98px) {
             .expense-table thead { display: none; }
             .expense-table tbody { display: grid; gap: 10px; padding: 12px; }
@@ -116,7 +118,27 @@
         @if ($expenses->hasPages())
             <div class="border-top px-3 py-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <span class="small text-muted">{{ $expenses->firstItem() }}–{{ $expenses->lastItem() }} of {{ $expenses->total() }}</span>
-                <div class="expense-pagination">{{ $expenses->onEachSide(1)->links('pagination::bootstrap-5') }}</div>
+                <div class="expense-page-nav">
+                    @if ($expenses->previousPageUrl())
+                        <a class="btn btn-outline-secondary" href="{{ $expenses->previousPageUrl() }}" rel="prev" aria-label="Previous expense page">
+                            <span aria-hidden="true">&lsaquo;</span> Previous
+                        </a>
+                    @else
+                        <button class="btn btn-outline-secondary" type="button" disabled>
+                            <span aria-hidden="true">&lsaquo;</span> Previous
+                        </button>
+                    @endif
+                    <span class="small text-muted px-1">Page {{ $expenses->currentPage() }} of {{ $expenses->lastPage() }}</span>
+                    @if ($expenses->nextPageUrl())
+                        <a class="btn btn-outline-secondary" href="{{ $expenses->nextPageUrl() }}" rel="next" aria-label="Next expense page">
+                            Next <span aria-hidden="true">&rsaquo;</span>
+                        </a>
+                    @else
+                        <button class="btn btn-outline-secondary" type="button" disabled>
+                            Next <span aria-hidden="true">&rsaquo;</span>
+                        </button>
+                    @endif
+                </div>
             </div>
         @endif
     </section>

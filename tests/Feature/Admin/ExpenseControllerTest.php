@@ -35,6 +35,32 @@ it('records and deletes expenses with their quantity and unit price', function (
     $this->assertModelMissing($expense);
 });
 
+it('shows previous and next expense pagination controls', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    foreach (range(1, 21) as $index) {
+        Expense::query()->create([
+            'description' => "Expense {$index}",
+            'quantity' => 1,
+            'unit_price' => '1000.00',
+        ]);
+    }
+
+    $this->actingAs($admin)
+        ->get(route('admin.expenses.index'))
+        ->assertOk()
+        ->assertSee('Previous')
+        ->assertSee('Next')
+        ->assertSee('Page 1 of 2')
+        ->assertSee('page=2', false);
+
+    $this->actingAs($admin)
+        ->get(route('admin.expenses.index', ['page' => 2]))
+        ->assertOk()
+        ->assertSee('Page 2 of 2')
+        ->assertSee('Previous');
+});
+
 it('filters expenses by search, date range and total sort', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     Expense::query()->create([
