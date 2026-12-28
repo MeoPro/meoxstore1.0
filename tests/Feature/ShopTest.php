@@ -15,6 +15,20 @@ use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
+it('renders a full-width shop product grid and flat pagination', function () {
+    $product = Product::factory()->create([
+        'name' => 'Grid item',
+        'status' => 'active',
+    ]);
+    $product->variants()->firstOrFail()->update(['stock' => 2]);
+
+    $this->get(route('shop'))
+        ->assertOk()
+        ->assertSee('grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))', false)
+        ->assertSee('border-radius: 0', false)
+        ->assertSee('Grid item');
+});
+
 it('shows active products with game category, image, and starting price', function () {
     $gameCategory = GameCategory::factory()->create(['name' => 'Fisch']);
     $itemCategory = ItemCategory::factory()->create(['name' => 'Rod']);
