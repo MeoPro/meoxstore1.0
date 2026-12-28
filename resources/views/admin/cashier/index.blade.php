@@ -42,7 +42,7 @@
         .cashier-add-action { align-items: center; background: #eff6ff; border-radius: 10px; color: #2563eb; display: inline-flex; flex: 0 0 34px; height: 34px; justify-content: center; transition: background-color .18s ease, color .18s ease; width: 34px; }
         .cashier-product-button:hover .cashier-add-action { background: #2563eb; color: #fff; }
         .cashier-add-action svg { height: 17px; width: 17px; }
-        .cashier-cart-panel { overflow: hidden; padding: 0; }
+        .cashier-cart-panel { overflow: hidden; padding: 0; position: sticky; top: calc(78px + 1rem); z-index: 10; }
         .cashier-cart-header { align-items: center; background: linear-gradient(135deg, #101b2f, #1d4ed8); color: #fff; display: flex; gap: 12px; justify-content: space-between; padding: 20px 22px; }
         .cashier-cart-heading { align-items: center; display: flex; gap: 12px; }
         .cashier-cart-icon { align-items: center; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px; display: flex; height: 42px; justify-content: center; width: 42px; }
@@ -71,7 +71,7 @@
         .cashier-total-output { color: #1d4ed8; font-size: 22px; letter-spacing: -.04em; }
         .cashier-submit { font-size: 13px !important; min-height: 46px; }
         .cashier-status { min-height: 16px; }
-        @media (max-width: 1199.98px) { .cashier-cart-panel { position: static !important; } }
+        @media (max-width: 1199.98px) { .cashier-cart-panel { position: static; } }
         @media (max-width: 991.98px) { .cashier-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 767.98px) {
             .cashier-page { gap: 17px; }
@@ -250,7 +250,7 @@
             </section>
 
             <section class="col-12 col-xl-5" aria-labelledby="cashier-cart-heading">
-                <form method="POST" action="{{ route('admin.cashier.store') }}" class="panel cashier-cart-panel sticky-top" style="top: 1rem;" data-cashier-form>
+                <form method="POST" action="{{ route('admin.cashier.store') }}" class="panel cashier-cart-panel" data-cashier-form>
                     @csrf
                     <div class="cashier-cart-header">
                         <div class="cashier-cart-heading">

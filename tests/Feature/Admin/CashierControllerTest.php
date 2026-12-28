@@ -10,6 +10,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+it('keeps the sticky cashier cart below the admin topbar', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    Product::factory()->create();
+
+    $this->actingAs($admin)
+        ->get(route('admin.cashier.index'))
+        ->assertOk()
+        ->assertSee('.cashier-cart-panel { overflow: hidden; padding: 0; position: sticky; top: calc(78px + 1rem); z-index: 10; }', false)
+        ->assertSee('class="panel cashier-cart-panel"', false)
+        ->assertDontSee('cashier-cart-panel sticky-top', false);
+});
+
 it('shows game categories under cashier products with duplicate names', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $firstGame = GameCategory::factory()->create(['name' => 'Dragon Adventures']);
