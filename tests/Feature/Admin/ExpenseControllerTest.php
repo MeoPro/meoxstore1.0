@@ -13,7 +13,11 @@ it('records and deletes expenses with their quantity and unit price', function (
         ->get(route('admin.expenses.index'))
         ->assertOk()
         ->assertSee('name="quantity"', false)
-        ->assertSee('value="1"', false);
+        ->assertSee('value="1"', false)
+        ->assertSee('Page 1 of 1')
+        ->assertSee('Previous')
+        ->assertSee('Next')
+        ->assertSee('disabled', false);
 
     $this->post(route('admin.expenses.store'), [
         'description' => 'Packaging materials',

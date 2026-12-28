@@ -168,8 +168,7 @@
         .shop-page-section .shop-product-results .shop-pagination-mobile { display: flex !important; }
         .shop-page-section .shop-product-results ul.pagination .page-link { height: 34px; min-width: 34px; padding: 0 6px; }
       }
-      .shop-product-results .shop-product-list { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-left: 0; margin-right: 0; }
-      .shop-product-list .trending-items { display: flex; max-width: none; padding-left: 0; padding-right: 0; width: 100%; }
+      .shop-product-list .trending-items { display: flex; }
       .shop-product-list > .trending-items { margin-bottom: 16px; }
       @media (min-width: 768px) and (max-width: 1199.98px) {
         .shop-product-list > .trending-items { width: 33.333333%; }

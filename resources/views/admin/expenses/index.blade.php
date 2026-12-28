@@ -115,32 +115,30 @@
                 </tbody>
             </table>
         </div>
-        @if ($expenses->hasPages())
-            <div class="border-top px-3 py-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <span class="small text-muted">{{ $expenses->firstItem() }}–{{ $expenses->lastItem() }} of {{ $expenses->total() }}</span>
-                <div class="expense-page-nav">
-                    @if ($expenses->previousPageUrl())
-                        <a class="btn btn-outline-secondary" href="{{ $expenses->previousPageUrl() }}" rel="prev" aria-label="Previous expense page">
-                            <span aria-hidden="true">&lsaquo;</span> Previous
-                        </a>
-                    @else
-                        <button class="btn btn-outline-secondary" type="button" disabled>
-                            <span aria-hidden="true">&lsaquo;</span> Previous
-                        </button>
-                    @endif
-                    <span class="small text-muted px-1">Page {{ $expenses->currentPage() }} of {{ $expenses->lastPage() }}</span>
-                    @if ($expenses->nextPageUrl())
-                        <a class="btn btn-outline-secondary" href="{{ $expenses->nextPageUrl() }}" rel="next" aria-label="Next expense page">
-                            Next <span aria-hidden="true">&rsaquo;</span>
-                        </a>
-                    @else
-                        <button class="btn btn-outline-secondary" type="button" disabled>
-                            Next <span aria-hidden="true">&rsaquo;</span>
-                        </button>
-                    @endif
-                </div>
+        <div class="border-top px-3 py-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <span class="small text-muted">{{ $expenses->firstItem() ?? 0 }}–{{ $expenses->lastItem() ?? 0 }} of {{ $expenses->total() }}</span>
+            <div class="expense-page-nav">
+                @if ($expenses->previousPageUrl())
+                    <a class="btn btn-outline-secondary" href="{{ $expenses->previousPageUrl() }}" rel="prev" aria-label="Previous expense page">
+                        <span aria-hidden="true">&lsaquo;</span> Previous
+                    </a>
+                @else
+                    <button class="btn btn-outline-secondary" type="button" disabled>
+                        <span aria-hidden="true">&lsaquo;</span> Previous
+                    </button>
+                @endif
+                <span class="small text-muted px-1">Page {{ $expenses->currentPage() }} of {{ $expenses->lastPage() }}</span>
+                @if ($expenses->nextPageUrl())
+                    <a class="btn btn-outline-secondary" href="{{ $expenses->nextPageUrl() }}" rel="next" aria-label="Next expense page">
+                        Next <span aria-hidden="true">&rsaquo;</span>
+                    </a>
+                @else
+                    <button class="btn btn-outline-secondary" type="button" disabled>
+                        Next <span aria-hidden="true">&rsaquo;</span>
+                    </button>
+                @endif
             </div>
-        @endif
+        </div>
     </section>
     <script>
         (() => {

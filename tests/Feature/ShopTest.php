@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
-it('renders a full-width shop product grid and flat pagination', function () {
+it('preserves the shop product columns and uses flat pagination', function () {
     $product = Product::factory()->create([
         'name' => 'Grid item',
         'status' => 'active',
@@ -24,7 +24,8 @@ it('renders a full-width shop product grid and flat pagination', function () {
 
     $this->get(route('shop'))
         ->assertOk()
-        ->assertSee('grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))', false)
+        ->assertSee('.shop-product-list .trending-items { display: flex; }', false)
+        ->assertDontSee('grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))', false)
         ->assertSee('border-radius: 0', false)
         ->assertSee('Grid item');
 });
