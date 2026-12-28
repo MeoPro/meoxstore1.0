@@ -332,6 +332,75 @@ it('requires admin access and valid cashier quantities', function () {
     $this->assertDatabaseCount('orders', 0);
 });
 
+it('hides unavailable cashier products and variants', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $availableProduct = Product::factory()->create(['name' => 'Available Cashier Item']);
+    $availableVariant = $availableProduct->variants()->firstOrFail();
+    $availableVariant->update(['name' => 'Available Variant', 'stock' => 2, 'status' => 'active']);
+
+    $outOfStockProduct = Product::factory()->create(['name' => 'Sold Cashier Item']);
+    $outOfStockProduct->variants()->firstOrFail()->update(['name' => 'Sold Variant', 'stock' => 0, 'status' => 'active']);
+
+    $inactiveVariantProduct = Product::factory()->create(['name' => 'Inactive Variant Cashier Item']);
+    $inactiveVariantProduct->variants()->firstOrFail()->update(['name' => 'Inactive Variant', 'stock' => 5, 'status' => 'inactive']);
+
+    $inactiveProduct = Product::factory()->create(['name' => 'Inactive Cashier Item', 'status' => 'inactive']);
+    $inactiveProduct->variants()->firstOrFail()->update(['stock' => 5, 'status' => 'active']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.cashier.index'))
+        ->assertOk()
+        ->assertSee('Available Cashier Item')
+        ->assertSee('Available Variant')
+        ->assertDontSee('Sold Cashier Item')
+        ->assertDontSee('Sold Variant')
+        ->assertDontSee('Inactive Variant Cashier Item')
+        ->assertDontSee('Inactive Variant')
+        ->assertDontSee('Inactive Cashier Item');
+});
+
+it('filters cashier history by order, product name, date and revenue sort', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $matchingProduct = Product::factory()->create(['name' => 'Neon package']);
+    $otherProduct = Product::factory()->create(['name' => 'Basic package']);
+
+    $matchingOrder = Order::query()->create([
+        'user_id' => $admin->id,
+        'status' => 'completed',
+        'source' => 'cashier',
+        'total' => '100000.00',
+        'cashier_actual_revenue' => '90000.00',
+    ]);
+    $matchingOrder->items()->create([
+        'product_id' => $matchingProduct->id,
+        'product_name' => 'Neon package',
+        'variant_name' => 'Premium',
+        'quantity' => 1,
+        'unit_price' => '100000.00',
+    ]);
+
+    $otherOrder = Order::query()->create([
+        'user_id' => $admin->id,
+        'status' => 'completed',
+        'source' => 'cashier',
+        'total' => '30000.00',
+        'cashier_actual_revenue' => '30000.00',
+    ]);
+    $otherOrder->items()->create([
+        'product_id' => $otherProduct->id,
+        'product_name' => 'Basic package',
+        'variant_name' => 'Default',
+        'quantity' => 1,
+        'unit_price' => '30000.00',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.cashier.history', ['search' => 'Neon', 'sort' => 'highest']))
+        ->assertOk()
+        ->assertSee('Neon package')
+        ->assertDontSee('Basic package');
+});
+
 it('filters cashier products by game, item category and subcategory and ranks best sellers', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $buyer = User::factory()->create();

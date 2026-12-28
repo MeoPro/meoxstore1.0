@@ -3,6 +3,23 @@
 @section('title', 'Expenses')
 
 @section('content')
+    <style>
+        .expense-toolbar { background: #f8fafc; border-bottom: 1px solid #edf1f6; }
+        .expense-table { border-collapse: separate; border-spacing: 0; }
+        .expense-table thead th { background: #fff; border-bottom: 1px solid #edf1f6; color: #64748b; font-size: 10px; letter-spacing: .08em; padding: 13px 16px; text-transform: uppercase; white-space: nowrap; }
+        .expense-table tbody td { border-color: #edf1f6; padding: 14px 16px; vertical-align: middle; }
+        .expense-pagination .pagination { align-items: center; flex-wrap: wrap; gap: 5px; margin: 0; }
+        .expense-pagination .page-link { align-items: center; border: 0; border-radius: 8px; color: #475569; display: inline-flex; font-size: 12px; height: 34px; justify-content: center; min-width: 34px; padding: 0 9px; }
+        .expense-pagination .page-item.active .page-link { background: #0f172a; color: #fff; }
+        .expense-pagination .page-item.disabled .page-link { color: #b1bac7; }
+        @media (max-width: 767.98px) {
+            .expense-table thead { display: none; }
+            .expense-table tbody { display: grid; gap: 10px; padding: 12px; }
+            .expense-table tbody tr { border: 1px solid #edf1f6; border-radius: 12px; display: grid; gap: 8px; padding: 12px; }
+            .expense-table tbody td { border: 0; padding: 0; }
+        }
+    </style>
+
     <div class="page-heading">
         <div>
             <h1>Expenses</h1>
@@ -39,8 +56,38 @@
     </section>
 
     <section class="panel overflow-hidden">
+        <form class="expense-toolbar p-3" method="GET" action="{{ route('admin.expenses.index') }}">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-lg-4">
+                    <label class="form-label small mb-1" for="expense-search">Search</label>
+                    <input class="form-control" id="expense-search" name="search" type="search" value="{{ $filters['search'] ?? '' }}" placeholder="Search description">
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="form-label small mb-1" for="expense-date-from">From</label>
+                    <input class="form-control" id="expense-date-from" name="date_from" type="date" value="{{ $filters['date_from'] ?? '' }}">
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="form-label small mb-1" for="expense-date-to">To</label>
+                    <input class="form-control" id="expense-date-to" name="date_to" type="date" value="{{ $filters['date_to'] ?? '' }}">
+                </div>
+                <div class="col-6 col-lg-2">
+                    <label class="form-label small mb-1" for="expense-sort">Sort</label>
+                    <select class="form-select" id="expense-sort" name="sort">
+                        @foreach (['newest' => 'Newest', 'oldest' => 'Oldest', 'highest' => 'Highest total', 'lowest' => 'Lowest total'] as $value => $label)
+                            <option value="{{ $value }}" @selected(($filters['sort'] ?? 'newest') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-lg-2 d-flex gap-2">
+                    <button class="btn btn-accent flex-grow-1" type="submit">Apply</button>
+                    @if (array_filter($filters))
+                        <a class="btn btn-outline-secondary" href="{{ route('admin.expenses.index') }}" aria-label="Reset filters">Reset</a>
+                    @endif
+                </div>
+            </div>
+        </form>
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
+            <table class="table expense-table align-middle mb-0">
                 <thead>
                     <tr><th>Description</th><th>Quantity</th><th>Unit price</th><th>Total</th><th>Date</th><th></th></tr>
                 </thead>
@@ -67,7 +114,10 @@
             </table>
         </div>
         @if ($expenses->hasPages())
-            <div class="border-top p-3">{{ $expenses->links('pagination::bootstrap-5') }}</div>
+            <div class="border-top px-3 py-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <span class="small text-muted">{{ $expenses->firstItem() }}–{{ $expenses->lastItem() }} of {{ $expenses->total() }}</span>
+                <div class="expense-pagination">{{ $expenses->onEachSide(1)->links('pagination::bootstrap-5') }}</div>
+            </div>
         @endif
     </section>
     <script>

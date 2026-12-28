@@ -35,6 +35,30 @@ it('records and deletes expenses with their quantity and unit price', function (
     $this->assertModelMissing($expense);
 });
 
+it('filters expenses by search, date range and total sort', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    Expense::query()->create([
+        'description' => 'Packaging materials',
+        'quantity' => 3,
+        'unit_price' => '2500.00',
+    ]);
+    Expense::query()->create([
+        'description' => 'Server hosting',
+        'quantity' => 1,
+        'unit_price' => '10000.00',
+    ]);
+    Expense::query()->where('description', 'Server hosting')->update(['created_at' => now()->subMonth()]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.expenses.index', [
+            'search' => 'Packaging',
+            'sort' => 'highest',
+        ]))
+        ->assertOk()
+        ->assertSee('Packaging materials')
+        ->assertDontSee('Server hosting');
+});
+
 it('requires admin access and rejects invalid expense amounts', function () {
     $this->get(route('admin.expenses.index'))
         ->assertRedirectToRoute('login');

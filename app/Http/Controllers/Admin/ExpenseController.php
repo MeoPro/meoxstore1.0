@@ -10,13 +10,40 @@ use Illuminate\Http\Request;
 
 class ExpenseController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'sort' => ['nullable', 'in:newest,oldest,highest,lowest'],
+        ]);
+
+        $expenses = Expense::query();
+
+        if (filled($filters['search'] ?? null)) {
+            $expenses->where('description', 'like', '%'.trim($filters['search']).'%');
+        }
+
+        if (isset($filters['date_from'])) {
+            $expenses->whereDate('created_at', '>=', $filters['date_from']);
+        }
+
+        if (isset($filters['date_to'])) {
+            $expenses->whereDate('created_at', '<=', $filters['date_to']);
+        }
+
+        $sort = $filters['sort'] ?? 'newest';
+        match ($sort) {
+            'oldest' => $expenses->oldest('created_at')->oldest('id'),
+            'highest' => $expenses->orderByRaw('(quantity * unit_price) desc')->latest('id'),
+            'lowest' => $expenses->orderByRaw('(quantity * unit_price) asc')->latest('id'),
+            default => $expenses->latest('created_at')->latest('id'),
+        };
+
         return view('admin.expenses.index', [
-            'expenses' => Expense::query()
-                ->latest('created_at')
-                ->latest('id')
-                ->paginate(20),
+            'expenses' => $expenses->paginate(20)->withQueryString(),
+            'filters' => $filters,
         ]);
     }
 

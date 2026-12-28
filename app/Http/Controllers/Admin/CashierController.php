@@ -12,6 +12,7 @@ use App\Models\ProductReview;
 use App\Models\ProductVariant;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,11 +29,17 @@ class CashierController extends Controller
             'sort' => ['nullable', 'in:name,best_selling'],
         ]);
         $sort = $filters['sort'] ?? 'name';
+        $availableVariants = fn (Builder|HasMany $query) => $query
+            ->where('status', 'active')
+            ->where('stock', '>', 0);
+
         $productQuery = Product::query()
+            ->where('status', 'active')
+            ->whereHas('variants', $availableVariants)
             ->with([
                 'gameCategory:id,name',
                 'itemCategory:id,bobux_type,uses_robux',
-                'variants',
+                'variants' => $availableVariants,
             ])
             ->withSum([
                 'orderItems as sold_quantity' => fn (Builder $query) => $query
@@ -78,7 +85,12 @@ class CashierController extends Controller
             'itemCategories' => ItemCategory::query()->whereNull('parent_id')->orderBy('name')->get(['id', 'name']),
             'itemSubcategories' => $itemSubcategoriesQuery->orderBy('name')->get(['id', 'parent_id', 'name']),
             'filters' => $filters,
-            'hasProducts' => Product::query()->exists(),
+            'hasProducts' => Product::query()
+                ->where('status', 'active')
+                ->whereHas('variants', fn (Builder $query) => $query
+                    ->where('status', 'active')
+                    ->where('stock', '>', 0))
+                ->exists(),
         ]);
     }
 
@@ -173,17 +185,52 @@ class CashierController extends Controller
             ->with('success', 'Cashier sale recorded with a five-star review for each product.');
     }
 
-    public function history(): View
+    public function history(Request $request): View
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'sort' => ['nullable', 'in:newest,oldest,highest,lowest'],
+        ]);
+
         $orders = Order::query()
             ->with('items')
             ->where('source', 'cashier')
-            ->whereNull('cashier_history_deleted_at')
-            ->latest()
-            ->paginate(15);
+            ->whereNull('cashier_history_deleted_at');
+
+        if (filled($filters['search'] ?? null)) {
+            $search = trim($filters['search']);
+            $orders->where(function (Builder $query) use ($search): void {
+                $query->whereHas('items', fn (Builder $items) => $items
+                    ->where('product_name', 'like', '%'.$search.'%')
+                    ->orWhere('variant_name', 'like', '%'.$search.'%'));
+
+                if (ctype_digit($search)) {
+                    $query->orWhereKey((int) $search);
+                }
+            });
+        }
+
+        if (isset($filters['date_from'])) {
+            $orders->whereDate('created_at', '>=', $filters['date_from']);
+        }
+
+        if (isset($filters['date_to'])) {
+            $orders->whereDate('created_at', '<=', $filters['date_to']);
+        }
+
+        $sort = $filters['sort'] ?? 'newest';
+        match ($sort) {
+            'oldest' => $orders->oldest(),
+            'highest' => $orders->orderByRaw('COALESCE(cashier_actual_revenue, total) desc')->latest('id'),
+            'lowest' => $orders->orderByRaw('COALESCE(cashier_actual_revenue, total) asc')->latest('id'),
+            default => $orders->latest(),
+        };
 
         return view('admin.cashier.history', [
-            'orders' => $orders,
+            'orders' => $orders->paginate(15)->withQueryString(),
+            'filters' => $filters,
         ]);
     }
 
