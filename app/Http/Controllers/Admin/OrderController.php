@@ -8,6 +8,7 @@ use App\Actions\UpdateCouponOrderUsage;
 use App\Enums\BuyerOrderUpdateType;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\OrderItem;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +29,17 @@ class OrderController extends Controller
         'pending' => ['cancelled'],
         'payment_submitted' => ['payment_confirmed', 'cancelled'],
         'payment_confirmed' => ['completed', 'cancelled'],
+    ];
+
+    private const ACCOUNT_SECURITY_NOTE_LINES = [
+        'Cara Amankan akun :',
+        '- Tautkan Email + Verify Email',
+        '- Ganti Password',
+        '- Aktifkan 2 Step Verifikasi (Email / Authenticator)',
+        '- Hubungkan passkey (scan jari / muka)',
+        '- Tautkan link parent (jika umur -13)',
+        '',
+        '⚠️AKUN HILANG ATAU MASALAH APAPUN TIDAK ADA GARANSI',
     ];
 
     public function __construct(
@@ -335,8 +347,34 @@ class OrderController extends Controller
         ]);
 
         if ($nextStatus === 'completed') {
+            $this->appendAccountSecurityNote($order);
             $this->clearBuyerPasswordFields($order);
         }
+    }
+
+    private function appendAccountSecurityNote(Order $order): void
+    {
+        $hasAccountListing = $order->items->contains(
+            fn (OrderItem $item): bool => $item->product?->is_account_listing === true,
+        );
+
+        if (! $hasAccountListing) {
+            return;
+        }
+
+        $deliveryDetails = array_values($order->delivery_details ?? []);
+        foreach ($deliveryDetails as $deliveryDetail) {
+            if (($deliveryDetail['label'] ?? null) === 'WAJIB BACA!!') {
+                return;
+            }
+        }
+
+        $deliveryDetails[] = [
+            'label' => 'WAJIB BACA!!',
+            'value' => implode("\n", self::ACCOUNT_SECURITY_NOTE_LINES),
+        ];
+
+        $order->update(['delivery_details' => $deliveryDetails]);
     }
 
     private function clearBuyerPasswordFields(Order $order): void

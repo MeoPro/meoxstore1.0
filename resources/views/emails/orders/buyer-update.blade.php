@@ -138,7 +138,7 @@
                     @foreach ($order->delivery_details ?? [] as $detail)
                         <p style="margin:0 0 10px; color:#334155; font-size:13px; line-height:20px;">
                             <strong>{{ $detail['label'] }}</strong><br>
-                            <span style="display:inline-block; margin-top:4px; padding:9px 11px; background-color:#ffffff; border:1px solid #e2e8f0; border-radius:7px;">{{ $detail['value'] }}</span>
+                            <span style="display:inline-block; margin-top:4px; padding:9px 11px; background-color:#ffffff; border:1px solid #e2e8f0; border-radius:7px; white-space:pre-line;">{{ $detail['value'] }}</span>
                         </p>
                     @endforeach
                     <p style="margin:12px 0 0; color:#b45309; font-size:12px; line-height:19px;">Simpan informasi ini dengan aman dan segera ubah kata sandi jika diperlukan.</p>

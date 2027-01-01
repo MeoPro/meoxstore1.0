@@ -7,6 +7,7 @@ use App\Models\GameCategory;
 use App\Models\Order;
 use App\Models\PaymentSetting;
 use App\Models\Product;
+use App\Models\TelegramAccountDraft;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -244,7 +245,7 @@ it('does not notify Telegram when admins confirm orders through bulk status upda
     Http::assertSentCount(0);
 });
 
-it('notifies Telegram immediately when a customer submits payment proof', function () {
+it('includes the account username in Telegram when a customer submits payment proof', function () {
     config()->set('services.telegram.bot_token', 'test-bot-token');
     config()->set('services.telegram.admin_chat_id', '6206373664');
     Http::fake([
@@ -256,7 +257,21 @@ it('notifies Telegram immediately when a customer submits payment proof', functi
 
     $buyer = User::factory()->create(['name' => 'Receipt Buyer', 'email' => 'buyer@example.com']);
     $admin = User::factory()->create(['is_admin' => true]);
-    $product = Product::factory()->create(['name' => 'Fruit Pack']);
+    $product = Product::factory()->create([
+        'name' => 'Fruit Pack',
+        'is_account_listing' => true,
+    ]);
+    TelegramAccountDraft::query()->create([
+        'external_id' => '82fd67fd-0fc6-4f4a-a982-dc184ad03887',
+        'telegram_user_id' => '12345',
+        'chat_id' => '12345',
+        'status' => 'published',
+        'step' => 'published',
+        'data' => ['username' => 'FruitAccountOwner'],
+        'images' => [],
+        'processed_message_ids' => [],
+        'product_id' => $product->id,
+    ]);
     $order = Order::query()->create([
         'user_id' => $buyer->id,
         'contact_email' => $buyer->email,
@@ -301,6 +316,7 @@ it('notifies Telegram immediately when a customer submits payment proof', functi
         && str_contains($request['text'], 'Receipt Buyer')
         && str_contains($request['text'], 'buyer@example.com')
         && str_contains($request['text'], 'Fruit Pack × 1')
+        && str_contains($request['text'], 'Username akun: FruitAccountOwner')
         && str_contains($request['text'], 'IDR 12,000.00')
         && str_contains($request['text'], 'Menunggu verifikasi')
         && str_contains($request['text'], route('admin.orders.show', $order)));
@@ -312,7 +328,7 @@ it('notifies Telegram immediately when a customer submits payment proof', functi
                 "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF",
             ),
         ])
-        ->assertUnprocessable();
+        ->assertRedirect(route('orders.show', $order));
 
     $this->actingAs($admin)
         ->patch(route('admin.orders.status', $order), ['status' => 'payment_confirmed'])

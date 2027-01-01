@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Models\Order;
 use App\Models\OrderMessage;
+use App\Models\TelegramAccountDraft;
 use App\Services\TelegramBotApi;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -18,7 +19,7 @@ class SendOrderTelegramNotification
             return;
         }
 
-        $order->loadMissing(['user', 'items']);
+        $order->loadMissing(['user', 'items.product']);
         $buyerName = $order->user?->name ?? 'Tidak tersedia';
         $buyerEmail = $order->contact_email ?? $order->user?->email ?? 'Tidak tersedia';
         $productSummary = $order->items
@@ -26,6 +27,21 @@ class SendOrderTelegramNotification
             ->map(fn ($items, $productName): string => $productName.' × '.$items->sum('quantity'))
             ->take(10)
             ->join("\n");
+        $accountProductIds = $order->items
+            ->filter(fn ($item): bool => $item->product?->is_account_listing === true)
+            ->pluck('product_id')
+            ->filter()
+            ->all();
+        $accountUsernames = collect();
+        if ($accountProductIds !== []) {
+            $accountUsernames = TelegramAccountDraft::query()
+                ->whereIn('product_id', $accountProductIds)
+                ->get(['data'])
+                ->map(fn (TelegramAccountDraft $draft): mixed => $draft->data['username'] ?? null)
+                ->filter(fn (mixed $username): bool => is_string($username) && trim($username) !== '')
+                ->unique()
+                ->values();
+        }
         $paymentDetails = $order->payment_details ?? [];
         $paymentAmountValue = $order->paymentAmount($paymentDetails);
         if ($paymentAmountValue <= 0) {
@@ -47,6 +63,9 @@ class SendOrderTelegramNotification
 
         $messageLines[] = 'Produk:';
         $messageLines[] = $productSummary !== '' ? $productSummary : 'Tidak tersedia';
+        if ($accountUsernames->isNotEmpty()) {
+            $messageLines[] = 'Username akun: '.$accountUsernames->join(', ');
+        }
         $messageLines[] = 'Jumlah pembayaran: '.$currency.' '.$paymentAmount;
         $messageLines[] = 'Status: Menunggu verifikasi pembayaran';
         $messageLines[] = 'Lihat pesanan: '.route('admin.orders.show', $order);

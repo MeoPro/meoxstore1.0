@@ -353,10 +353,66 @@ it('stores admin delivery information encrypted and emails it to the buyer when 
         && $mail->hasTo($buyer->email)
         && str_contains($mail->render(), 'buyer-&lt;script&gt;alert(1)&lt;/script&gt;')
         && str_contains($mail->render(), 'private-password'));
+    expect($order->fresh()->delivery_details)->toHaveCount(2);
 
     $this->actingAs(User::factory()->create())
         ->get(route('orders.show', $order))
         ->assertNotFound();
+});
+
+it('adds the account security note to buyer information when an account order is completed', function () {
+    $buyer = User::factory()->create();
+    $admin = User::factory()->create(['is_admin' => true]);
+    $product = Product::factory()->create([
+        'is_account_listing' => true,
+    ]);
+    $order = Order::query()->create([
+        'user_id' => $buyer->id,
+        'status' => 'payment_confirmed',
+        'total' => '10000.00',
+        'delivery_details' => [
+            ['label' => 'Username', 'value' => 'AccountOwner'],
+        ],
+    ]);
+    $order->items()->create([
+        'product_id' => $product->id,
+        'product_name' => $product->name,
+        'variant_name' => '1 Account',
+        'quantity' => 1,
+        'unit_price' => '10000.00',
+    ]);
+    Mail::fake();
+
+    $this->actingAs($admin)
+        ->patch(route('admin.orders.status', $order), ['status' => 'completed'])
+        ->assertRedirect(route('admin.orders.show', $order));
+
+    $securityNote = implode("\n", [
+        'Cara Amankan akun :',
+        '- Tautkan Email + Verify Email',
+        '- Ganti Password',
+        '- Aktifkan 2 Step Verifikasi (Email / Authenticator)',
+        '- Hubungkan passkey (scan jari / muka)',
+        '- Tautkan link parent (jika umur -13)',
+        '',
+        '⚠️AKUN HILANG ATAU MASALAH APAPUN TIDAK ADA GARANSI',
+    ]);
+    expect($order->fresh()->delivery_details)->toBe([
+        ['label' => 'Username', 'value' => 'AccountOwner'],
+        ['label' => 'WAJIB BACA!!', 'value' => $securityNote],
+    ]);
+
+    Mail::assertQueued(BuyerOrderUpdate::class, fn (BuyerOrderUpdate $mail): bool => $mail->order->is($order)
+        && $mail->type === BuyerOrderUpdateType::DeliveryReady
+        && str_contains($mail->render(), 'WAJIB BACA!!')
+        && str_contains($mail->render(), 'Tautkan Email + Verify Email')
+        && str_contains($mail->render(), 'white-space:pre-line'));
+
+    $this->actingAs($buyer)
+        ->get(route('orders.show', $order))
+        ->assertSee('WAJIB BACA!!')
+        ->assertSee('Tautkan Email + Verify Email')
+        ->assertSee('⚠️AKUN HILANG ATAU MASALAH APAPUN TIDAK ADA GARANSI');
 });
 
 it('removes buyer password fields when an order is completed', function () {

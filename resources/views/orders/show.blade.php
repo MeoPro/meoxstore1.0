@@ -89,7 +89,7 @@
         .order-delivery-detail-row { align-items: flex-start; border-bottom: 1px solid #e8edf3; display: flex; gap: 8px; padding: 10px 0; }
         .order-delivery-detail-label { color: #778397; flex: 0 0 auto; }
         .order-delivery-detail-value { align-items: flex-start; display: flex; flex: 1; font-weight: 650; gap: 8px; justify-content: space-between; margin: 0; overflow-wrap: anywhere; }
-        .order-delivery-detail-text { flex: 1; }
+        .order-delivery-detail-text { flex: 1; white-space: pre-line; }
         .order-delivery-detail-copy { align-items: center; background: #fff; border: 1px solid #d5dfeb; border-radius: 7px; color: #2877c9; display: inline-flex; flex: 0 0 auto; font-size: 11px; gap: 5px; line-height: 1; padding: 6px 8px; }
         .order-delivery-detail-copy:hover { background: #edf5ff; border-color: #a9c8ef; }
         .order-delivery-detail-copy-status { color: #5b687a; font-size: 11px; font-weight: 400; }
