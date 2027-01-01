@@ -980,9 +980,8 @@
         .admin-proof-dialog-image.is-zoomed { cursor: zoom-out; max-height: none; max-width: none; transform: none; width: 170%; }
         .admin-proof-dialog-frame { border: 0; height: min(76dvh, 760px); width: 100%; }
         .admin-proof-dialog-status { color: #cbd5e1; font-size: 12px; margin: 0; }
-        .admin-order-detail { gap: 18px; }
+        .admin-order-detail { gap: 24px; }
         .order-overview-grid { align-items: stretch; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .order-proof-card { grid-column: 1 / -1; }
         .order-summary-card,
         .order-proof-card,
         .order-items-card { border-color: var(--line); border-radius: var(--admin-radius); }

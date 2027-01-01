@@ -14,15 +14,15 @@
         };
     @endphp
     <style>
-        .admin-order-detail { display: grid; gap: 16px; }
+        .admin-order-detail { display: grid; gap: 24px; }
         .order-detail-heading { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-bottom: 4px; }
         .order-detail-eyebrow { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
         .order-detail-heading h1 { margin: 5px 0 0; }
         .order-detail-reference { color: #788493; display: flex; flex-wrap: wrap; font-size: 12px; gap: 4px 12px; margin: 6px 0 0; }
         .order-heading-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
         .order-detail-status { background: #eff6ff; border: 1px solid #dbeafe; border-radius: 999px; color: #1d4ed8; font-size: 11px; font-weight: 750; padding: 7px 11px; }
-        .order-overview-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .order-payment-products-grid { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(240px, .7fr) minmax(0, 1.3fr); }
+        .order-overview-grid { display: grid; gap: 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .order-payment-products-grid { align-items: start; display: grid; gap: 24px; grid-template-columns: minmax(240px, .7fr) minmax(0, 1.3fr); }
         .order-summary-card, .order-proof-card, .order-items-card { border-color: var(--line); border-radius: var(--admin-radius); }
         .order-proof-card, .order-items-card { min-width: 0; }
         .order-summary-card, .order-proof-card { animation: order-panel-enter .38s cubic-bezier(.2,.7,.2,1) both; padding: 20px; }
