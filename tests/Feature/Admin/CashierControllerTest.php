@@ -19,6 +19,7 @@ it('keeps the sticky cashier cart below the admin topbar', function () {
         ->assertOk()
         ->assertSee('.cashier-cart-panel { overflow: hidden; padding: 0; position: sticky; top: calc(78px + 1rem); z-index: 10; }', false)
         ->assertSee('class="panel cashier-cart-panel"', false)
+        ->assertSee('Stock decreases for account category')
         ->assertDontSee('cashier-cart-panel sticky-top', false);
 });
 
@@ -136,7 +137,6 @@ it('records multiple cashier products with bobux amounts and verified-buyer revi
         'stock' => 3,
         'maximum_quantity' => 3,
     ]);
-
     $this->actingAs($admin)
         ->get(route('admin.cashier.index'))
         ->assertOk()
@@ -190,6 +190,42 @@ it('records multiple cashier products with bobux amounts and verified-buyer revi
         ->assertSee(__('store.sold_count', ['count' => number_format(3)]));
     $this->get(route('home'))
         ->assertSee(__('store.sold_count', ['count' => number_format(3)]));
+});
+
+it('decreases stock when recording a cashier sale for an account category', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $product = Product::factory()->create(['name' => 'Cashier Account']);
+    $product->itemCategory()->update(['name' => 'Account']);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 2, 'maximum_quantity' => 2]);
+
+    $this->actingAs($admin)
+        ->postJson(route('admin.cashier.store'), [
+            'items' => [['variant_id' => $variant->id, 'quantity' => 1]],
+        ])
+        ->assertCreated();
+
+    $order = Order::query()->sole();
+    expect($variant->fresh()->stock)->toBe(1)
+        ->and($order->items()->value('quantity'))->toBe(1);
+});
+
+it('rejects cashier account sales above available stock without recording the sale', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $product = Product::factory()->create(['name' => 'Cashier account']);
+    $product->itemCategory()->update(['name' => 'Akun']);
+    $variant = $product->variants()->firstOrFail();
+    $variant->update(['stock' => 1, 'maximum_quantity' => 1]);
+
+    $this->actingAs($admin)
+        ->postJson(route('admin.cashier.store'), [
+            'items' => [['variant_id' => $variant->id, 'quantity' => 2]],
+        ])
+        ->assertUnprocessable()
+        ->assertInvalid('items.0.quantity');
+
+    expect($variant->fresh()->stock)->toBe(1)
+        ->and(Order::query()->count())->toBe(0);
 });
 
 it('returns a JSON confirmation after recording a cashier sale asynchronously', function () {

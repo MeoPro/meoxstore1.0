@@ -17,6 +17,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CashierController extends Controller
 {
@@ -116,7 +118,7 @@ class CashierController extends Controller
                 ->get()
                 ->keyBy('id');
             $currencyRates = ProductCurrencyRate::current();
-            $lineItems = collect($validated['items'])->map(function (array $item) use ($variants, $currencyRates, $applyDiscount): array {
+            $lineItems = collect($validated['items'])->map(function (array $item, int|string $index) use ($variants, $currencyRates, $applyDiscount): array {
                 $variant = $variants->get((int) $item['variant_id']);
                 if ($variant === null) {
                     abort(404);
@@ -124,6 +126,16 @@ class CashierController extends Controller
 
                 $product = $variant->product;
                 $quantity = (int) $item['quantity'];
+                if ($this->isAccountProduct($product)) {
+                    if ($quantity > $variant->stock) {
+                        throw ValidationException::withMessages([
+                            'items.'.$index.'.quantity' => __('store.stock_not_enough'),
+                        ]);
+                    }
+
+                    $variant->decrement('stock', $quantity);
+                }
+
                 $unitPrice = $applyDiscount
                     ? $product->priceInIdr((float) $variant->price, $currencyRates)
                     : $product->priceBeforeDiscountInIdr((float) $variant->price, $currencyRates);
@@ -183,6 +195,12 @@ class CashierController extends Controller
         return redirect()
             ->route('admin.cashier.index')
             ->with('success', 'Cashier sale recorded with a five-star review for each product.');
+    }
+
+    private function isAccountProduct(Product $product): bool
+    {
+        return $product->is_account_listing
+            || in_array(Str::slug($product->itemCategory?->name ?? ''), ['account', 'akun', 'akaun'], true);
     }
 
     public function history(Request $request): View

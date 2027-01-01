@@ -3,6 +3,18 @@
 @section('title', 'Leaderboard')
 
 @section('content')
+    <style>
+        .leaderboard-reward-search { margin-bottom: 16px; max-width: 640px; }
+        .leaderboard-reward-fields { align-items: end; display: grid; gap: 12px; grid-template-columns: minmax(120px, .65fr) minmax(0, 3fr) minmax(190px, 1.15fr); }
+        .leaderboard-reward-fields .form-label,
+        .leaderboard-reward-search .form-label { color: #344054; font-size: 12px; font-weight: 650; margin-bottom: 7px; }
+        .leaderboard-reward-table { margin-top: 20px; }
+        .leaderboard-reward-table thead th { background: #f8fafc; color: #64748b; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+        @media (max-width: 767.98px) {
+            .leaderboard-reward-fields { grid-template-columns: minmax(0, 1fr); }
+            .leaderboard-reward-search { max-width: none; }
+        }
+    </style>
     <div class="page-heading">
         <div>
             <h1>Leaderboard</h1>
@@ -112,35 +124,40 @@
                 </form>
             </div>
 
-            <form class="row g-2 align-items-end mb-3" method="POST" action="{{ route('admin.leaderboard.rewards.store') }}">
+            <form class="mb-3" method="POST" action="{{ route('admin.leaderboard.rewards.store') }}">
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="month" value="{{ $periodStart->month }}">
                 <input type="hidden" name="year" value="{{ $periodStart->year }}">
-                <div class="col-4 col-md-2">
-                    <label class="form-label" for="reward-rank">Rank</label>
-                    <input class="form-control" id="reward-rank" name="rank" type="number" min="1" max="1000" value="{{ old('rank', 1) }}" required>
-                </div>
-                <div class="col-8 col-md-7">
+                <div class="leaderboard-reward-search">
                     <label class="form-label" for="reward-product-search">Search active products</label>
-                    <input class="form-control mb-2" id="reward-product-search" type="search" placeholder="Type a product name" data-product-search>
-                    <select class="form-select" id="reward-product" name="product_id" required>
-                        <option value="">Choose an active product</option>
-                        @foreach ($products as $product)
-                            <option value="{{ $product->id }}" data-product-name="{{ mb_strtolower($product->name) }}" @selected((string) old('product_id') === (string) $product->id)>{{ $product->name }}</option>
-                        @endforeach
-                    </select>
+                    <input class="form-control" id="reward-product-search" type="search" placeholder="Type a product name" data-product-search>
                 </div>
-                <div class="col-12 col-md-3">
-                    <button class="btn btn-accent w-100" type="submit">Save reward for rank</button>
+                <div class="leaderboard-reward-fields">
+                    <div>
+                        <label class="form-label" for="reward-rank">Rank</label>
+                        <input class="form-control" id="reward-rank" name="rank" type="number" min="1" max="1000" value="{{ old('rank', 1) }}" required>
+                    </div>
+                    <div>
+                        <label class="form-label" for="reward-product">Active product</label>
+                        <select class="form-select" id="reward-product" name="product_id" required>
+                            <option value="">Choose an active product</option>
+                            @foreach ($products as $product)
+                                <option value="{{ $product->id }}" data-product-name="{{ mb_strtolower($product->name) }}" @selected((string) old('product_id') === (string) $product->id)>{{ $product->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <button class="btn btn-accent w-100" type="submit">Save reward for rank</button>
+                    </div>
                 </div>
             </form>
             @error('rank')<div class="small text-danger mb-2">{{ $message }}</div>@enderror
             @error('product_id')<div class="small text-danger mb-2">{{ $message }}</div>@enderror
 
             <div class="table-responsive">
-                <table class="table align-middle mb-0">
-                    <thead><tr><th>Rank</th><th>Configured product</th><th></th></tr></thead>
+                <table class="table align-middle leaderboard-reward-table mb-0">
+                    <thead><tr><th>Rank</th><th>Configured product</th><th class="text-end">Action</th></tr></thead>
                     <tbody>
                         @forelse ($rewards as $reward)
                             <tr>

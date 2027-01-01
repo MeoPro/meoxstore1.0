@@ -220,6 +220,8 @@ it('creates monthly reward history idempotently and records status timestamps', 
     ]))
         ->assertOk()
         ->assertSee('reward-product-search')
+        ->assertSee('leaderboard-reward-fields')
+        ->assertSee('leaderboard-reward-table')
         ->assertSee('Configured Reward');
 
     foreach ([1, 2] as $attempt) {

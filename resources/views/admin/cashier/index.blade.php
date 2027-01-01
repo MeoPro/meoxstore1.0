@@ -262,7 +262,7 @@
                             </span>
                             <div>
                                 <h2 id="cashier-cart-heading">Sale cart</h2>
-                                <p>Stock stays unchanged · reviews are recorded</p>
+                                <p>Stock decreases for account category · reviews are recorded</p>
                             </div>
                         </div>
                         <span class="badge rounded-pill cashier-cart-count" data-cashier-item-count>0 items</span>
