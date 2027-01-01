@@ -15,6 +15,7 @@
     @endphp
     <style>
         .admin-order-detail { display: grid; gap: 24px; }
+        .admin-order-detail-panels { display: grid; gap: 24px; }
         .order-detail-heading { align-items: flex-end; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; margin-bottom: 4px; }
         .order-detail-eyebrow { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
         .order-detail-heading h1 { margin: 5px 0 0; }
@@ -323,6 +324,7 @@
             </section>
         </div>
     </div>
+    <div class="admin-order-detail-panels">
         @if (in_array($order->status, ['payment_confirmed', 'completed'], true))
             <section class="panel order-detail-card" aria-labelledby="order-delivery-heading">
             <form class="border-top pt-4 mt-3" method="POST" action="{{ route('admin.orders.delivery-details', $order) }}" data-delivery-details-form>
@@ -558,6 +560,7 @@
             @endif
         </section>
     @endif
+    </div>
     @include('admin.orders._proof-dialog')
     <script>
         document.addEventListener('click', async (event) => {
