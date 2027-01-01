@@ -86,9 +86,13 @@
         .payment-qr-dialog img { display: block; height: auto; max-height: 82vh; max-width: 84vw; object-fit: contain; width: min(80vw, 680px); }
         .payment-qr-dialog-close { align-items: center; background: #fff; border: 1px solid #d5dfeb; border-radius: 50%; color: #344054; display: inline-flex; height: 38px; justify-content: center; position: absolute; right: 8px; top: 8px; width: 38px; z-index: 1; }
         .order-delivery-details-list { display: grid; margin: 12px 0 0; }
-        .order-delivery-detail-row { align-items: baseline; border-bottom: 1px solid #e8edf3; display: flex; gap: 8px; padding: 10px 0; }
+        .order-delivery-detail-row { align-items: flex-start; border-bottom: 1px solid #e8edf3; display: flex; gap: 8px; padding: 10px 0; }
         .order-delivery-detail-label { color: #778397; flex: 0 0 auto; }
-        .order-delivery-detail-value { font-weight: 650; margin: 0; overflow-wrap: anywhere; }
+        .order-delivery-detail-value { align-items: flex-start; display: flex; flex: 1; font-weight: 650; gap: 8px; justify-content: space-between; margin: 0; overflow-wrap: anywhere; }
+        .order-delivery-detail-text { flex: 1; }
+        .order-delivery-detail-copy { align-items: center; background: #fff; border: 1px solid #d5dfeb; border-radius: 7px; color: #2877c9; display: inline-flex; flex: 0 0 auto; font-size: 11px; gap: 5px; line-height: 1; padding: 6px 8px; }
+        .order-delivery-detail-copy:hover { background: #edf5ff; border-color: #a9c8ef; }
+        .order-delivery-detail-copy-status { color: #5b687a; font-size: 11px; font-weight: 400; }
         .order-action { border-radius: 10px; font-weight: 650; min-height: 43px; }
         .order-detail-page .alert-info { background: #eaf5ff !important; border-color: #cfe5fa !important; color: #205176 !important; }
         @keyframes order-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
@@ -183,7 +187,14 @@
                         @foreach ($order->delivery_details as $deliveryDetail)
                             <div class="order-delivery-detail-row">
                                 <dt class="order-delivery-detail-label">{{ $deliveryDetail['label'] }}</dt>
-                                <dd class="order-delivery-detail-value">{{ $deliveryDetail['value'] }}</dd>
+                                <dd class="order-delivery-detail-value">
+                                    <span class="order-delivery-detail-text">{{ $deliveryDetail['value'] }}</span>
+                                    <button class="order-delivery-detail-copy" type="button" data-copy-delivery-detail="{{ $deliveryDetail['value'] }}" data-copied-label="{{ __('store.copied') }}" data-copy-failed-label="{{ __('store.copy_failed') }}" aria-label="{{ __('store.copy_delivery_detail', ['label' => $deliveryDetail['label']]) }}">
+                                        <i class="fa fa-copy" aria-hidden="true"></i>
+                                        {{ __('store.copy') }}
+                                    </button>
+                                    <span class="order-delivery-detail-copy-status" role="status" aria-live="polite" hidden></span>
+                                </dd>
                             </div>
                         @endforeach
                     </dl>
@@ -471,6 +482,41 @@
                     status.textContent = button.dataset.copiedLabel;
                 } catch (error) {
                     console.error('Unable to copy payment detail.', error);
+                    status.textContent = button.dataset.copyFailedLabel;
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-copy-delivery-detail]').forEach((button) => {
+            button.addEventListener('click', async () => {
+                const status = button.parentElement.querySelector('.order-delivery-detail-copy-status');
+
+                try {
+                    if (navigator.clipboard?.writeText) {
+                        await navigator.clipboard.writeText(button.dataset.copyDeliveryDetail);
+                    } else {
+                        const input = document.createElement('textarea');
+                        input.value = button.dataset.copyDeliveryDetail;
+                        input.style.position = 'fixed';
+                        input.style.opacity = '0';
+                        document.body.append(input);
+                        try {
+                            input.select();
+                            const copied = document.execCommand('copy');
+
+                            if (!copied) {
+                                throw new Error('The browser did not copy the delivery detail.');
+                            }
+                        } finally {
+                            input.remove();
+                        }
+                    }
+
+                    status.hidden = false;
+                    status.textContent = button.dataset.copiedLabel;
+                } catch (error) {
+                    console.error('Unable to copy delivery detail.', error);
+                    status.hidden = false;
                     status.textContent = button.dataset.copyFailedLabel;
                 }
             });

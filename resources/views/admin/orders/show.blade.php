@@ -369,14 +369,17 @@
                     </div>
                 </template>
                 @error('delivery_details')<div class="text-danger small mt-2">{{ $message }}</div>@enderror
-                <p class="small text-muted mt-3 mb-0" role="status" aria-live="polite"
-                    data-delivery-save-state
-                    data-saving-text="{{ __('store.delivery_details_saving') }}"
-                    data-saved-text="{{ __('store.delivery_details_saved') }}"
-                    data-unsaved-text="{{ __('store.delivery_details_unsaved') }}"
-                    data-error-text="{{ __('store.delivery_details_save_error') }}">
-                    {{ __('store.delivery_details_autosave') }}
-                </p>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+                    <p class="small text-muted mb-0" role="status" aria-live="polite"
+                        data-delivery-save-state
+                        data-saving-text="{{ __('store.delivery_details_saving') }}"
+                        data-saved-text="{{ __('store.delivery_details_saved') }}"
+                        data-unsaved-text="{{ __('store.delivery_details_unsaved') }}"
+                        data-error-text="{{ __('store.delivery_details_save_error') }}">
+                        {{ __('store.delivery_details_save_hint') }}
+                    </p>
+                    <button class="btn btn-primary" type="button" data-save-delivery-details disabled>{{ __('store.save_delivery_details') }}</button>
+                </div>
             </form>
             <script>
                 (() => {
@@ -384,19 +387,14 @@
                     const list = document.getElementById('delivery-details-list');
                     const template = document.getElementById('delivery-detail-template');
                     const saveState = document.querySelector('[data-delivery-save-state]');
+                    const saveButton = document.querySelector('[data-save-delivery-details]');
                     const statusForm = document.querySelector('form[action="{{ route('admin.orders.status', $order) }}"]');
                     let nextIndex = Number(list.dataset.nextIndex);
-                    let saveTimer;
                     let saveQueue = Promise.resolve();
                     let hasUnsavedChanges = false;
                     let allowCompletionSubmit = false;
 
-                    const rowsAreComplete = () => [...list.querySelectorAll('[data-delivery-row] input, [data-delivery-row] textarea')]
-                        .every((field) => field.value.trim() !== '');
-
                     const saveDeliveryDetails = () => {
-                        clearTimeout(saveTimer);
-
                         if (!hasUnsavedChanges) {
                             return saveQueue;
                         }
@@ -407,44 +405,54 @@
                             }
 
                             hasUnsavedChanges = false;
+                            saveButton.disabled = true;
                             saveState.textContent = saveState.dataset.savingText;
-                            const response = await fetch(deliveryForm.action, {
-                                method: 'POST',
-                                headers: {
-                                    Accept: 'application/json',
-                                    'X-Requested-With': 'XMLHttpRequest',
-                                },
-                                body: new URLSearchParams(new FormData(deliveryForm)),
-                                credentials: 'same-origin',
-                            });
+                            try {
+                                const response = await fetch(deliveryForm.action, {
+                                    method: 'POST',
+                                    headers: {
+                                        Accept: 'application/json',
+                                        'X-Requested-With': 'XMLHttpRequest',
+                                    },
+                                    body: new URLSearchParams(new FormData(deliveryForm)),
+                                    credentials: 'same-origin',
+                                });
 
-                            if (!response.ok) {
-                                const result = await response.json().catch(() => ({}));
+                                if (!response.ok) {
+                                    const result = await response.json().catch(() => ({}));
+                                    throw new Error(result.message || saveState.dataset.errorText);
+                                }
+
+                                saveButton.disabled = !hasUnsavedChanges;
+                                saveState.textContent = hasUnsavedChanges
+                                    ? saveState.dataset.unsavedText
+                                    : saveState.dataset.savedText;
+                            } catch (error) {
                                 hasUnsavedChanges = true;
-                                throw new Error(result.message || saveState.dataset.errorText);
+                                saveButton.disabled = false;
+                                saveState.textContent = error.message || saveState.dataset.errorText;
+                                throw error;
                             }
-
-                            saveState.textContent = saveState.dataset.savedText;
                         });
 
                         return saveQueue;
                     };
 
-                    const scheduleSave = () => {
+                    const markUnsaved = () => {
                         hasUnsavedChanges = true;
-                        saveState.textContent = rowsAreComplete()
-                            ? saveState.dataset.savingText
-                            : saveState.dataset.unsavedText;
-                        clearTimeout(saveTimer);
-
-                        if (rowsAreComplete()) {
-                            saveTimer = setTimeout(() => {
-                                saveDeliveryDetails().catch(() => {
-                                    saveState.textContent = saveState.dataset.errorText;
-                                });
-                            }, 500);
-                        }
+                        saveButton.disabled = false;
+                        saveState.textContent = saveState.dataset.unsavedText;
                     };
+
+                    saveButton.addEventListener('click', () => {
+                        if (!deliveryForm.reportValidity()) {
+                            return;
+                        }
+
+                        saveDeliveryDetails().catch((error) => {
+                            console.error('Unable to save order delivery details.', error);
+                        });
+                    });
 
                     document.querySelector('[data-add-delivery-detail]').addEventListener('click', () => {
                         const row = template.content.cloneNode(true);
@@ -455,14 +463,14 @@
                         });
                         nextIndex += 1;
                         list.append(row);
-                        scheduleSave();
+                        markUnsaved();
                     });
 
-                    list.addEventListener('input', scheduleSave);
+                    list.addEventListener('input', markUnsaved);
                     list.addEventListener('click', (event) => {
                         if (event.target.closest('[data-remove-delivery-detail]')) {
                             event.target.closest('[data-delivery-row]').remove();
-                            scheduleSave();
+                            markUnsaved();
                         }
                     });
 
@@ -473,6 +481,10 @@
                         }
 
                         if (event.submitter?.value !== 'completed') {
+                            return;
+                        }
+
+                        if (!hasUnsavedChanges) {
                             return;
                         }
 

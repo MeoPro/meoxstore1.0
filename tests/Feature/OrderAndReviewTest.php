@@ -316,7 +316,8 @@ it('stores admin delivery information encrypted and emails it to the buyer when 
         ->assertSee(route('admin.orders.delivery-details', $order), false)
         ->assertSee('data-add-delivery-detail', false)
         ->assertSee('data-delivery-details-form', false)
-        ->assertSee(__('store.delivery_details_autosave'));
+        ->assertSee('data-save-delivery-details', false)
+        ->assertSee(__('store.save_delivery_details'));
 
     $this->withHeader('Accept', 'application/json')
         ->patch(route('admin.orders.delivery-details', $order), [
@@ -340,6 +341,8 @@ it('stores admin delivery information encrypted and emails it to the buyer when 
         ->assertSeeInOrder([__('store.delivery_details'), __('store.order_items')])
         ->assertSee('Username')
         ->assertSee('buyer-<script>alert(1)</script>')
+        ->assertSee('data-copy-delivery-detail', false)
+        ->assertSee(__('store.copy_delivery_detail', ['label' => 'Username']))
         ->assertDontSee('<script>alert(1)</script>', false);
 
     $this->actingAs($admin)
